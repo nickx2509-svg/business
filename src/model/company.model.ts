@@ -33,11 +33,11 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
     },
     maxUser: {
       type:Number,
-      default: "3",
+      default: 3,
     },
     maxManager: {
       type: Number,
-      default: "1",
+      default: 1,
     }
   
   },
