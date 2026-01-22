@@ -1,0 +1,84 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import connectDB from "./lib/db";
+import User from "./model/user.model";
+import bcrypt from "bcryptjs";
+
+export const { handlers, signIn, signOut, auth } = NextAuth({
+  providers: [
+    Credentials({
+      name: "Credentials",
+      credentials: {
+        email: { label: "email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) {
+          throw new Error("Please enter email and password");
+        }
+        // Add your own logic here to validate the user credentials
+        // await connectdb
+        // check email and password from credentials against database
+        // passworc match with brcypt
+
+        await connectDB();
+        const email = credentials.email as string;
+        const password = credentials.password as string;
+
+        const user = await User.findOne({ email: email }).select("+password");
+        if (!user) {
+          return null;
+        }
+
+        if (user.status !== "ACTIVE") {
+          return null;
+        }
+
+        const isPassword = await bcrypt.compare(password, user.password);
+        if (!isPassword) {
+          return null;
+        }
+        return {
+          id: user._id.toString(),
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          companyId: user.companyId.toString(),
+          status: user.status,
+        };
+      },
+    }),
+  ],
+  session: {
+    strategy: "jwt",
+  },
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+        token.companyId = user.companyId;
+        token.status = user.status;
+        token.email = user.email;
+        token.name = user.name;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token) {
+        session.user.id = token.id;
+        session.user.role = token.role;
+        session.user.companyId = token.companyId;
+        session.user.status = token.status;
+        session.user.email = token.email;
+        session.user.name = token.name;
+      }
+      return session;
+    },
+  },
+  pages: {
+    signIn: "/auth/login",
+    error: "/auth/login",
+  },
+  secret: process.env.AUTH_SECRET,
+});
