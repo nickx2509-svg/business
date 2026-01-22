@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 interface CompanyI {
   _id?: mongoose.Types.ObjectId;
   name: string;
-  ownerId: mongoose.Types.ObjectId;
+  ownerId?: mongoose.Types.ObjectId;
   plan: "FREE" | "PRO" | "ENTERPRISE";
   status: "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELLED";
   maxUser: number;
@@ -19,7 +19,7 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
     ownerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: false,
     },
     plan: {
       type: String,

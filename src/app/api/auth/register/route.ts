@@ -41,8 +41,8 @@ export const POST = async (req: NextRequest) => {
       name: companyName,
       plan: "FREE",
       status: "TRIAL",
-      maxUsers: 3,
-      maxManagers: 1,
+      maxUser: 3,
+      maxManager: 1,
     });
 
     // 4. Create Admin User
