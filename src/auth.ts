@@ -3,6 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import connectDB from "./lib/db";
 import User from "./model/user.model";
 import bcrypt from "bcryptjs";
+import Google from "next-auth/providers/google";
+import Company from "./model/company.model";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -48,11 +50,58 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         };
       },
     }),
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    }),
   ],
   session: {
     strategy: "jwt",
   },
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google") {
+        await connectDB();
+
+        const email = user.email?;
+        if (!email) return false;
+
+        const existedUser = await User.findOne({ email });
+
+        if (!existedUser) {
+          const company = await Company.create({
+            name: `${user.name}'s Company`,
+            plan: "FREE",
+            status: "TRIAL",
+            maxUser: 3,
+            maxManager: 1,
+          });
+
+          const newUser = await User.create({
+            name: user.name,
+            email,
+            role: "ADMIN",
+            companyId: company._id,
+            status: "ACTIVE",
+          });
+
+          company.ownerId = newUser._id;
+          await company.save();
+
+          user.id = newUser._id.toString();
+          user.role = newUser.role;
+          user.companyId = newUser.companyId.toString();
+          user.status = newUser.status;
+        } else {
+          user.id = existedUser._id.toString();
+          user.role = existedUser.role;
+          user.companyId = existedUser.companyId.toString();
+          user.status = existedUser.status;
+        }
+      }
+
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;

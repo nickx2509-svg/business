@@ -22,7 +22,6 @@ const userSchema = new mongoose.Schema<UserI>(
     email: {
       type: String,
       required: true,
-      lowercase: true,
       unique: true,
     },
     password: {
