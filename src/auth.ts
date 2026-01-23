@@ -63,7 +63,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (account?.provider === "google") {
         await connectDB();
 
-        const email = user.email?;
+        const email = user.email;
         if (!email) return false;
 
         const existedUser = await User.findOne({ email });

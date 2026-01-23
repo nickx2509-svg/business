@@ -1,4 +1,4 @@
-import Provider from "@/provider";
+import Provider from "@/Provider";
 import "./globals.css";
 
 
@@ -9,8 +9,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-      >
+      <body>
         <Provider>
         {children}
         </Provider>

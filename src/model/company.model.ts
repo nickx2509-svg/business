@@ -28,18 +28,17 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
     },
     status: {
       type: String,
-      enum: ["TRIAL", "ACTIVE", "PAST_DUE", "CANCELLED"],,
-      required:true
+      enum: ["TRIAL", "ACTIVE", "PAST_DUE", "CANCELLED"],
+      required: true,
     },
     maxUser: {
-      type:Number,
+      type: Number,
       default: 3,
     },
     maxManager: {
       type: Number,
       default: 1,
-    }
-  
+    },
   },
   { timestamps: true },
 );
