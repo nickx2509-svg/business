@@ -1,14 +1,13 @@
 import connectDB from "@/lib/db";
-import Company from "@/model/company.model";
 import User from "@/model/user.model";
 import { NextRequest, NextResponse } from "next/server";
 
 export const POST = async (req: NextRequest) => {
   try {
-    const { email, password, name, companyName } = await req.json();
+    const { email, password, name } = await req.json();
 
     // 1. Validate input
-    if (!email || !password || !name || !companyName) {
+    if (!email || !password || !name) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
@@ -36,30 +35,17 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 3. Create Company first
-    const company = await Company.create({
-      name: companyName,
-      plan: "FREE",
-      status: "TRIAL",
-      maxUser: 3,
-      maxManager: 1,
-    });
-
-    // 4. Create Admin User
-    const user = await User.create({
+    // 3. Create ONLY User (NO Company Here)
+    await User.create({
       name,
       email: normalizedEmail,
       password,
       role: "ADMIN",
-      companyId: company._id,
       status: "ACTIVE",
+      // ❌ NO companyId
     });
 
-    // 5. Set company owner
-    company.ownerId = user._id;
-    await company.save();
-
-    // 6. Return success
+    // 4. Return success
     return NextResponse.json(
       { message: "User registered successfully" },
       { status: 201 },
