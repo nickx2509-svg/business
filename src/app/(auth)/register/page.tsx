@@ -1,10 +1,10 @@
-import RegisterForm from "@/components/auth/RegisterForm"
+import RegisterContainer from "@/components/auth/RegisterContainer";
 
-const Register = () => {
+const RegisterPage = () => {
   return (
     <>
-    <RegisterForm />
+      <RegisterContainer />
     </>
-  )
-}
-export default Register
+  );
+};
+export default RegisterPage;
