@@ -28,7 +28,7 @@ export default function AuthLayout({
       <body
         className="
           min-h-screen
-          bg-[#07080a]
+          bg-[#0f0f0f]
           text-white
           font-sans
           flex
@@ -36,8 +36,7 @@ export default function AuthLayout({
           justify-center
         "
       >
-
-          {children}
+        {children}
       </body>
     </html>
   );

@@ -9,14 +9,14 @@ export const POST = async (req: NextRequest) => {
     // 1. Validate input
     if (!email || !password || !name) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { message: "Missing required fields" },
         { status: 400 },
       );
     }
 
     if (password.length < 8) {
       return NextResponse.json(
-        { error: "Password must be at least 8 characters long" },
+        { message: "Password must be at least 8 characters long" },
         { status: 400 },
       );
     }
@@ -30,7 +30,7 @@ export const POST = async (req: NextRequest) => {
 
     if (existingUser) {
       return NextResponse.json(
-        { error: "User already exists" },
+        { message: "User already exists" },
         { status: 400 },
       );
     }
@@ -42,7 +42,7 @@ export const POST = async (req: NextRequest) => {
       password,
       role: "ADMIN",
       status: "ACTIVE",
-      // ❌ NO companyId
+      companyId: undefined, // 🔹 VERY IMPORTANT
     });
 
     // 4. Return success
@@ -54,7 +54,7 @@ export const POST = async (req: NextRequest) => {
     console.error("Register API error:", error);
 
     return NextResponse.json(
-      { error: "Internal server error" },
+      { message: "Internal server error" },
       { status: 500 },
     );
   }

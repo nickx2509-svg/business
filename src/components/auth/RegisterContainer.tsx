@@ -24,11 +24,29 @@ function RegisterContainer() {
         className={`transition-all duration-500 ease-in-out ${
           focused
             ? "w-0 opacity-0 -translate-x-full"
-            : "w-1/2 opacity-100 translate-x-0"
+            : "w-[900px] opacity-100 translate-x-0"
         } overflow-hidden`}
       >
         <RegisterSlider />
       </div>
+
+      {/* Middle Short Straight Line */}
+      {!focused && (
+        <div className="flex items-center mt-32 justify-center">
+          <div
+            className="
+              h-[400px]
+              w-[2px] 
+              mt-10
+              rounded-full
+              bg-gradient-to-b 
+              from-white/5 
+              via-white/20
+              to-white/5
+            "
+          />
+        </div>
+      )}
 
       {/* Right / Center Form Area */}
       <div
@@ -43,4 +61,5 @@ function RegisterContainer() {
     </div>
   );
 }
+
 export default RegisterContainer;
