@@ -1,22 +1,4 @@
-import type { Metadata } from "next";
-import { Oswald } from "next/font/google";
-import "@/app/globals.css";
-
-// Load Oswald font
-const oswald = Oswald({
-  subsets: ["latin"],
-  variable: "--font-oswald",
-  weight: ["200", "300", "400", "500", "600", "700"],
-});
-
-// Metadata for auth pages
-export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Manage your business with one single page",
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
+import Sidebar from "@/components/dashboard/Sidebar";
 
 export default function DashboardLayout({
   children,
@@ -24,17 +6,14 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={oswald.variable}>
-      <body
-        className="
-          min-h-screen
-          bg-[#0f0f0f]
-          text-white
+    <div className="flex min-h-screen bg-black">
+      {/* Sidebar */}
+      <Sidebar />
 
-        "
-      >
-        {children}
-      </body>
-    </html>
+      {/* Main Content */}
+      <main className="flex-1 ml-20 transition-all duration-300 ">
+        <div className="p-8">{children}</div>
+      </main>
+    </div>
   );
 }
