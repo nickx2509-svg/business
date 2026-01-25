@@ -7,7 +7,7 @@ type Me = {
   email: string;
   role: "ADMIN" | "MANAGER" | "EMPLOYEE";
   companyId?: string;
-  status: string;
+  status: ["ACTIVE", "INVITED", "DISABLED"];
   image?: string;
 };
 

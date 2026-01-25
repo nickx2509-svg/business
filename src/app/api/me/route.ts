@@ -8,7 +8,7 @@ export const GET = async (req: NextRequest) => {
     if (!session || !session.user) {
       return NextResponse.json({ error: "UnAuthorised" }, { status: 400 });
     }
-    const userId = session?.user?._id;
+    const userId = session?.user?.id;
     await connectDB();
     const user = await User.findById(userId).select(
       "_id name email image role status companyId createdAt",
