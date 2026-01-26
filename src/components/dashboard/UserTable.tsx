@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useUsers } from "@/hook/useUser";
+import { useUsers } from "@/hook/useUsers";
 import { Users, Crown, Shield, User as UserIcon } from "lucide-react";
 
 function UserTable() {

@@ -12,7 +12,7 @@ type User = {
 };
 
 export function useUsers() {
-  const [user, setUser] = useState<User[]>([]);
+  const [users, setUsers] = useState<User[]>([]); // ✅ DEFAULT EMPTY ARRAY
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +21,9 @@ export function useUsers() {
       try {
         setLoading(true);
         const res = await axios.get("/api/user");
-        setUser(res.data.users);
+
+        // ✅ VERY IMPORTANT: Always fallback to []
+        setUsers(res.data?.users || []);
       } catch (err: any) {
         const message = err?.response?.data?.error || "Failed to load users";
         setError(message);
@@ -29,8 +31,9 @@ export function useUsers() {
         setLoading(false);
       }
     };
+
     fetchUsers();
   }, []);
 
-  return { user, loading, error };
+  return { users, loading, error };
 }

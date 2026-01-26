@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useMe } from "@/hook/useMe";
 import { useCompany } from "@/hook/useCompany";
 
@@ -42,13 +43,15 @@ export default function DashboardHome() {
         </p>
       </div>
 
-      {/* Info Cards */}
+      {/* Main Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Company Card */}
         <div className="border border-white/10 rounded-xl p-6 bg-white/5">
           <h2 className="text-sm font-medium text-white/60 mb-2">Company</h2>
           <p className="text-lg font-semibold text-white">{company?.name}</p>
-          <p className="text-sm text-white/50 mt-1">Plan: {company?.plan}</p>
+          <p className="text-sm text-white/50 mt-1">
+            Plan: {company?.plan || "Free"}
+          </p>
         </div>
 
         {/* Role Card */}
@@ -59,33 +62,55 @@ export default function DashboardHome() {
         </div>
       </div>
 
-      {/* Quick Info Section */}
+      {/* Quick Actions (VERY IMPORTANT SECTION) */}
       <div className="border border-white/10 rounded-xl p-6 bg-white/5">
         <h2 className="text-sm font-medium text-white/60 mb-4">
-          Workspace Summary
+          Quick Actions
         </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href="/dashboard/company"
+            className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-md text-white text-sm"
+          >
+            View Company
+          </Link>
+
+          <Link
+            href="/dashboard/users"
+            className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-md text-white text-sm"
+          >
+            Manage Users
+          </Link>
+        </div>
+      </div>
+
+      {/* Account Summary (Simple & Useful) */}
+      <div className="border border-white/10 rounded-xl p-6 bg-white/5">
+        <h2 className="text-sm font-medium text-white/60 mb-4">
+          Account Summary
+        </h2>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
           <div>
             <p className="text-xs text-white/50">Plan</p>
-            <p className="text-sm font-medium text-white">{company?.plan}</p>
-          </div>
-
-          <div>
-            <p className="text-xs text-white/50">Max Users</p>
-            <p className="text-sm font-medium text-white">{company?.maxUser}</p>
-          </div>
-
-          <div>
-            <p className="text-xs text-white/50">Max Managers</p>
             <p className="text-sm font-medium text-white">
-              {company?.maxManager}
+              {company?.plan || "Free"}
             </p>
           </div>
 
           <div>
-            <p className="text-xs text-white/50">Company Status</p>
-            <p className="text-sm font-medium text-white">{company?.status}</p>
+            <p className="text-xs text-white/50">Role</p>
+            <p className="text-sm font-medium text-white">{me?.role}</p>
+          </div>
+
+          <div>
+            <p className="text-xs text-white/50">Member Since</p>
+            <p className="text-sm font-medium text-white">
+              {me?.createdAt
+                ? new Date(me.createdAt).toLocaleDateString()
+                : "-"}
+            </p>
           </div>
         </div>
       </div>

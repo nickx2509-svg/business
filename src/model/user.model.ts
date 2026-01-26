@@ -10,6 +10,8 @@ interface UserI {
   companyId?: mongoose.Types.ObjectId | null;
   status: "ACTIVE" | "INVITED" | "DISABLED";
   image?: string;
+  inviteToken?: string | null;
+  invitedAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -48,6 +50,15 @@ const userSchema = new mongoose.Schema<UserI>(
     },
     image: {
       type: String,
+    },
+    inviteToken: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    invitedAt: {
+      type: Data,
+      default: null,
     },
   },
   { timestamps: true },
