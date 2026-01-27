@@ -8,10 +8,8 @@ interface UserI {
   password: string;
   role: "ADMIN" | "EMPLOYEE" | "MANAGER";
   companyId?: mongoose.Types.ObjectId | null;
-  status: "ACTIVE" | "INVITED" | "DISABLED";
+  status: "ACTIVE" | "DISABLED"; // ✅ Removed INVITED
   image?: string;
-  inviteToken?: string | null;
-  invitedAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -40,25 +38,16 @@ const userSchema = new mongoose.Schema<UserI>(
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",
-      required: false, // 🔹 EXPLICITLY OPTIONAL
-      default: undefined, // 🔹 NO DEFAULT REQUIRED
+      required: false,
+      default: undefined,
     },
     status: {
       type: String,
-      enum: ["ACTIVE", "INVITED", "DISABLED"],
+      enum: ["ACTIVE", "DISABLED"], // ✅ Clean, only 2 states:
       default: "ACTIVE",
     },
     image: {
       type: String,
-    },
-    inviteToken: {
-      type: String,
-      default: null,
-      index: true,
-    },
-    invitedAt: {
-      type: Data,
-      default: null,
     },
   },
   { timestamps: true },
