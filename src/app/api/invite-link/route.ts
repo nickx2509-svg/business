@@ -109,10 +109,11 @@ export const POST = async (req: NextRequest) => {
 
     // 12. Prepare email data
     const adminName = session.user.name || "Admin";
+    const DEV_EMAIL = "thenamanhub@gmail.com";
 
     // 13. Send email
     await sendInviteEmail({
-      to: normalizedEmail,
+      to: DEV_EMAIL,
       inviteLink,
       companyName,
       adminName,

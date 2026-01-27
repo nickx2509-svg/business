@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import axios from "axios";
 import { useUsers } from "@/hook/useUsers";
 import {
   Users,
@@ -13,9 +14,15 @@ import {
 
 function UserTable() {
   const { user, loading, error } = useUsers();
+
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState("EMPLOYEE");
+  const [inviteRole, setInviteRole] = useState<"EMPLOYEE" | "MANAGER">(
+    "EMPLOYEE",
+  );
+  const [inviteLoading, setInviteLoading] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -45,14 +52,36 @@ function UserTable() {
     return styles[status as keyof typeof styles] || styles.ACTIVE;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // 🔹 REAL INVITE HANDLER (CONNECTED TO API)
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Email:", inviteEmail);
-    console.log("Role:", inviteRole);
-    // Will connect to API later
-    alert(`Invite sent to ${inviteEmail} as ${inviteRole}`);
-    setShowInviteForm(false);
-    setInviteEmail("");
+
+    setInviteLoading(true);
+    setInviteError(null);
+    setInviteSuccess(null);
+
+    try {
+      const res = await axios.post("/api/invite-link", {
+        email: inviteEmail,
+        role: inviteRole,
+      });
+
+      setInviteSuccess("Invite sent successfully!");
+      setInviteEmail("");
+      setInviteRole("EMPLOYEE");
+      setShowInviteForm(false);
+    } catch (err: any) {
+      console.error("Invite error:", err);
+
+      const message =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        "Failed to send invite";
+
+      setInviteError(message);
+    } finally {
+      setInviteLoading(false);
+    }
   };
 
   if (loading) {
@@ -74,89 +103,6 @@ function UserTable() {
     );
   }
 
-  if (!user || user.length === 0) {
-    return (
-      <div className="space-y-4">
-        {/* Invite Form */}
-        {showInviteForm && (
-          <div className="bg-black border border-white/10 rounded-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-white">Invite User</h3>
-              <button
-                onClick={() => setShowInviteForm(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm text-gray-400 mb-2">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="user@example.com"
-                  required
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-white/20"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-gray-400 mb-2">Role</label>
-                <select
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value)}
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/20"
-                >
-                  <option value="EMPLOYEE">Employee</option>
-                  <option value="MANAGER">Manager</option>
-                </select>
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200"
-                >
-                  Send Invite
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowInviteForm(false)}
-                  className="px-4 py-2 bg-white/5 border border-white/10 text-white rounded-lg hover:bg-white/10"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Empty State */}
-        <div className="bg-white/5 border border-white/10 rounded-lg p-12 text-center">
-          <Users className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">
-            No users found
-          </h3>
-          <p className="text-gray-400 mb-6">
-            Start by inviting team members to your company.
-          </p>
-          <button
-            onClick={() => setShowInviteForm(true)}
-            className="inline-flex items-center gap-2 bg-white text-black px-8 py-3 font-medium rounded-lg hover:bg-white/80 transition-all duration-300"
-          >
-            <UserPlus className="w-5 h-5" />
-            Add User
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
       {/* Invite Form */}
@@ -167,12 +113,27 @@ function UserTable() {
             <button
               onClick={() => setShowInviteForm(false)}
               className="text-gray-400 hover:text-white"
+              disabled={inviteLoading}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Error Message */}
+            {inviteError && (
+              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-sm text-red-500">
+                {inviteError}
+              </div>
+            )}
+
+            {/* Success Message */}
+            {inviteSuccess && (
+              <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 text-sm text-green-500">
+                {inviteSuccess}
+              </div>
+            )}
+
             <div>
               <label className="block text-sm text-gray-400 mb-2">Email</label>
               <input
@@ -181,7 +142,8 @@ function UserTable() {
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="user@example.com"
                 required
-                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-white/20"
+                disabled={inviteLoading}
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-white/20 disabled:opacity-50"
               />
             </div>
 
@@ -189,8 +151,11 @@ function UserTable() {
               <label className="block text-sm text-gray-400 mb-2">Role</label>
               <select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value)}
-                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/20"
+                onChange={(e) =>
+                  setInviteRole(e.target.value as "EMPLOYEE" | "MANAGER")
+                }
+                disabled={inviteLoading}
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/20 disabled:opacity-50"
               >
                 <option value="EMPLOYEE">Employee</option>
                 <option value="MANAGER">Manager</option>
@@ -200,14 +165,17 @@ function UserTable() {
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="flex-1 px-4 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200"
+                disabled={inviteLoading}
+                className="flex-1 px-4 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Send Invite
+                {inviteLoading ? "Sending..." : "Send Invite"}
               </button>
+
               <button
                 type="button"
                 onClick={() => setShowInviteForm(false)}
-                className="px-4 py-2 bg-white/5 border border-white/10 text-white rounded-lg hover:bg-white/10"
+                disabled={inviteLoading}
+                className="px-4 py-2 bg-white/5 border border-white/10 text-white rounded-lg hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
@@ -228,7 +196,9 @@ function UserTable() {
             <div className="flex items-center gap-4">
               <div className="text-sm text-gray-400">
                 Total:{" "}
-                <span className="text-white font-semibold">{user.length}</span>
+                <span className="text-white font-semibold">
+                  {user?.length || 0}
+                </span>
               </div>
               <button
                 onClick={() => setShowInviteForm(true)}
@@ -264,7 +234,7 @@ function UserTable() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {user.map((singleUser) => (
+              {user?.map((singleUser: any) => (
                 <tr
                   key={singleUser._id}
                   className="hover:bg-white/5 transition-colors duration-150"
@@ -298,7 +268,9 @@ function UserTable() {
 
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div
-                      className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-semibold ${getRoleBadge(singleUser.role)}`}
+                      className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-semibold ${getRoleBadge(
+                        singleUser.role,
+                      )}`}
                     >
                       {getRoleIcon(singleUser.role)}
                       {singleUser.role}
@@ -307,7 +279,9 @@ function UserTable() {
 
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div
-                      className={`inline-flex items-center px-3 py-1 rounded-lg border text-xs font-semibold ${getStatusBadge(singleUser.status)}`}
+                      className={`inline-flex items-center px-3 py-1 rounded-lg border text-xs font-semibold ${getStatusBadge(
+                        singleUser.status,
+                      )}`}
                     >
                       {singleUser.status}
                     </div>
