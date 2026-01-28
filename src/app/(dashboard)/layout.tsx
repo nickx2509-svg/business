@@ -1,6 +1,6 @@
 import Sidebar from "@/components/dashboard/Sidebar";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
