@@ -52,7 +52,7 @@ export const POST = async (req: NextRequest) => {
       companyId: invite.companyId,
       status: "ACTIVE",
     });
-    invite.status = "ACTIVE";
+    invite.status = "ACCEPTED";
     await invite.save();
     return NextResponse.json({ message: "Invite accepted successfully" });
   } catch (error) {
