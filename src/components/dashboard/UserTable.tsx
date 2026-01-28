@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 function UserTable() {
-  const { user, loading, error } = useUsers();
+  const { users, loading, error } = useUsers();
 
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -197,7 +197,7 @@ function UserTable() {
               <div className="text-sm text-gray-400">
                 Total:{" "}
                 <span className="text-white font-semibold">
-                  {user?.length || 0}
+                  {users?.length || 0}
                 </span>
               </div>
               <button
@@ -234,7 +234,7 @@ function UserTable() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {user?.map((singleUser: any) => (
+              {users?.map((singleUser: any) => (
                 <tr
                   key={singleUser._id}
                   className="hover:bg-white/5 transition-colors duration-150"

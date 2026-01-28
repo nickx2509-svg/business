@@ -23,7 +23,7 @@ export default function DashboardHome() {
   }
 
   // Error state
-  if (meError || companyError) {
+  if (meError || companyError || !me) {
     return (
       <div className="flex items-center justify-center h-full text-red-400">
         Failed to load dashboard data.
@@ -62,7 +62,7 @@ export default function DashboardHome() {
         </div>
       </div>
 
-      {/* Quick Actions (VERY IMPORTANT SECTION) */}
+      {/* Quick Actions */}
       <div className="border border-white/10 rounded-xl p-6 bg-white/5">
         <h2 className="text-sm font-medium text-white/60 mb-4">
           Quick Actions
@@ -85,7 +85,7 @@ export default function DashboardHome() {
         </div>
       </div>
 
-      {/* Account Summary (Simple & Useful) */}
+      {/* Account Summary */}
       <div className="border border-white/10 rounded-xl p-6 bg-white/5">
         <h2 className="text-sm font-medium text-white/60 mb-4">
           Account Summary
@@ -108,7 +108,7 @@ export default function DashboardHome() {
             <p className="text-xs text-white/50">Member Since</p>
             <p className="text-sm font-medium text-white">
               {me?.createdAt
-                ? new Date(me.createdAt).toLocaleDateString()
+                ? new Date(me?.createdAt).toLocaleDateString()
                 : "-"}
             </p>
           </div>

@@ -26,7 +26,7 @@ function CompanyPage() {
     loading: usersLoading,
   } = useUsers();
 
-  const { user: currentUser } = useMe();
+  const { users: currentUser } = useMe();
 
   if (companyLoading || usersLoading) {
     return (

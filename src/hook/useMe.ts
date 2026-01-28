@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 
 type Me = {
-  id: string;
+  _id: string;
   name: string;
   email: string;
   role: "ADMIN" | "MANAGER" | "EMPLOYEE";
+  status: "ACTIVE" | "DISABLED";
   companyId?: string;
-  status: ["ACTIVE", "INVITED", "DISABLED"];
   image?: string;
+  createdAt?: string;
 };
 
 export function useMe() {
@@ -21,10 +22,11 @@ export function useMe() {
       try {
         setLoading(true);
         const res = await axios.get("/api/me");
+
+        // ✅ FIX
         setMe(res.data);
       } catch (err: any) {
-        const message = err?.response?.data?.error || "Failed to load user";
-        setError(message);
+        setError(err?.response?.data?.error || "Failed to load user");
       } finally {
         setLoading(false);
       }
