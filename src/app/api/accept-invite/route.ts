@@ -6,27 +6,32 @@ import { NextRequest, NextResponse } from "next/server";
 export const POST = async (req: NextRequest) => {
   try {
     await connectDB();
+
     const { token, name, password } = await req.json();
+
     if (!token || !name || !password) {
       return NextResponse.json(
-        { error: "All fileds must required" },
+        { error: "All fields are required" },
         { status: 400 },
       );
     }
-    // Find invite Token
+
     const invite = await Invite.findOne({ token });
+
     if (!invite) {
       return NextResponse.json(
-        { error: "Token already sended" },
+        { error: "Invalid invite token" },
         { status: 400 },
       );
     }
+
     if (invite.status !== "PENDING") {
       return NextResponse.json(
         { error: "Invite already used or expired" },
         { status: 400 },
       );
     }
+
     if (invite.expiresAt < new Date()) {
       invite.status = "EXPIRED";
       await invite.save();
@@ -37,13 +42,14 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    const user = await User.findOne({ email: invite.email });
-    if (user) {
+    const existingUser = await User.findOne({ email: invite.email });
+    if (existingUser) {
       return NextResponse.json(
-        { error: "With this email user already exist" },
+        { error: "User with this email already exists" },
         { status: 400 },
       );
     }
+
     const newUser = await User.create({
       name,
       email: invite.email,
@@ -52,9 +58,15 @@ export const POST = async (req: NextRequest) => {
       companyId: invite.companyId,
       status: "ACTIVE",
     });
+
     invite.status = "ACCEPTED";
     await invite.save();
-    return NextResponse.json({ message: "Invite accepted successfully" });
+
+    // ✅ IMPORTANT: return email for auto-login
+    return NextResponse.json({
+      message: "Invite accepted successfully",
+      email: newUser.email,
+    });
   } catch (error) {
     console.error("Accept Invite Error:", error);
     return NextResponse.json(
