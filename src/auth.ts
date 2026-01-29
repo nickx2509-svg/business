@@ -132,7 +132,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
 
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      if (trigger === "update") {
+        token.companyId = session.companyId;
+      }
       if (user) {
         token.id = user.id;
         token.role = user.role;

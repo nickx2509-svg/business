@@ -118,6 +118,7 @@ export const POST = async (req: NextRequest) => {
       companyName,
       adminName,
     });
+    console.log("INVITE LINK:", inviteLink);
 
     // 14. Return success
     return NextResponse.json({

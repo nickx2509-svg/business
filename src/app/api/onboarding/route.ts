@@ -62,8 +62,8 @@ export const POST = async (req: NextRequest) => {
     // 8. Return success
     return NextResponse.json(
       {
-        message: "Onboarding completed successfully",
-        companyId: company._id,
+        success: true,
+        companyId: company._id.toString(),
       },
       { status: 201 },
     );
