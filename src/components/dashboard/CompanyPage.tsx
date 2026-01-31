@@ -1,7 +1,7 @@
 "use client";
 
 import { useCompany } from "@/hook/useCompany";
-import { useUsers } from "@/hook/useUsers";
+import { useMembership } from "@/hook/useMembership";
 import { useMe } from "@/hook/useMe";
 import {
   Building2,
@@ -22,13 +22,14 @@ function CompanyPage() {
   } = useCompany();
 
   const {
-    users: allUsers = [], // always safe
-    loading: usersLoading,
-  } = useUsers();
+    members = [],
+    loading: membersLoading,
+    error: membersError,
+  } = useMembership();
 
-  const { users: currentUser } = useMe();
+  const { me: currentUser } = useMe();
 
-  if (companyLoading || usersLoading) {
+  if (companyLoading || membersLoading) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="w-10 h-10 border-4 border-white/10 border-t-white rounded-full animate-spin" />
@@ -36,10 +37,10 @@ function CompanyPage() {
     );
   }
 
-  if (companyError) {
+  if (companyError || membersError) {
     return (
       <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-6 text-red-400">
-        {companyError}
+        {companyError || membersError}
       </div>
     );
   }
@@ -53,13 +54,13 @@ function CompanyPage() {
     );
   }
 
-  // Stats
-  const totalUsers = allUsers.length;
-  const totalAdmins = allUsers.filter((u) => u.role === "ADMIN").length;
-  const totalManagers = allUsers.filter((u) => u.role === "MANAGER").length;
-  const totalEmployees = allUsers.filter((u) => u.role === "EMPLOYEE").length;
+  // ✅ STATS FROM MEMBERSHIP
+  const totalUsers = members.length;
+  const totalAdmins = members.filter((m) => m.role === "ADMIN").length;
+  const totalManagers = members.filter((m) => m.role === "MANAGER").length;
+  const totalEmployees = members.filter((m) => m.role === "EMPLOYEE").length;
 
-  const recentUsers = allUsers.slice(0, 5);
+  const recentMembers = members.slice(0, 5);
   const isAdmin = currentUser?.role === "ADMIN";
 
   return (
@@ -95,16 +96,9 @@ function CompanyPage() {
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-md">
               <CreditCard className="w-4 h-4 text-blue-400" />
               <span className="text-blue-400 text-sm font-medium">
-                {company.plan || "Free"}
+                {company.plan}
               </span>
             </div>
-          </div>
-
-          <div>
-            <p className="text-gray-400 text-sm mb-1">Status</p>
-            <span className="inline-block px-3 py-1 bg-green-500/10 border border-green-500/20 rounded-md text-green-400 text-sm">
-              Active
-            </span>
           </div>
 
           <div>
@@ -115,13 +109,6 @@ function CompanyPage() {
                 {new Date(company.createdAt).toLocaleDateString()}
               </span>
             </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <p className="text-gray-400 text-sm mb-1">Company ID</p>
-            <code className="text-xs bg-white/5 px-3 py-1 rounded border border-white/10 text-gray-300 font-mono">
-              {company._id}
-            </code>
           </div>
         </div>
       </div>
@@ -138,7 +125,7 @@ function CompanyPage() {
         />
       </div>
 
-      {/* Recent Users */}
+      {/* Recent Members */}
       <div className="bg-black border border-white/10 rounded-lg overflow-hidden">
         <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
           <h2 className="text-white font-semibold">Recent Members</h2>
@@ -150,48 +137,40 @@ function CompanyPage() {
           </Link>
         </div>
 
-        {recentUsers.length === 0 ? (
-          <div className="p-10 text-center text-gray-500">No users yet</div>
+        {recentMembers.length === 0 ? (
+          <div className="p-10 text-center text-gray-500">No members yet</div>
         ) : (
           <div className="divide-y divide-white/10">
-            {recentUsers.map((user) => (
+            {recentMembers.map((member) => (
               <div
-                key={user._id}
+                key={member._id}
                 className="px-6 py-4 flex items-center justify-between hover:bg-white/5"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center border border-white/20">
-                    {user.image ? (
+                    {member.user.image ? (
                       <img
-                        src={user.image}
-                        alt={user.name}
+                        src={member.user.image}
+                        alt={member.user.name}
                         className="w-full h-full rounded-full object-cover"
                       />
                     ) : (
                       <span className="text-white text-sm font-semibold">
-                        {user.name.charAt(0).toUpperCase()}
+                        {member.user.name.charAt(0).toUpperCase()}
                       </span>
                     )}
                   </div>
 
                   <div>
                     <p className="text-white text-sm font-medium">
-                      {user.name}
+                      {member.user.name}
                     </p>
-                    <p className="text-gray-400 text-xs">{user.email}</p>
+                    <p className="text-gray-400 text-xs">{member.user.email}</p>
                   </div>
                 </div>
 
-                <span
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
-                    user.role === "ADMIN"
-                      ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
-                      : user.role === "MANAGER"
-                        ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                        : "bg-white/10 text-gray-300 border border-white/10"
-                  }`}
-                >
-                  {user.role}
+                <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white/10 text-gray-300 border border-white/10">
+                  {member.role}
                 </span>
               </div>
             ))}
@@ -204,7 +183,6 @@ function CompanyPage() {
 
 export default CompanyPage;
 
-// 🟢 Small reusable stat card (keeps code short & clean)
 function StatCard({
   title,
   value,

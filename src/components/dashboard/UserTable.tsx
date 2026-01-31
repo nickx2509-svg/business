@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import axios from "axios";
-import { useUsers } from "@/hook/useUsers";
+import { useMembership } from "@/hook/useMembership";
 import {
   Users,
   Crown,
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 function UserTable() {
-  const { users, loading, error } = useUsers();
+  const { members, loading, error } = useMembership();
 
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -197,7 +197,7 @@ function UserTable() {
               <div className="text-sm text-gray-400">
                 Total:{" "}
                 <span className="text-white font-semibold">
-                  {users?.length || 0}
+                  {members?.length || 0}
                 </span>
               </div>
               <button
@@ -234,7 +234,7 @@ function UserTable() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {users?.map((singleUser: any) => (
+              {members?.map((singleUser: any) => (
                 <tr
                   key={singleUser._id}
                   className="hover:bg-white/5 transition-colors duration-150"

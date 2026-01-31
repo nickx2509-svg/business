@@ -19,8 +19,9 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 3️⃣ Find invite by token
+    // 3️⃣ Find invite
     const invite = await Invite.findOne({ token });
+
     if (!invite) {
       return NextResponse.json(
         { error: "Invalid invite token" },
@@ -28,7 +29,6 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 4️⃣ Validate invite state
     if (invite.status !== "PENDING") {
       return NextResponse.json(
         { error: "Invite already used or expired" },
@@ -46,7 +46,7 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 5️⃣ Find or CREATE USER (✔ name & password exist here)
+    // 4️⃣ FIND OR CREATE USER (MUST SUCCEED)
     let user = await User.findOne({ email: invite.email });
 
     if (!user) {
@@ -54,41 +54,43 @@ export const POST = async (req: NextRequest) => {
         name,
         email: invite.email,
         password,
-        role: invite.role,
+        role: invite.role, // REQUIRED by schema
         status: "ACTIVE",
       });
     }
 
-    // 6️⃣ Find or create MEMBERSHIP (idempotent)
-    let membership = await Membership.findOne({
-      userId: user._id,
-      companyId: invite.companyId,
-    });
+    // 🛑 HARD SAFETY CHECK
+    if (!user || !user._id) {
+      throw new Error("User creation failed");
+    }
 
-    if (!membership) {
-      membership = await Membership.create({
+    // 5️⃣ CREATE / UPDATE MEMBERSHIP (SAFE & IDEMPOTENT)
+    await Membership.findOneAndUpdate(
+      {
         userId: user._id,
         companyId: invite.companyId,
+      },
+      {
         role: invite.role,
         status: "ACTIVE",
-      });
-    } else {
-      membership.status = "ACTIVE";
-      membership.role = invite.role;
-      await membership.save();
-    }
+      },
+      {
+        upsert: true,
+        new: true,
+      },
+    );
 
-    // 7️⃣ Set active company if not set yet
+    // 6️⃣ Set active company if not already set
     if (!user.companyId) {
       user.companyId = invite.companyId;
       await user.save();
     }
 
-    // 8️⃣ Mark invite as accepted
+    // 7️⃣ Mark invite as accepted
     invite.status = "ACCEPTED";
     await invite.save();
 
-    // 9️⃣ Return email (used for auto-login)
+    // 8️⃣ Return email for auto-login
     return NextResponse.json({
       message: "Invite accepted successfully",
       email: user.email,
