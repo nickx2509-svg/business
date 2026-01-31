@@ -10,16 +10,33 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const POST = async (req: NextRequest) => {
   try {
-    // 1️⃣ Connect database
+    // ===============================
+    // 1️⃣ CONNECT DATABASE
+    // ===============================
     await connectDB();
 
+    // ===============================
+    // 2️⃣ READ SESSION (ACTIVE CONTEXT)
+    // ===============================
     // 2️⃣ Get current session
     const session = await auth();
     if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // 3️⃣ Only ADMIN can invite users
+    // 🔥 FIX: safely extract userId
+    const inviterId = session.user.id;
+
+    if (!inviterId) {
+      return NextResponse.json(
+        { error: "Invalid session: inviter not found" },
+        { status: 400 },
+      );
+    }
+
+    // ===============================
+    // 3️⃣ ROLE GUARD (ADMIN ONLY)
+    // ===============================
     if (session.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Only ADMIN can invite users" },
@@ -27,7 +44,9 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 4️⃣ Get active company from session
+    // ===============================
+    // 4️⃣ ACTIVE COMPANY CHECK
+    // ===============================
     const companyId = session.user.companyId;
     if (!companyId) {
       return NextResponse.json(
@@ -36,7 +55,9 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 5️⃣ Read request body
+    // ===============================
+    // 5️⃣ REQUEST BODY
+    // ===============================
     const { email, role } = await req.json();
 
     if (!email || !role) {
@@ -52,16 +73,19 @@ export const POST = async (req: NextRequest) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    // 6️⃣ Ensure company exists
+    // ===============================
+    // 6️⃣ VERIFY COMPANY EXISTS
+    // ===============================
     const company = await Company.findById(companyId);
     if (!company) {
       return NextResponse.json({ error: "Company not found" }, { status: 400 });
     }
 
-    // 7️⃣ Find user IF EXISTS (❗ DO NOT CREATE USER HERE)
+    // ===============================
+    // 7️⃣ CHECK EXISTING USER (NO CREATE)
+    // ===============================
     const user = await User.findOne({ email: normalizedEmail });
 
-    // 8️⃣ If user exists, ensure they are not already in this company
     if (user) {
       const existingMembership = await Membership.findOne({
         userId: user._id,
@@ -76,7 +100,9 @@ export const POST = async (req: NextRequest) => {
       }
     }
 
-    // 9️⃣ Prevent duplicate pending invite for same company
+    // ===============================
+    // 8️⃣ PREVENT DUPLICATE INVITES
+    // ===============================
     const existingInvite = await Invite.findOne({
       email: normalizedEmail,
       companyId,
@@ -91,30 +117,31 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 🔟 Generate secure invite token
+    // ===============================
+    // 9️⃣ CREATE INVITE
+    // ===============================
     const token = crypto.randomBytes(32).toString("hex");
 
-    // 1️⃣1️⃣ Set invite expiry (48 hours)
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48);
 
-    // 1️⃣2️⃣ Create Invite document
     const invite = await Invite.create({
       email: normalizedEmail,
       token,
       companyId,
-      invitedBy: session.user.id,
       role,
       status: "PENDING",
+      invitedBy: inviterId,
       expiresAt,
     });
 
-    // 1️⃣3️⃣ Build invite link
+    // ===============================
+    // 🔟 SEND INVITE EMAIL
+    // ===============================
     const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/accept-invite?token=${token}`;
 
-    // 1️⃣4️⃣ Send email (DEV mode)
     await sendInviteEmail({
-      to: "thenamanhub@gmail.com",
+      to: "thenamanhub@gmail.com", // dev-only
       inviteLink,
       companyName: company.name,
       adminName: session.user.name || "Admin",
@@ -122,7 +149,9 @@ export const POST = async (req: NextRequest) => {
 
     console.log("INVITE LINK:", inviteLink);
 
-    // 1️⃣5️⃣ Success response
+    // ===============================
+    // 1️⃣1️⃣ SUCCESS
+    // ===============================
     return NextResponse.json({
       message: "Invite sent successfully",
       inviteId: invite._id,

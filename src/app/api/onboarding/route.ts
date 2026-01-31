@@ -1,65 +1,62 @@
 import connectDB from "@/lib/db";
 import Company from "@/model/company.model";
-import User from "@/model/user.model";
+import Membership from "@/model/membership.model";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 
 export const POST = async (req: NextRequest) => {
   try {
-    // 1. Get session (logged-in user)
+    // ===============================
+    // 1️⃣ READ SESSION
+    // ===============================
     const session = await auth();
-
-    if (!session || !session.user) {
+    if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const userId = session.user.id;
 
-    // 2. Parse body
+    // ===============================
+    // 2️⃣ REQUEST BODY
+    // ===============================
     const { companyName } = await req.json();
-
-    // 3. Validate input
     if (!companyName) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Company name is required" },
         { status: 400 },
       );
     }
 
+    // ===============================
+    // 3️⃣ CONNECT DB
+    // ===============================
     await connectDB();
 
-    // 4. Get user from DB
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    // 5. Prevent double onboarding
-    if (user.companyId) {
-      return NextResponse.json(
-        { error: "User already onboarded" },
-        { status: 400 },
-      );
-    }
-
-    // 6. Create Company
+    // ===============================
+    // 4️⃣ CREATE COMPANY
+    // ===============================
     const company = await Company.create({
       name: companyName,
-      // companySize,
-      // industry,
-      ownerId: user._id,
+      ownerId: userId,
       plan: "FREE",
       status: "TRIAL",
       maxUsers: 3,
       maxManagers: 1,
     });
 
-    // 7. Update User with companyId
-    user.companyId = company._id;
-    await user.save();
+    // ===============================
+    // 5️⃣ CREATE ADMIN MEMBERSHIP
+    // ===============================
+    await Membership.create({
+      userId,
+      companyId: company._id,
+      role: "ADMIN",
+      status: "ACTIVE",
+    });
 
-    // 8. Return success
+    // ===============================
+    // 6️⃣ RESPONSE
+    // ===============================
     return NextResponse.json(
       {
         success: true,
@@ -68,8 +65,7 @@ export const POST = async (req: NextRequest) => {
       { status: 201 },
     );
   } catch (error) {
-    console.error("Onboarding API error:", error);
-
+    console.error("❌ Onboarding error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

@@ -16,7 +16,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 🚨 VERY IMPORTANT: Allow NextAuth APIs
+  // ✅ Allow NextAuth APIs
   if (pathname.startsWith("/api/auth")) {
     return NextResponse.next();
   }
@@ -26,12 +26,13 @@ export async function middleware(req: NextRequest) {
     secret: process.env.AUTH_SECRET,
   });
 
-  // 🔹 Onboarding protection
-  if (pathname.startsWith("/auth/onboarding")) {
+  // 🔐 Protect onboarding
+  if (pathname.startsWith("/onboarding")) {
     if (!token) {
-      return NextResponse.redirect(new URL("/login", req.url));
+      return NextResponse.redirect(new URL("/auth/login", req.url));
     }
 
+    // If company already exists → dashboard
     if (token.companyId) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
@@ -39,14 +40,19 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 🔹 Dashboard & API protection
+  // 🔐 Protect dashboard & APIs
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/api")) {
     if (!token) {
-      return NextResponse.redirect(new URL("/login", req.url));
+      return NextResponse.redirect(new URL("/auth/login", req.url));
     }
 
     if (token.status === "DISABLED") {
-      return NextResponse.redirect(new URL("/login", req.url));
+      return NextResponse.redirect(new URL("/auth/login", req.url));
+    }
+
+    // 🚨 KEY FIX: no company → onboarding
+    if (!token.companyId) {
+      return NextResponse.redirect(new URL("/auth/onboarding", req.url));
     }
   }
 

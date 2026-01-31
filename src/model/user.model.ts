@@ -6,9 +6,7 @@ interface UserI {
   name: string;
   email: string;
   password: string;
-  role: "ADMIN" | "EMPLOYEE" | "MANAGER";
-  companyId?: mongoose.Types.ObjectId | null;
-  status: "ACTIVE" | "DISABLED"; // ✅ Removed INVITED
+  status: "ACTIVE" | "DISABLED";
   image?: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -19,31 +17,23 @@ const userSchema = new mongoose.Schema<UserI>(
     name: {
       type: String,
       required: true,
+      trim: true,
     },
     email: {
       type: String,
       required: true,
       unique: true,
+      lowercase: true,
+      index: true,
     },
     password: {
       type: String,
       required: true,
       select: false,
     },
-    role: {
-      type: String,
-      enum: ["ADMIN", "EMPLOYEE", "MANAGER"],
-      required: true,
-    },
-    companyId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Company",
-      required: false,
-      default: undefined,
-    },
     status: {
       type: String,
-      enum: ["ACTIVE", "DISABLED"], // ✅ Clean, only 2 states:
+      enum: ["ACTIVE", "DISABLED"],
       default: "ACTIVE",
     },
     image: {

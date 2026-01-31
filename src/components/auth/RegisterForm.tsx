@@ -8,230 +8,135 @@ import { useRouter } from "next/navigation";
 
 type Props = {
   onFocus: () => void;
-  borderWidth?: string;
-  borderRadius?: string;
-  borderColor?: string;
 };
 
-const RegisterForm = ({
-  onFocus,
-  borderWidth = "1px",
-  borderRadius = "20px",
-  borderColor = "rgba(255,255,255,0.3)",
-}: Props) => {
+const RegisterForm = ({ onFocus }: Props) => {
   const router = useRouter();
 
+  // 🧾 Form state
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [fieldError, setFieldError] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  // 🔹 Controls when password field is shown
   const [showPassword, setShowPassword] = useState(false);
 
-  // 🔹 When both name & email are filled, reveal password smoothly
+  // 🎭 Reveal password after name + email
   useEffect(() => {
-    if (name.trim() !== "" && email.trim() !== "") {
-      setShowPassword(true);
-    } else {
-      setShowPassword(false);
-    }
+    setShowPassword(!!name.trim() && !!email.trim());
   }, [name, email]);
 
+  // 🚀 Register handler
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    setFieldError(false);
     setServerError(null);
 
-    // Frontend validation
     if (!name || !email || !password) {
-      setFieldError(true);
+      setServerError("All fields are required");
       return;
     }
 
     try {
       setLoading(true);
 
-      // 1. Register
+      // 1️⃣ Create user (GLOBAL identity only)
       await axios.post("/api/auth/register", {
         name,
         email,
         password,
       });
 
-      // 2. Auto login
-      const result = await signIn("credentials", {
+      // 2️⃣ Auto login
+      const res = await signIn("credentials", {
         redirect: false,
         email,
         password,
       });
 
-      if (result?.error) {
-        setServerError("Auto login failed. Please login manually.");
+      if (res?.error) {
+        setServerError("Login failed after registration");
         return;
       }
 
-      // 3. Redirect to onboarding
-      router.push("/onboarding");
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        "Something went wrong";
-
-      setServerError(message);
+      // ✅ ALWAYS go to dashboard
+      // middleware decides onboarding vs dashboard
+      router.replace("/dashboard");
+    } catch (err: any) {
+      setServerError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          "Something went wrong",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      {/* Title */}
-      <div>
-        <h1 className="text-4xl font-semibold tracking-tight">
-          Create Your Account
-        </h1>
-      </div>
-
-      {/* Form */}
+    <div className="min-h-screen flex items-center justify-center bg-black">
       <form
         onSubmit={handleRegister}
-        className="w-full max-w-md mt-16 backdrop-blur-sm"
-        style={{
-          border: `${borderWidth} solid ${borderColor}`,
-          borderRadius: borderRadius,
-        }}
+        className="w-full max-w-md bg-black border border-white/10 rounded-xl p-6 space-y-4"
       >
-        <div className="flex flex-col space-y-4 p-6">
-          {/* Google Button */}
-          <button
-            type="button"
-            onClick={() => signIn("google")}
-            className="
-              w-full
-              flex items-center justify-center gap-3
-              px-8 py-3
-              rounded-xl
-              border border-white/30
-              bg-black/5
-              text-white
-              font-medium
-              transition-all duration-200
-              hover:bg-black 
-              hover:border-black
-              hover:shadow-md
-            "
-          >
-            <Chrome className="w-5 h-5" />
-            <span>Continue with Google</span>
-          </button>
+        <h1 className="text-2xl font-semibold text-white text-center">
+          Create Account
+        </h1>
 
-          {/* Divider */}
-          <div className="flex items-center gap-4">
-            <div className="h-px flex-1 bg-white/20" />
-            <span className="text-xs text-white/50">or</span>
-            <div className="h-px flex-1 bg-white/20" />
-          </div>
+        {/* Google */}
+        <button
+          type="button"
+          onClick={() => signIn("google")}
+          className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-white/20 rounded-lg text-white hover:bg-white/5"
+        >
+          <Chrome className="w-4 h-4" />
+          Continue with Google
+        </button>
 
-          {/* Name */}
-          <div className="flex flex-col space-y-1">
-            <input
-              type="text"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onFocus={onFocus}
-              className={`
-                w-full px-4 py-3 rounded-xl
-                bg-white/10 text-white placeholder-white/60
-                border transition-all duration-200
-                focus:outline-none focus:bg-white/15
-                hover:shadow-md hover:border-white/30
-                ${fieldError && !name ? "border-red-500" : "border-transparent"}
-              `}
-            />
-            {fieldError && !name && (
-              <p className="text-red-500 text-xs">Name is required</p>
-            )}
-          </div>
+        <div className="h-px bg-white/10" />
 
-          {/* Email */}
-          <div className="flex flex-col space-y-1">
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onFocus={onFocus}
-              className={`
-                w-full px-4 py-3 rounded-xl
-                bg-white/10 text-white placeholder-white/60
-                border transition-all duration-200
-                focus:outline-none focus:bg-white/15
-                hover:shadow-md hover:border-white/30
-                ${fieldError && !email ? "border-red-500" : "border-transparent"}
-              `}
-            />
-            {fieldError && !email && (
-              <p className="text-red-500 text-xs">Email is required</p>
-            )}
-          </div>
+        {/* Name */}
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onFocus={onFocus}
+          placeholder="Your name"
+          className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
+        />
 
-          {/* 🔹 Password Field with Smooth Reveal Animation */}
-          <div
-            className={`
-              overflow-hidden
-              transition-all duration-500 ease-in-out
-              ${showPassword ? "max-h-40 opacity-100 mt-2" : "max-h-0 opacity-0 mt-0"}
-            `}
-          >
-            <div className="flex flex-col space-y-1">
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onFocus={onFocus}
-                className={`
-                  w-full px-4 py-3 rounded-xl
-                  bg-white/10 text-white placeholder-white/60
-                  border transition-all duration-200
-                  focus:outline-none focus:bg-white/15
-                  hover:shadow-md hover:border-white/30
-                  ${fieldError && !password ? "border-red-500" : "border-transparent"}
-                `}
-              />
-              {fieldError && !password && (
-                <p className="text-red-500 text-xs">Password is required</p>
-              )}
-            </div>
-          </div>
+        {/* Email */}
+        <input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onFocus={onFocus}
+          placeholder="Email"
+          className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
+        />
 
-          {/* Backend Error */}
-          {serverError && (
-            <p className="text-red-500 text-sm text-center">{serverError}</p>
-          )}
+        {/* Password */}
+        {showPassword && (
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onFocus={onFocus}
+            placeholder="Password"
+            className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
+          />
+        )}
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="
-              w-full mt-4 px-8 py-3 rounded-xl
-              bg-white text-black font-semibold
-              transition-all duration-200
-              hover:bg-gray-200 hover:shadow-lg
-              disabled:opacity-60 disabled:cursor-not-allowed
-            "
-          >
-            {loading ? "Creating Account..." : "Create Account"}
-          </button>
-        </div>
+        {/* Error */}
+        {serverError && (
+          <p className="text-sm text-red-500 text-center">{serverError}</p>
+        )}
+
+        {/* Submit */}
+        <button
+          disabled={loading}
+          className="w-full py-2 bg-white text-black rounded font-medium disabled:opacity-50"
+        >
+          {loading ? "Creating..." : "Create Account"}
+        </button>
       </form>
     </div>
   );

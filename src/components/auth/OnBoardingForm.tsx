@@ -2,52 +2,69 @@
 
 import { useState } from "react";
 import axios from "axios";
-import { useRouter, useSearchParams } from "next/navigation";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 function OnboardingForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  // 🔑 GET CREDENTIALS FROM URL
-  const email = searchParams.get("email");
-  const password = searchParams.get("password");
+  // ===============================
+  // 🔐 SESSION UPDATE FUNCTION
+  // ===============================
+  const { update } = useSession();
 
+  // ===============================
+  // 🧾 FORM STATE
+  // ===============================
   const [companyName, setCompanyName] = useState("");
   const [fieldError, setFieldError] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const { update } = useSession();
-
+  // ===============================
+  // 🚀 SUBMIT HANDLER
+  // ===============================
   const handleOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!companyName) {
+    // -------------------------------
+    // 1️⃣ CLIENT VALIDATION
+    // -------------------------------
+    if (!companyName.trim()) {
       setFieldError(true);
       return;
     }
 
     try {
       setLoading(true);
+      setServerError(null);
 
-      // 1️⃣ Create company
-      const res = await axios.post("/api/onboarding", { companyName });
+      // -------------------------------
+      // 2️⃣ CREATE COMPANY (BACKEND)
+      // -------------------------------
+      const res = await axios.post("/api/onboarding", {
+        companyName: companyName.trim(),
+      });
 
       const companyId = res.data.companyId;
 
-      // update by useSession no logout no password just upload
-
+      // -------------------------------
+      // 3️⃣ 🔑 SET ACTIVE COMPANY CONTEXT
+      // THIS IS CRITICAL
+      // -------------------------------
       await update({
         companyId,
+        role: "ADMIN", // 👈 REQUIRED (membership role)
       });
 
-      // go to dashboard
+      // -------------------------------
+      // 4️⃣ REDIRECT TO DASHBOARD
+      // -------------------------------
       router.replace("/dashboard");
     } catch (error: any) {
       setServerError(
-        error?.response?.data?.message ||
-          error?.response?.data?.error ||
+        error?.response?.data?.error ||
+          error?.response?.data?.message ||
           "Something went wrong",
       );
     } finally {
@@ -55,30 +72,41 @@ function OnboardingForm() {
     }
   };
 
+  // ===============================
+  // 🧩 UI
+  // ===============================
   return (
     <div className="flex min-h-screen items-center justify-center">
       <form
         onSubmit={handleOnboarding}
-        className="w-full max-w-md rounded-2xl p-8"
+        className="w-full max-w-md rounded-2xl p-8 border"
       >
         <h1 className="text-2xl font-semibold mb-4 text-center">
           Create Your Company
         </h1>
 
+        {/* Company Name */}
         <input
           value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
+          onChange={(e) => {
+            setCompanyName(e.target.value);
+            setFieldError(false);
+          }}
           placeholder="Company name"
-          className="w-full p-3 border rounded mb-3"
+          className={`w-full p-3 border rounded mb-3 ${
+            fieldError ? "border-red-500" : ""
+          }`}
         />
 
+        {/* Server Error */}
         {serverError && (
           <p className="text-red-500 text-sm mb-3">{serverError}</p>
         )}
 
+        {/* Submit */}
         <button
           disabled={loading}
-          className="w-full bg-black text-white py-3 rounded"
+          className="w-full bg-black text-white py-3 rounded disabled:opacity-50"
         >
           {loading ? "Creating..." : "Create Company"}
         </button>

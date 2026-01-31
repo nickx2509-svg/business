@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useCompany } from "@/hook/useCompany";
 import { useMembership } from "@/hook/useMembership";
 import { useMe } from "@/hook/useMe";
@@ -8,13 +10,15 @@ import {
   Users,
   Crown,
   Shield,
-  UserIcon,
+  User as UserIcon,
   Calendar,
   CreditCard,
 } from "lucide-react";
 import Link from "next/link";
 
 function CompanyPage() {
+  const router = useRouter();
+
   const {
     company,
     loading: companyLoading,
@@ -22,14 +26,14 @@ function CompanyPage() {
   } = useCompany();
 
   const {
-    members = [],
+    member = [],
     loading: membersLoading,
     error: membersError,
   } = useMembership();
 
-  const { me: currentUser } = useMe();
+  const { me: currentUser, loading: meLoading } = useMe();
 
-  if (companyLoading || membersLoading) {
+  if (companyLoading || membersLoading || meLoading) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="w-10 h-10 border-4 border-white/10 border-t-white rounded-full animate-spin" />
@@ -37,30 +41,21 @@ function CompanyPage() {
     );
   }
 
-  if (companyError || membersError) {
+  if (companyError || membersError || !company) {
     return (
       <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-6 text-red-400">
-        {companyError || membersError}
+        Failed to load company data
       </div>
     );
   }
 
-  if (!company) {
-    return (
-      <div className="bg-black border border-white/10 rounded-lg p-12 text-center">
-        <Building2 className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-        <p className="text-gray-400">No company found</p>
-      </div>
-    );
-  }
+  // ✅ Stats from Membership
+  const totalUsers = member.length;
+  const totalAdmins = member.filter((m) => m.role === "ADMIN").length;
+  const totalManagers = member.filter((m) => m.role === "MANAGER").length;
+  const totalEmployees = member.filter((m) => m.role === "EMPLOYEE").length;
 
-  // ✅ STATS FROM MEMBERSHIP
-  const totalUsers = members.length;
-  const totalAdmins = members.filter((m) => m.role === "ADMIN").length;
-  const totalManagers = members.filter((m) => m.role === "MANAGER").length;
-  const totalEmployees = members.filter((m) => m.role === "EMPLOYEE").length;
-
-  const recentMembers = members.slice(0, 5);
+  const recentMembers = member.slice(0, 5);
   const isAdmin = currentUser?.role === "ADMIN";
 
   return (
@@ -141,36 +136,36 @@ function CompanyPage() {
           <div className="p-10 text-center text-gray-500">No members yet</div>
         ) : (
           <div className="divide-y divide-white/10">
-            {recentMembers.map((member) => (
+            {recentMembers.map((m) => (
               <div
-                key={member._id}
+                key={m._id}
                 className="px-6 py-4 flex items-center justify-between hover:bg-white/5"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center border border-white/20">
-                    {member.user.image ? (
+                    {m.user.image ? (
                       <img
-                        src={member.user.image}
-                        alt={member.user.name}
+                        src={m.user.image}
+                        alt={m.user.name}
                         className="w-full h-full rounded-full object-cover"
                       />
                     ) : (
                       <span className="text-white text-sm font-semibold">
-                        {member.user.name.charAt(0).toUpperCase()}
+                        {m.user.name.charAt(0).toUpperCase()}
                       </span>
                     )}
                   </div>
 
                   <div>
                     <p className="text-white text-sm font-medium">
-                      {member.user.name}
+                      {m.user.name}
                     </p>
-                    <p className="text-gray-400 text-xs">{member.user.email}</p>
+                    <p className="text-gray-400 text-xs">{m.user.email}</p>
                   </div>
                 </div>
 
                 <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white/10 text-gray-300 border border-white/10">
-                  {member.role}
+                  {m.role}
                 </span>
               </div>
             ))}
@@ -183,6 +178,9 @@ function CompanyPage() {
 
 export default CompanyPage;
 
+/* ===================================================
+   🔹 LOCAL HELPER COMPONENT (THIS WAS MISSING)
+=================================================== */
 function StatCard({
   title,
   value,

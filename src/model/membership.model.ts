@@ -25,7 +25,7 @@ const MembershipSchema = new mongoose.Schema<MembershipI>(
     role: {
       type: String,
       enum: ["ADMIN", "MANAGER", "EMPLOYEE"],
-      default: "EMPLOYEE",
+      required: true,
     },
     status: {
       type: String,
@@ -36,9 +36,11 @@ const MembershipSchema = new mongoose.Schema<MembershipI>(
   { timestamps: true },
 );
 
+// 🚨 CRITICAL UNIQUE INDEX
 MembershipSchema.index({ userId: 1, companyId: 1 }, { unique: true });
 
 const Membership =
-  mongoose.models.Membership || mongoose.model("Membership", MembershipSchema);
+  mongoose.models.Membership ||
+  mongoose.model<MembershipI>("Membership", MembershipSchema);
 
 export default Membership;

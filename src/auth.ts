@@ -1,13 +1,16 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
+import bcrypt from "bcryptjs";
+
 import connectDB from "./lib/db";
 import User from "./model/user.model";
-import bcrypt from "bcryptjs";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
-    // 🔹 Email + Password Login
+    // ===============================
+    // 🔐 EMAIL + PASSWORD LOGIN
+    // ===============================
     Credentials({
       name: "Credentials",
       credentials: {
@@ -30,32 +33,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error("Invalid email or password");
         }
 
-        // 🟢 IMPORTANT: Block INVITED & DISABLED users
-        if (user.status === "INVITED") {
-          throw new Error("Please accept your invitation first");
-        }
-
         if (user.status === "DISABLED") {
           throw new Error("Your account is disabled");
         }
 
-        const isPassword = await bcrypt.compare(password, user.password);
-        if (!isPassword) {
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
           throw new Error("Invalid email or password");
         }
 
+        // ✅ IDENTITY ONLY (NO ROLE, NO COMPANY)
         return {
           id: user._id.toString(),
           email: user.email,
           name: user.name,
-          role: user.role,
-          companyId: user.companyId ? user.companyId.toString() : null,
           status: user.status,
         };
       },
     }),
 
-    // 🔹 Google Login
+    // ===============================
+    // 🔐 GOOGLE LOGIN
+    // ===============================
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
@@ -67,6 +67,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
 
   callbacks: {
+    // ===============================
+    // 🔑 GOOGLE SIGN-IN HANDLER
+    // ===============================
     async signIn({ user, account }) {
       if (account?.provider === "google") {
         await connectDB();
@@ -74,88 +77,72 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = user.email?.toLowerCase().trim();
         if (!email) return false;
 
-        const existedUser = await User.findOne({ email });
+        let dbUser = await User.findOne({ email });
 
-        // 🟢 CASE 1: User was INVITED earlier and now logs in with Google
-        if (existedUser && existedUser.status === "INVITED") {
-          // Allow Google login to ACTIVATE invited user
-          existedUser.status = "ACTIVE";
-          existedUser.inviteToken = null;
-          existedUser.invitedAt = null;
-          existedUser.name = user.name || existedUser.name;
-          existedUser.image = user.image || existedUser.image;
-
-          await existedUser.save();
-
-          user.id = existedUser._id.toString();
-          user.role = existedUser.role;
-          user.companyId = existedUser.companyId
-            ? existedUser.companyId.toString()
-            : null;
-          user.status = existedUser.status;
-
-          return true;
-        }
-
-        // 🟢 CASE 2: First time Google user (no record exists)
-        if (!existedUser) {
-          const newUser = await User.create({
+        // 🟢 First-time Google user
+        if (!dbUser) {
+          dbUser = await User.create({
             name: user.name,
             email,
-            role: "ADMIN", // first user becomes ADMIN
-            status: "ACTIVE",
             image: user.image,
-            // ❌ NO companyId here (onboarding will handle)
+            status: "ACTIVE",
           });
-
-          user.id = newUser._id.toString();
-          user.role = newUser.role;
-          user.companyId = null;
-          user.status = newUser.status;
-
-          return true;
         }
 
-        // 🟢 CASE 3: Normal existing ACTIVE user
-        if (existedUser.status === "DISABLED") {
+        if (dbUser.status === "DISABLED") {
           return false;
         }
 
-        user.id = existedUser._id.toString();
-        user.role = existedUser.role;
-        user.companyId = existedUser.companyId
-          ? existedUser.companyId.toString()
-          : null;
-        user.status = existedUser.status;
+        // ✅ Attach identity only
+        user.id = dbUser._id.toString();
+        user.email = dbUser.email;
+        user.name = dbUser.name;
+        user.status = dbUser.status;
       }
 
       return true;
     },
 
+    // ===============================
+    // 🧠 JWT CALLBACK
+    // ===============================
     async jwt({ token, user, trigger, session }) {
-      if (trigger === "update") {
-        token.companyId = session.companyId;
-      }
+      // Initial login
       if (user) {
         token.id = user.id;
-        token.role = user.role;
-        token.companyId = user.companyId;
-        token.status = user.status;
         token.email = user.email;
         token.name = user.name;
+        token.status = user.status;
       }
+
+      // 🔁 Company context update (onboarding / invite accept)
+      if (trigger === "update") {
+        token.companyId = session.companyId ?? null;
+        token.role = session.role ?? null;
+      }
+
       return token;
     },
 
+    // ===============================
+    // 🧩 SESSION CALLBACK
+    // ===============================
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.role = token.role as "ADMIN" | "MANAGER" | "EMPLOYEE";
-        session.user.companyId = token.companyId as string | null;
-        session.user.status = token.status as "ACTIVE" | "INVITED" | "DISABLED";
         session.user.email = token.email as string;
         session.user.name = token.name as string;
+        session.user.status = token.status as "ACTIVE" | "DISABLED";
+
+        // 🔑 Active company context (can be null)
+        session.user.companyId = token.companyId as string | null;
+        session.user.role = token.role as
+          | "ADMIN"
+          | "MANAGER"
+          | "EMPLOYEE"
+          | null;
       }
+
       return session;
     },
   },

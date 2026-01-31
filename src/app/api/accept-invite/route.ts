@@ -6,10 +6,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const POST = async (req: NextRequest) => {
   try {
-    // 1️⃣ Connect DB
+    // ===============================
+    // 1️⃣ CONNECT DATABASE
+    // ===============================
     await connectDB();
 
-    // 2️⃣ Read request body
+    // ===============================
+    // 2️⃣ REQUEST BODY
+    // ===============================
     const { token, name, password } = await req.json();
 
     if (!token || !name || !password) {
@@ -19,9 +23,10 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // 3️⃣ Find invite
+    // ===============================
+    // 3️⃣ FIND INVITE
+    // ===============================
     const invite = await Invite.findOne({ token });
-
     if (!invite) {
       return NextResponse.json(
         { error: "Invalid invite token" },
@@ -39,14 +44,12 @@ export const POST = async (req: NextRequest) => {
     if (invite.expiresAt < new Date()) {
       invite.status = "EXPIRED";
       await invite.save();
-
-      return NextResponse.json(
-        { error: "Invite has expired" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Invite expired" }, { status: 400 });
     }
 
-    // 4️⃣ FIND OR CREATE USER (MUST SUCCEED)
+    // ===============================
+    // 4️⃣ FIND OR CREATE USER
+    // ===============================
     let user = await User.findOne({ email: invite.email });
 
     if (!user) {
@@ -54,17 +57,17 @@ export const POST = async (req: NextRequest) => {
         name,
         email: invite.email,
         password,
-        role: invite.role, // REQUIRED by schema
         status: "ACTIVE",
       });
     }
 
-    // 🛑 HARD SAFETY CHECK
-    if (!user || !user._id) {
+    if (!user?._id) {
       throw new Error("User creation failed");
     }
 
-    // 5️⃣ CREATE / UPDATE MEMBERSHIP (SAFE & IDEMPOTENT)
+    // ===============================
+    // 5️⃣ CREATE / ACTIVATE MEMBERSHIP
+    // ===============================
     await Membership.findOneAndUpdate(
       {
         userId: user._id,
@@ -74,29 +77,26 @@ export const POST = async (req: NextRequest) => {
         role: invite.role,
         status: "ACTIVE",
       },
-      {
-        upsert: true,
-        new: true,
-      },
+      { upsert: true },
     );
 
-    // 6️⃣ Set active company if not already set
-    if (!user.companyId) {
-      user.companyId = invite.companyId;
-      await user.save();
-    }
-
-    // 7️⃣ Mark invite as accepted
+    // ===============================
+    // 6️⃣ MARK INVITE AS ACCEPTED
+    // ===============================
     invite.status = "ACCEPTED";
     await invite.save();
 
-    // 8️⃣ Return email for auto-login
+    // ===============================
+    // 7️⃣ RESPONSE
+    // ===============================
     return NextResponse.json({
       message: "Invite accepted successfully",
       email: user.email,
+      companyId: invite.companyId.toString(), // ✅ IMPORTANT
+      role: invite.role,
     });
   } catch (error) {
-    console.error("Accept Invite Error:", error);
+    console.error("❌ ACCEPT INVITE ERROR:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
