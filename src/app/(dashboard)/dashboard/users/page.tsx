@@ -1,13 +1,20 @@
-import UserTable from "@/components/dashboard/UserTable";
+import { auth } from "@/auth";
+import DashboardUsersClient from "@/components/DashboardProps/DashboardUsersClient";
+import { redirect } from "next/navigation";
+import React from "react";
 
-export default function UsersPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-white mb-2">Users</h1>
-        <p className="text-gray-400">Manage your company team members</p>
-      </div>
-      <UserTable />
-    </div>
-  );
+async function DashboardUser() {
+  const session = await auth();
+  if (!session?.user) {
+    redirect("/auth/login");
+  }
+  if (!session.user.companyId) {
+    redirect("/auth/onboarding");
+  }
+  if (session.user.role === "EMPLOYEE") {
+    redirect("/dashboard");
+  }
+  return <DashboardUsersClient role={session.user.role} />;
 }
+
+export default DashboardUser;
