@@ -63,7 +63,7 @@ export default function DashboardHome() {
           <h2 className="text-sm font-medium text-white/60 mb-2">Company</h2>
           <p className="text-lg font-semibold text-white">{company.name}</p>
           <p className="text-sm text-white/50 mt-1">
-            Plan: {company.plan || "Free"}
+            Plan: {company.plan || "Fee"}
           </p>
         </div>
 

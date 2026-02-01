@@ -196,7 +196,7 @@ function UserTable() {
           <tbody className="divide-y divide-white/10">
             {member.map((m: any) => (
               <tr key={m._id}>
-                <td className="px-6 py-4">{m.user.name}</td>
+                <td className="px-6 py-4 text-gray-400">{m.user.name}</td>
                 <td className="px-6 py-4 text-gray-400">{m.user.email}</td>
 
                 <td className="px-6 py-4">
