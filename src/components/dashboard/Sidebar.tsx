@@ -37,11 +37,6 @@ const navItems: NavItem[] = [
     href: "/dashboard/users",
     icon: <Users className="w-5 h-5" />,
   },
-  {
-    label: "Task",
-    href: "/dashboard/task",
-    icon: <Goal className="w-5 h-5" />,
-  },
 ];
 
 const settingsItems: NavItem[] = [
