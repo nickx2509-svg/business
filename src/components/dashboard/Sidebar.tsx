@@ -16,6 +16,7 @@ import {
   Palette,
   Globe,
   LogOut,
+  Goal,
 } from "lucide-react";
 
 type NavItem = { label: string; href: string; icon: React.ReactNode };
@@ -35,6 +36,11 @@ const navItems: NavItem[] = [
     label: "Users",
     href: "/dashboard/users",
     icon: <Users className="w-5 h-5" />,
+  },
+  {
+    label: "Task",
+    href: "/dashboard/task",
+    icon: <Goal className="w-5 h-5" />,
   },
 ];
 
