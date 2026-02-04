@@ -6,14 +6,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex bg-black">
-      {/* sidebar */}
-      <aside className="w-20 border-r">
-        {" "}
-        <Sidebar />{" "}
+    <div className="min-h-screen flex bg-[#010201] text-[#fffefe]">
+      {/* Sidebar */}
+      <aside className="w-20">
+        <Sidebar />
       </aside>
 
-      {/* content */}
+      {/* Main content */}
       <main className="flex-1 p-6">{children}</main>
     </div>
   );

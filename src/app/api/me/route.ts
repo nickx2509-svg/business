@@ -1,7 +1,8 @@
+// app/api/me/route.ts
 import { auth } from "@/auth";
 import connectDB from "@/lib/db";
-import Membership from "@/model/membership.model";
 import User from "@/model/user.model";
+import Membership from "@/model/membership.model";
 import { NextResponse } from "next/server";
 
 export const GET = async () => {
@@ -13,36 +14,36 @@ export const GET = async () => {
 
     await connectDB();
 
+    // ✅ Fetch USER (identity)
     const user = await User.findById(session.user.id).select(
-      "_id name email status image createdAt",
+      "_id name email image status createdAt",
     );
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const member = await Membership.findOne({
+    // ✅ Fetch MEMBERSHIP (authority)
+    const membership = await Membership.findOne({
       userId: user._id,
       companyId: session.user.companyId,
-      role: session.user.role,
+      status: "ACTIVE",
     });
-    if (!member) {
-      return NextResponse.json(
-        { error: "Memeber is not found" },
-        { status: 400 },
-      );
+
+    if (!membership) {
+      return NextResponse.json({ error: "Not a member" }, { status: 403 });
     }
 
+    // ✅ Response
     return NextResponse.json({
       _id: user._id,
-      name: user.name,
+      name: user.name, // 👈 SHOULD BE PERSON NAME
       email: user.email,
-      status: user.status,
       image: user.image,
+      status: user.status,
+      role: membership.role,
+      companyId: membership.companyId,
       createdAt: user.createdAt,
-      // come from membership
-      role: member.role,
-      companyId: member.companyId,
     });
   } catch (error) {
     return NextResponse.json(

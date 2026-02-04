@@ -11,15 +11,12 @@ import bcrypt from "bcryptjs";
 // ===============================
 import connectDB from "./lib/db";
 import User from "./model/user.model";
-import Membership from "./model/membership.model"; // 🔑 AUTHORITY SOURCE
+import Membership from "./model/membership.model";
 
 // ===============================
 // 🚀 NEXTAUTH CONFIG
 // ===============================
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  // ===============================
-  // 🔐 AUTH PROVIDERS
-  // ===============================
   providers: [
     // ===============================
     // EMAIL + PASSWORD LOGIN
@@ -31,37 +28,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
 
-      // 🔑 AUTHORIZE = VERIFY IDENTITY ONLY
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Please enter email and password");
         }
 
-        await connectDB(); // connect DB before querying
+        await connectDB();
 
         const email = credentials.email.toLowerCase().trim();
         const password = credentials.password as string;
 
-        // 🔍 Find user
         const user = await User.findOne({ email }).select("+password");
-        if (!user) {
-          throw new Error("Invalid email or password");
-        }
+        if (!user) throw new Error("Invalid email or password");
 
-        // 🚫 Disabled account check
         if (user.status === "DISABLED") {
           throw new Error("Your account is disabled");
         }
 
-        // 🔐 Password check
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) {
-          throw new Error("Invalid email or password");
-        }
+        const ok = await bcrypt.compare(password, user.password);
+        if (!ok) throw new Error("Invalid email or password");
 
-        // ✅ RETURN IDENTITY ONLY
-        // ❌ NO ROLE
-        // ❌ NO COMPANY
+        // ✅ IDENTITY ONLY
         return {
           id: user._id.toString(),
           email: user.email,
@@ -80,16 +67,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
 
-  // ===============================
-  // 🔑 SESSION STRATEGY
-  // ===============================
   session: {
-    strategy: "jwt", // JWT-based sessions
+    strategy: "jwt",
   },
 
-  // ===============================
-  // 🧠 CALLBACKS
-  // ===============================
   callbacks: {
     // ===============================
     // GOOGLE SIGN-IN HANDLER
@@ -101,25 +82,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = user.email?.toLowerCase().trim();
         if (!email) return false;
 
-        // 🔍 Find existing user
         let dbUser = await User.findOne({ email });
 
-        // 🆕 Create user if first time
         if (!dbUser) {
           dbUser = await User.create({
-            name: user.name,
+            name: user.name, // 👤 PERSON NAME
             email,
             image: user.image,
             status: "ACTIVE",
           });
         }
 
-        // 🚫 Block disabled accounts
-        if (dbUser.status === "DISABLED") {
-          return false;
-        }
+        if (dbUser.status === "DISABLED") return false;
 
-        // ✅ Attach IDENTITY ONLY
+        // ✅ ATTACH IDENTITY FROM DB (NOT PROVIDER)
         user.id = dbUser._id.toString();
         user.email = dbUser.email;
         user.name = dbUser.name;
@@ -130,48 +106,42 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
 
     // ===============================
-    // 🧠 JWT CALLBACK (MOST IMPORTANT)
+    // 🧠 JWT CALLBACK (FIXED)
     // ===============================
     async jwt({ token, user, trigger, session }) {
       // ===============================
-      // 1️⃣ INITIAL LOGIN (JWT RE-HYDRATION)
+      // 1️⃣ INITIAL LOGIN ONLY
       // ===============================
-      if (user) {
-        // ✅ Identity (always safe)
+      if (user && !token.id) {
+        // 🔒 LOCK IDENTITY (ONLY ON LOGIN)
         token.id = user.id;
         token.email = user.email;
-        token.name = user.name;
+        token.name = user.name; // 👤 PERSON NAME ONLY
         token.status = user.status;
 
-        // 🔑 VERY IMPORTANT:
-        // JWT is recreated on every login
-        // So we must reload company + role from DB
         await connectDB();
 
-        // 🔍 Find ACTIVE membership
         const membership = await Membership.findOne({
           userId: user.id,
           status: "ACTIVE",
-        }).sort({ createdAt: 1 }); // first company for now
+        }).sort({ createdAt: 1 });
 
         if (membership) {
-          // ✅ Restore context
           token.companyId = membership.companyId.toString();
           token.role = membership.role;
         } else {
-          // 👤 User exists but no company yet
           token.companyId = null;
           token.role = null;
         }
       }
 
       // ===============================
-      // 2️⃣ CONTEXT UPDATE (ONBOARDING / INVITE)
+      // 2️⃣ CONTEXT UPDATE (SAFE)
       // ===============================
       if (trigger === "update") {
-        // 🔁 Frontend explicitly sets active company
-        token.companyId = session.companyId ?? null;
-        token.role = session.role ?? null;
+        // 🚫 DO NOT TOUCH IDENTITY
+        token.companyId = session.companyId ?? token.companyId ?? null;
+        token.role = session.role ?? token.role ?? null;
       }
 
       return token;
@@ -182,13 +152,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     // ===============================
     async session({ session, token }) {
       if (session.user) {
-        // 👤 Identity
         session.user.id = token.id as string;
         session.user.email = token.email as string;
-        session.user.name = token.name as string;
+        session.user.name = token.name as string; // 👤 SAFE NOW
         session.user.status = token.status as "ACTIVE" | "DISABLED";
 
-        // 🏢 Active company context
         session.user.companyId = token.companyId as string | null;
         session.user.role = token.role as
           | "ADMIN"
@@ -201,16 +169,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
   },
 
-  // ===============================
-  // 📄 CUSTOM PAGES
-  // ===============================
   pages: {
     signIn: "/auth/login",
     error: "/auth/login",
   },
 
-  // ===============================
-  // 🔐 SECRET
-  // ===============================
   secret: process.env.AUTH_SECRET,
 });

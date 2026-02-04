@@ -84,7 +84,7 @@ export default function Sidebar() {
     <aside
       onMouseEnter={() => setIsExpanded(true)}
       onMouseLeave={() => setIsExpanded(false)}
-      className={`fixed left-0 top-0 h-screen bg-black border-r border-gray-800 transition-all duration-300 ${isExpanded ? "w-64" : "w-20"} flex flex-col z-50 shadow-2xl overflow-hidden`}
+      className={`fixed left-0 top-0 h-screen bg-[#010201] border-r border-gray-950 transition-all duration-300 ${isExpanded ? "w-64" : "w-20"} flex flex-col z-50 shadow-2xl overflow-hidden`}
     >
       {/* Stars */}
       <div className="absolute inset-0 pointer-events-none">
