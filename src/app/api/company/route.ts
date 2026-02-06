@@ -30,7 +30,7 @@ export const GET = async (_req: NextRequest) => {
     // 3️⃣ FETCH COMPANY
     // ===============================
     const company = await Company.findById(companyId).select(
-      "_id name plan ownerId status maxManagers maxUsers createdAt",
+      "_id name plan ownerId status maxManager maxUser createdAt",
     );
 
     if (!company) {
@@ -47,8 +47,8 @@ export const GET = async (_req: NextRequest) => {
       plan: company.plan,
       ownerId: company.ownerId,
       createdAt: company.createdAt,
-      maxManagers: company.maxManagers,
-      maxUsers: company.maxUsers,
+      maxManager: company.maxManager,
+      maxUser: company.maxUser,
     });
   } catch (error) {
     console.error("/api/company error:", error);

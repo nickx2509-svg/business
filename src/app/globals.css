@@ -1,2 +1,98 @@
+/* ============================= */
+/* 1️⃣ IMPORTS (TAILWIND + SHADCN) */
+/* ============================= */
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+/* ============================= */
+/* 2️⃣ DARK MODE VARIANT SUPPORT  */
+/* ============================= */
+@custom-variant dark (&:is(.dark *));
+
+/* ============================= */
+/* 3️⃣ THEME TOKEN MAPPING        */
+/* (Tailwind classes -> CSS vars) */
+/* ============================= */
+@theme inline {
+  /* Border radius control */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+
+  /* Tailwind/shadcn color tokens mapping */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+}
+
+/* ============================= */
+/* 4️⃣ LIGHT MODE DEFAULT COLORS  */
+/* ============================= */
+:root {
+  /* Background = White */
+  --background: oklch(1 0 0);
+
+  /* Text color = Dark */
+  --foreground: oklch(0.145 0 0);
+
+  /* Border color = Light gray */
+  --border: oklch(0.922 0 0);
+
+  /* Card color (optional for light mode) */
+  --card: oklch(1 0 0);
+
+  /* Primary color */
+  --primary: oklch(0.145 0 0);
+
+  /* Muted gray text */
+  --muted: oklch(0.6 0 0);
+}
+
+/* ============================= */
+/* 5️⃣ DARK MODE COLORS (X STYLE) */
+/* ============================= */
+.dark {
+  /* OLED Background */
+  --background: oklch(0 0 0);
+
+  /* White text */
+  --foreground: oklch(0.985 0 0);
+
+  /* Card background (Twitter style black) */
+  --card: oklch(48.313% 0.16269 25.73);
+
+  /* Border gray like X (#2F3336) */
+  --border: oklch(0.25 0 0);
+
+  /* Primary = white buttons */
+  --primary: oklch(0.985 0 0);
+
+  /* Text inside primary buttons */
+  --primary-foreground: oklch(0 0 0);
+
+  /* Muted text gray (#71767B like X) */
+  --muted: oklch(0.5 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+
+  /* Accent background for hover effects */
+  --accent: oklch(0.15 0 0);
+}
+
+/* ============================= */
+/* 6️⃣ GLOBAL BASE STYLING        */
+/* ============================= */
+@layer base {
+  /* Apply border + font smoothing globally */
+  * {
+    @apply border-border/50 antialiased tracking-tight;
+  }
+
+  /* Apply theme colors to body */
+  body {
+    @apply bg-background text-foreground;
+  }
+}
