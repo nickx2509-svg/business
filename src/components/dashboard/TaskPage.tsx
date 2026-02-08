@@ -1,169 +1,181 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useState } from "react";
+import {
+  Plus,
+  Zap,
+  Filter,
+  MoreHorizontal,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
 
-type Task = {
-  _id: string;
+// --- Types for the Engine ---
+type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE" | "LATE";
+
+interface Task {
+  id: string;
   title: string;
-  status: "TODO" | "IN_PROGRESS" | "DONE";
-  projectId: string | null;
-  project?: {
-    name: string;
-  };
-};
+  assignee: string;
+  status: TaskStatus;
+  priority: "HIGH" | "MEDIUM" | "LOW";
+  velocity: number; // 0-100 score
+}
 
-function TaskPage() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // Create Task modal state
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [creating, setCreating] = useState(false);
-
-  // 🔹 Fetch all tasks
-  const fetchTasks = async () => {
-    try {
-      setLoading(true);
-      const { data } = await axios.get("/api/task");
-      setTasks(data);
-    } catch (err: any) {
-      setError("Unable to load tasks");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTasks();
-  }, []);
-
-  // 🔹 Create task
-  const createTask = async () => {
-    if (!title.trim()) return;
-
-    try {
-      setCreating(true);
-
-      await axios.post("/api/task", {
-        title,
-        projectId: null,
-      });
-
-      setTitle("");
-      setOpen(false);
-      fetchTasks();
-    } catch (err) {
-      alert("Failed to create task");
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  // 🔹 Group tasks by project
-  const groupedTasks = tasks.reduce<Record<string, Task[]>>((acc, task) => {
-    const key = task.project?.name || "No Project";
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(task);
-    return acc;
-  }, {});
-
-  if (loading) {
-    return <div className="p-6 text-gray-500">Loading tasks...</div>;
-  }
-
-  if (error) {
-    return <div className="p-6 text-red-500">{error}</div>;
-  }
+const TaskPage = () => {
+  const [tasks, setTasks] = useState<Task[]>([
+    {
+      id: "TX-902",
+      title: "Optimize MongoDB Aggregation for Insights",
+      assignee: "Arjun V.",
+      status: "IN_PROGRESS",
+      priority: "HIGH",
+      velocity: 88,
+    },
+    {
+      id: "TX-899",
+      title: "Implement WhatsApp Webhook for Late Alerts",
+      assignee: "Sarah K.",
+      status: "TODO",
+      priority: "MEDIUM",
+      velocity: 0,
+    },
+  ]);
 
   return (
-    <div className="p-6 space-y-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-black text-white font-sans selection:bg-[#1D9BF0]/30">
+      {/* --- HEADER BLOCK --- */}
+      <header className="sticky top-0 z-10 border-b border-[#2F3336] bg-black/80 backdrop-blur-md px-6 py-4 flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-semibold">Tasks</h1>
-          <p className="text-sm text-gray-500">All tasks in this company</p>
+          <h1 className="text-xl font-bold tracking-tight">Task Command</h1>
+          <p className="text-[11px] font-mono text-gray-500 uppercase tracking-widest mt-1">
+            System State:{" "}
+            <span className="text-green-500 animate-pulse">Live</span> •
+            Workforce Health: 76%
+          </p>
         </div>
+        <div className="flex gap-2">
+          <button className="p-2 border border-[#2F3336] hover:bg-[#181818] rounded-md transition-all">
+            <Filter size={18} className="text-gray-400" />
+          </button>
+          <button className="bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white px-4 py-2 rounded-full font-bold text-sm flex items-center gap-2 transition-transform active:scale-95">
+            <Plus size={18} /> New Task
+          </button>
+        </div>
+      </header>
 
-        <button
-          onClick={() => setOpen(true)}
-          className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 transition"
-        >
-          + Create Task
-        </button>
-      </div>
-
-      {/* Task list */}
-      {Object.keys(groupedTasks).length === 0 && (
-        <p className="text-gray-500">No tasks yet.</p>
-      )}
-
-      {Object.entries(groupedTasks).map(([projectName, tasks]) => (
-        <div key={projectName} className="space-y-3">
-          <h2 className="text-lg font-medium text-gray-800">{projectName}</h2>
-
-          <div className="space-y-2">
-            {tasks.map((task) => (
-              <div
-                key={task._id}
-                className="flex items-center justify-between rounded-lg border bg-white px-4 py-3 hover:shadow-sm transition"
-              >
-                <span className="text-sm font-medium">{task.title}</span>
-
-                <span
-                  className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                    task.status === "DONE"
-                      ? "bg-green-100 text-green-700"
-                      : task.status === "IN_PROGRESS"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-gray-100 text-gray-600"
-                  }`}
-                >
-                  {task.status}
-                </span>
+      <main className="max-w-7xl mx-auto grid grid-cols-12 gap-0 border-x border-[#2F3336] min-h-[calc(100vh-73px)]">
+        {/* --- LEFT COLUMN: INPUT & FILTERS (30%) --- */}
+        <aside className="col-span-12 lg:col-span-4 border-r border-[#2F3336] p-6 space-y-8">
+          <section>
+            <label className="text-[10px] font-bold text-gray-500 uppercase mb-4 block tracking-tighter">
+              Fast Create
+            </label>
+            <div className="bg-[#080808] border border-[#2F3336] p-4 rounded-xl focus-within:border-[#1D9BF0] transition-colors">
+              <textarea
+                placeholder="What needs to be done?"
+                className="w-full bg-transparent border-none outline-none text-sm resize-none h-20 placeholder:text-gray-600"
+              />
+              <div className="flex justify-between items-center mt-2 pt-2 border-t border-[#2F3336]">
+                <div className="flex gap-2">
+                  <button className="text-[#1D9BF0] p-1.5 hover:bg-[#1D9BF0]/10 rounded-full transition-colors">
+                    <Zap size={16} />
+                  </button>
+                  <button className="text-[#1D9BF0] p-1.5 hover:bg-[#1D9BF0]/10 rounded-full transition-colors">
+                    <Clock size={16} />
+                  </button>
+                </div>
+                <button className="bg-white text-black text-xs font-bold px-4 py-1.5 rounded-full hover:bg-gray-200 transition-colors">
+                  Post Task
+                </button>
               </div>
-            ))}
-          </div>
-        </div>
-      ))}
-
-      {/* Create Task Modal */}
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 space-y-5">
-            <h2 className="text-lg font-semibold">Create Task</h2>
-
-            <input
-              type="text"
-              placeholder="Task title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={createTask}
-                disabled={creating}
-                className="rounded-lg bg-black px-4 py-2 text-sm text-white hover:bg-gray-800 disabled:opacity-50 transition"
-              >
-                {creating ? "Creating..." : "Create"}
-              </button>
             </div>
-          </div>
-        </div>
-      )}
+          </section>
+
+          <section>
+            <label className="text-[10px] font-bold text-gray-500 uppercase mb-4 block tracking-tighter">
+              Priority Matrix
+            </label>
+            <div className="space-y-2">
+              {["High Stress", "Flow State", "Backlog"].map((label) => (
+                <div
+                  key={label}
+                  className="flex justify-between items-center p-3 border border-[#2F3336] rounded-md hover:bg-[#080808] cursor-pointer group"
+                >
+                  <span className="text-sm text-gray-400 group-hover:text-white transition-colors">
+                    {label}
+                  </span>
+                  <div className="h-1.5 w-10 bg-[#2F3336] rounded-full overflow-hidden">
+                    <div className="h-full bg-[#1D9BF0] w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </aside>
+
+        {/* --- RIGHT COLUMN: THE TASK STREAM (70%) --- */}
+        <section className="col-span-12 lg:col-span-8">
+          {tasks.map((task) => (
+            <div
+              key={task.id}
+              className="border-b border-[#2F3336] p-6 hover:bg-[#050505] transition-all group cursor-pointer"
+            >
+              <div className="flex items-start gap-4">
+                <div className="mt-1">
+                  {task.status === "DONE" ? (
+                    <CheckCircle2 className="text-green-500" size={20} />
+                  ) : (
+                    <div className="h-5 w-5 rounded-full border-2 border-[#2F3336] group-hover:border-[#1D9BF0] transition-colors" />
+                  )}
+                </div>
+
+                <div className="flex-1">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[10px] font-mono text-gray-500 tracking-tighter uppercase">
+                      {task.id} • {task.assignee}
+                    </span>
+                    <MoreHorizontal
+                      className="text-gray-600 hover:text-white"
+                      size={16}
+                    />
+                  </div>
+                  <h3 className="text-base font-medium text-gray-100 group-hover:text-white transition-colors">
+                    {task.title}
+                  </h3>
+
+                  <div className="flex items-center gap-4 mt-4">
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className={`h-1.5 w-1.5 rounded-full ${task.status === "IN_PROGRESS" ? "bg-blue-500 animate-pulse" : "bg-gray-600"}`}
+                      />
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
+                        {task.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    {task.priority === "HIGH" && (
+                      <div className="flex items-center gap-1 text-orange-500 text-[10px] font-bold uppercase italic">
+                        <AlertCircle size={12} /> Critical Path
+                      </div>
+                    )}
+                    <div className="ml-auto flex items-center gap-2">
+                      <span className="text-[10px] font-mono text-gray-600">
+                        VELOCITY
+                      </span>
+                      <span className="text-[10px] font-mono text-[#1D9BF0] font-bold">
+                        {task.velocity}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </section>
+      </main>
     </div>
   );
-}
+};
 
 export default TaskPage;

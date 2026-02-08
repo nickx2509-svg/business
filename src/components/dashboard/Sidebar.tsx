@@ -16,6 +16,7 @@ const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Company", href: "/dashboard/company", icon: Building2 },
   { label: "Users", href: "/dashboard/users", icon: Users },
+  { label: "Task", href: "/dashboard/tasks", icon: Users },
 ];
 
 export default function Sidebar({
