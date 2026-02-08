@@ -31,12 +31,12 @@ export default function Sidebar({
     <aside
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
-      className={`h-screen transition-all duration-300 border-r border-[var(--border-subtle)]
+      className={`h-screen transition-all duration-300 
         ${expanded ? "w-64" : "w-20"}
-        bg-[var(--background-secondary)] flex flex-col`}
+        bg-black flex flex-col`}
     >
       {/* Logo */}
-      <div className="h-16 flex items-center px-4 gap-3 border-b border-[var(--border-subtle)]">
+      <div className="h-16 flex items-center px-4 gap-3">
         <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold">
           AI
         </div>
@@ -71,7 +71,7 @@ export default function Sidebar({
       </nav>
 
       {/* Logout */}
-      <div className="p-2 border-t border-[var(--border-subtle)]">
+      <div className="p-2 ">
         <button
           onClick={() => signOut({ callbackUrl: "/auth/login" })}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10"

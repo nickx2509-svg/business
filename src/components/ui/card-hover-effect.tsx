@@ -1,6 +1,7 @@
-import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "motion/react";
+"use client";
 
+import { cn } from "@/lib/utils";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 
 export const HoverEffect = ({
@@ -11,6 +12,7 @@ export const HoverEffect = ({
     title: string;
     description: string;
     link: string;
+    trend?: string; // Added for that OS/Grok look
   }[];
   className?: string;
 }) => {
@@ -19,7 +21,8 @@ export const HoverEffect = ({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 md:grid-cols-1  lg:grid-cols-2  py-5 md:max-w-2xl ",
+        // X-Style: No gaps, shared borders
+        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border-t  border-l md:ml-5 border-[#2F3336]",
         className,
       )}
     >
@@ -27,30 +30,37 @@ export const HoverEffect = ({
         <a
           href={item?.link}
           key={item?.link}
-          className="relative group  block p-2 h-full w-full"
+          className="relative group block h-full w-full border-r border-b border-[#2F3336] transition-colors"
           onMouseEnter={() => setHoveredIndex(idx)}
           onMouseLeave={() => setHoveredIndex(null)}
         >
           <AnimatePresence>
             {hoveredIndex === idx && (
               <motion.span
-                className="absolute inset-0 h-full w-full bg-black dark:bg-slate-800/[0.8] block  rounded-3xl"
+                className="absolute inset-0 h-full w-full bg-white/[0.03] block z-0"
                 layoutId="hoverBackground"
                 initial={{ opacity: 0 }}
                 animate={{
                   opacity: 1,
-                  transition: { duration: 0.15 },
+                  transition: { duration: 0.1 },
                 }}
                 exit={{
                   opacity: 0,
-                  transition: { duration: 0.15, delay: 0.2 },
+                  transition: { duration: 0.1 },
                 }}
               />
             )}
           </AnimatePresence>
           <Card>
             <CardTitle>{item.title}</CardTitle>
-            <CardDescription>{item.description}</CardDescription>
+            <div className="flex items-baseline gap-2">
+              <CardDescription>{item.description}</CardDescription>
+              {item.trend && (
+                <span className="text-[#00BA7C] text-[10px] font-black uppercase">
+                  {item.trend}
+                </span>
+              )}
+            </div>
           </Card>
         </a>
       ))}
@@ -68,16 +78,18 @@ export const Card = ({
   return (
     <div
       className={cn(
-        "rounded-2xl h-full w-full p-4 overflow-hidden bg-white/5 border border-transparent dark:border-white/[0.2] group-hover:border-slate-700 relative z-20",
+        // Removed rounded corners, forced pure black background
+        "h-full w-full p-6 overflow-hidden bg-black relative z-20",
         className,
       )}
     >
       <div className="relative z-50">
-        <div className="p-4">{children}</div>
+        <div>{children}</div>
       </div>
     </div>
   );
 };
+
 export const CardTitle = ({
   className,
   children,
@@ -86,11 +98,17 @@ export const CardTitle = ({
   children: React.ReactNode;
 }) => {
   return (
-    <h4 className={cn("text-zinc-100 font-bold tracking-wide mt-4", className)}>
+    <h4
+      className={cn(
+        "text-[#71767B] text-xs font-bold uppercase tracking-[0.15em] mb-2",
+        className,
+      )}
+    >
       {children}
     </h4>
   );
 };
+
 export const CardDescription = ({
   className,
   children,
@@ -99,13 +117,14 @@ export const CardDescription = ({
   children: React.ReactNode;
 }) => {
   return (
-    <p
+    <div
       className={cn(
-        "mt-8 text-zinc-400 tracking-wide leading-relaxed text-sm",
+        // Large, bold metrics like Grok
+        "text-2xl md:text-3xl font-extrabold text-white tracking-tighter",
         className,
       )}
     >
       {children}
-    </p>
+    </div>
   );
 };

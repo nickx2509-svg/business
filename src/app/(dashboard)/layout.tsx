@@ -11,7 +11,7 @@ export default function DashboardLayout({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#010201] text-[#ffffff]">
+    <div className="flex min-h-screen bg-black text-[#ffffff]">
       <Sidebar expanded={expanded} setExpanded={setExpanded} />
 
       <main
