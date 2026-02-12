@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import { Header } from "../ui/DashboardHeader";
 import { Btn } from "../ui/button";
+import { useRouter } from "next/navigation";
 
 export default function DashboardHome() {
+  const router = useRouter();
   const { me } = useMe();
   const { company } = useCompany();
 
@@ -127,7 +129,13 @@ export default function DashboardHome() {
         </div>
       </div>
       <footer className="p-4 flex gap-4 justify-center bg-black">
-        <Btn icon={<PlusCircle size={14} />} label="Task" />
+        <button
+          className="bg-black text-white"
+          onClick={() => router.push("/dashboard")}
+        >
+          Create Task
+        </button>
+
         <Btn icon={<UserPlus size={14} />} label="Invite" />
         <Btn icon={<BarChart3 size={14} />} label="Reports" />
       </footer>

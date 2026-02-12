@@ -1,25 +1,16 @@
-"use client";
-
-import { useState } from "react";
 import Sidebar from "@/components/dashboard/Sidebar";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
+  modal: React.ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(false);
-
   return (
-    <div className="flex min-h-screen bg-black text-[#ffffff]">
-      <Sidebar expanded={expanded} setExpanded={setExpanded} />
+    <div className="flex min-h-screen bg-black text-white relative">
+      <Sidebar />
 
-      <main
-        className={`transition-all duration-300 flex-1 p-6
-          ${expanded ? "ml-0" : "ml-0"}`}
-      >
-        {children}
-      </main>
+      <main className="flex-1 p-6 relative">{children}</main>
     </div>
   );
 }

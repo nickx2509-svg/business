@@ -19,14 +19,9 @@ const navItems = [
   { label: "Task", href: "/dashboard/tasks", icon: Users },
 ];
 
-export default function Sidebar({
-  expanded,
-  setExpanded,
-}: {
-  expanded: boolean;
-  setExpanded: (v: boolean) => void;
-}) {
+export default function Sidebar() {
   const pathname = usePathname();
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <aside
@@ -72,7 +67,7 @@ export default function Sidebar({
       </nav>
 
       {/* Logout */}
-      <div className="p-2 ">
+      <div className="p-2">
         <button
           onClick={() => signOut({ callbackUrl: "/auth/login" })}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10"
