@@ -86,6 +86,7 @@ export interface TaskI {
 
   // Archive / delete system
   isArchived?: boolean;
+  focusStoppedAt?: Date;
 
   // timestamps
   createdAt?: Date;
@@ -235,6 +236,10 @@ const TaskSchema = new Schema<TaskI>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    focusStoppedAt:{
+      type:Date,
+      required:false
     },
 
     actualMinutes: {
