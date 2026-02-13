@@ -4,12 +4,11 @@ export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
-  modal: React.ReactNode;
+  modal: React.ReactNode; // ← CRITICAL: Must have this type!
 }) {
   return (
     <div className="flex min-h-screen bg-black text-white relative">
       <Sidebar />
-
       <main className="flex-1 p-6 relative">{children}</main>
     </div>
   );

@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { Header } from "../ui/DashboardHeader"; // Custom header component
-import { Btn } from "../ui/button"; // Custom button component
+import { Button } from "../ui/button"; // Custom button component
 
 export default function ManagerDashboard() {
   const { me } = useMe();
@@ -135,9 +135,9 @@ export default function ManagerDashboard() {
 
       {/* FOOTER ACTIONS: Manager specific */}
       <footer className="p-4 flex gap-4 justify-center bg-black">
-        <Btn icon={<PlusCircle size={14} />} label="Assign Task" />
-        <Btn icon={<Users size={14} />} label="View Team" />
-        <Btn icon={<BarChart3 size={14} />} label="Reports" />
+        <Button />
+        <Button />
+        <Button />
       </footer>
     </div>
   );
