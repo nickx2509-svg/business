@@ -13,11 +13,13 @@ import {
 } from "lucide-react";
 import { Header } from "../ui/DashboardHeader"; // Custom header component
 import { Button } from "../ui/button"; // Custom button component
+import { useTaskModal } from "@/hook/use-task-query";
 
 export default function ManagerDashboard() {
   const { me } = useMe();
   const { company } = useCompany();
 
+  const openTask = useTaskModal((state) => state.openTask);
   // MANAGER DATA (Scope: Team Only)
   const teamKPIs = [
     {
@@ -135,7 +137,12 @@ export default function ManagerDashboard() {
 
       {/* FOOTER ACTIONS: Manager specific */}
       <footer className="p-4 flex gap-4 justify-center bg-black">
-        <Button />
+        <button
+          className="bg-black px-12 py-3 rounded-2xl text-white text-lg "
+          onClick={openTask}
+        >
+          GO
+        </button>
         <Button />
         <Button />
       </footer>

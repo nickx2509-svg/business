@@ -15,11 +15,14 @@ import {
 import { Header } from "../ui/DashboardHeader";
 import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
+import { useTaskModal } from "@/hook/use-task-query";
 
 export default function DashboardHome() {
   const router = useRouter();
   const { me } = useMe();
   const { company } = useCompany();
+
+  const openTask = useTaskModal((state) => state.openTask);
 
   // KPIs focused on Business OS metrics
   const kpiCard = [
@@ -129,10 +132,7 @@ export default function DashboardHome() {
         </div>
       </div>
       <footer className="p-4 flex gap-4 justify-center bg-black">
-        <button
-          className="bg-black text-white"
-          onClick={() => router.push("/dashboard/create-task")}
-        >
+        <button className="bg-black text-white" onClick={openTask}>
           Create Task
         </button>
 

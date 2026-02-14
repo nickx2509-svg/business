@@ -15,11 +15,14 @@ import {
   Calendar,
   AlertTriangle,
 } from "lucide-react";
+import { useTaskModal } from "@/hook/use-task-query";
 
 export default function EmployeeDashboard() {
   const { me } = useMe();
   const [isWorking, setIsWorking] = useState(false);
   const [seconds, setSeconds] = useState(0);
+
+  const openTask = useTaskModal((state) => state.openTask);
 
   // Timer Logic
   useEffect(() => {
@@ -192,7 +195,12 @@ export default function EmployeeDashboard() {
 
       {/* Quick Actions Footer */}
       <footer className="p-4 flex gap-4 justify-center bg-black fixed bottom-0 w-full border-t border-[#2F3336] z-50">
-        <ActionBtn icon={<PlusCircle size={14} />} label="Self Task" />
+        <button
+          onClick={openTask}
+          className="bg-black text-white px-8 py-3 rounded-2xl"
+        >
+          Go
+        </button>
         <ActionBtn icon={<Calendar size={14} />} label="Leave" />
         <ActionBtn icon={<AlertTriangle size={14} />} label="Report" />
       </footer>
