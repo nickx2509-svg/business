@@ -3,12 +3,13 @@ import connectDB from "@/lib/db";
 import { auth } from "@/auth";
 import mongoose from "mongoose";
 
-import Task from "@/models/task.model";
-import TaskEvent from "@/models/taskEvent.model";
-import Membership from "@/models/membership.model";
+import Task from "@/model/task.model";
+import Membership from "@/model/membership.model";
+import { createTaskSchema } from "@/lib/validator/task_schema";
 
-import { createTaskSchema } from "@/lib/validators/task.schema";
-import { canAssignTask } from "@/lib/permissions/task.permissions";
+import TaskEvent from "@/model/taskEvent";
+
+import { canAssignTask } from "@/lib/permission/task_permission";
 
 // =======================================
 // ✅ POST /api/tasks  (CREATE TASK)
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     await connectDB();
 
     const session = await auth();
+    console.log("TASK API HIT");
 
     if (!session?.user?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -66,12 +68,24 @@ export async function POST(req: Request) {
       finalAssignedToUserId = userId;
     }
 
+    console.log("QUERY companyId:", companyId);
+    console.log("QUERY userId:", finalAssignedToUserId);
+
+    const checkAll = await Membership.find({
+      companyId: new mongoose.Types.ObjectId(companyId),
+    });
+
+    console.log("ALL MEMBERS COUNT:", checkAll.length);
+    console.log("FIRST MEMBER USERID:", checkAll[0]?.userId);
+
     // If assigning to someone, validate membership + permission
     if (finalAssignedToUserId) {
       const targetMembership = await Membership.findOne({
-        companyId,
-        userId: finalAssignedToUserId,
+        companyId: new mongoose.Types.ObjectId(companyId),
+        userId: new mongoose.Types.ObjectId(finalAssignedToUserId),
       });
+      console.log("SESSION companyId:", companyId);
+      console.log("TARGET userId:", finalAssignedToUserId);
 
       if (!targetMembership) {
         return NextResponse.json(

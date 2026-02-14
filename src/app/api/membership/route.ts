@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import connectDB from "@/lib/db";
 import Membership from "@/model/membership.model";
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 
 export const GET = async (_req: NextRequest) => {
   try {
@@ -23,7 +24,9 @@ export const GET = async (_req: NextRequest) => {
     // ===============================
     // 3️⃣ FETCH MEMBERS
     // ===============================
-    const memberships = await Membership.find({ companyId })
+    const memberships = await Membership.find({
+      companyId: new mongoose.Types.ObjectId(companyId),
+    })
       .sort({ createdAt: -1 })
       .populate("userId", "name email image status createdAt");
 

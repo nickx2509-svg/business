@@ -124,7 +124,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const membership = await Membership.findOne({
           userId: user.id,
           status: "ACTIVE",
-        }).sort({ createdAt: 1 });
+        }).sort({ createdAt: -1 });
 
         if (membership) {
           token.companyId = membership.companyId.toString();
