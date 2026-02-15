@@ -218,13 +218,13 @@ export async function GET(req: Request) {
     // ==============================
     if (view === "today") {
       const tasks = await Task.find({
-        companyId,
-        assignedToUserId: userId,
+        companyId: new mongoose.Types.ObjectId(companyId),
+        assignedToUserId: new mongoose.Types.ObjectId(userId),
         isArchived: false,
         status: { $ne: "CLOSED" },
       })
         .sort({ deadline: 1, createdAt: -1 })
-        .limit(5);
+        .limit(200);
 
       return NextResponse.json(
         { message: "My Day tasks fetched successfully", tasks },
