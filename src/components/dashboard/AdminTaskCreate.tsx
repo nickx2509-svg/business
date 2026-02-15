@@ -83,46 +83,37 @@ function AdminTaskCreate() {
 
       {/* Top Header Section */}
       <div className="flex justify-between items-start">
+        {/* Main Heading */}
         <div className="space-y-1">
-          <h2 className="text-3xl font-black italic tracking-tighter uppercase leading-none">
-            New Mission
-          </h2>
+          <h2 className="text-3xl font-black italic tracking-tighter  leading-none"></h2>
 
-          <div className="flex items-center gap-2 text-blue-500">
-            <ShieldCheck size={14} />
-            <p className="text-[10px] font-mono tracking-[0.3em] uppercase">
-              Admin_Override: Active
-            </p>
+          {/* Heading */}
+          <div className="flex items-center gap-2 text-gray-500">
+            <p className="text-[10px] font-mono tracking-[0.3em] "></p>
           </div>
         </div>
 
-        <div className="p-3 bg-blue-600/10 rounded-2xl">
-          <Zap className="text-blue-500 size-6" fill="currentColor" />
-        </div>
+        {/* logo near dialog right side top  */}
+        <div className="p-3 text-gray-500 rounded-2xl"></div>
       </div>
 
       {/* Input Fields */}
       <div className="space-y-6">
         {/* TASK TITLE */}
-        <div className="group border-b border-white/10 focus-within:border-blue-500 transition-all py-2">
-          <label className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-            Mission Objective
-          </label>
+        <div className="group border-b border-white/10 transition-all py-2">
+          <label className="text-[10px] text-gray-500 font-bold  tracking-widest"></label>
 
           <input
-            autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="WHAT NEEDS TO BE DONE?"
-            className="w-full bg-transparent py-3 text-xl outline-none placeholder:text-white/10 uppercase font-bold text-white"
+            className="w-full bg-black py-3 text-xl outline-none placeholder:text-white/10  font-bold text-white"
           />
         </div>
 
         {/* ASSIGN USER SEARCH */}
-        <div className="relative group border-b border-white/10 focus-within:border-blue-500 transition-all py-2">
-          <label className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-            Assign Operative
-          </label>
+        <div className="relative group border-b border-white/10  py-2">
+          <label className="text-[10px] text-gray-500 font-bold  "></label>
 
           <input
             value={assignedSearch}
@@ -132,13 +123,13 @@ function AdminTaskCreate() {
               setShowSuggestions(true);
             }}
             onFocus={() => setShowSuggestions(true)}
-            placeholder="TYPE NAME... (RAHUL, ROHAN...)"
-            className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-white/10 uppercase font-bold text-white"
+            placeholder="WHOM TO SEND TASK"
+            className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-white/10  font-bold text-white"
           />
 
           {/* SUGGESTION BOX */}
           {showSuggestions && assignedSearch.trim().length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-full rounded-2xl border border-white/10 bg-black shadow-xl overflow-hidden z-50">
+            <div className="absolute left-0 top-full mt-2 w-full rounded-2xl border border-white/10 bg-[#404040] shadow-xl overflow-hidden z-50">
               {/* Loading */}
               {loading && (
                 <div className="px-4 py-3 text-sm text-gray-400">
@@ -165,30 +156,21 @@ function AdminTaskCreate() {
                       // ✅ hide dropdown after selection
                       setShowSuggestions(false);
                     }}
-                    className="w-full text-left px-4 py-3 hover:bg-blue-500/10 transition flex justify-between items-center"
+                    className="w-full text-left px-4 py-3 hover:bg-white/5 transition flex justify-between items-center"
                   >
                     <div>
-                      <p className="text-sm font-black uppercase">
-                        {m.user.name}
-                      </p>
-                      <p className="text-[10px] text-gray-400 uppercase tracking-widest">
+                      <p className="text-sm font-black ">{m.user.name}</p>
+                      <p className="text-[10px] text-gray-400  tracking-widest">
                         {m.role}
                       </p>
                     </div>
 
-                    <span className="text-xs font-mono text-blue-400 uppercase">
+                    <span className="text-xs font-mono text-blue-400 ">
                       Select
                     </span>
                   </button>
                 ))}
             </div>
-          )}
-
-          {/* Selected indicator */}
-          {assignedToUserId && (
-            <p className="text-[10px] text-green-400 mt-2 font-mono tracking-widest uppercase">
-              Selected Operative ID: {assignedToUserId}
-            </p>
           )}
         </div>
       </div>
@@ -196,11 +178,11 @@ function AdminTaskCreate() {
       {/* Global Button Usage */}
       <div className="pt-4">
         <Button
-          className="w-full py-5 rounded-2xl text-lg italic shadow-[0_0_40px_rgba(37,99,235,0.15)]"
+          className="w-full py-5 rounded-2xl text-lg"
           onClick={handleCreateTask}
           disabled={creating}
         >
-          {creating ? "DEPLOYING..." : "DEPLOY MISSION 🚀"}
+          {creating ? "DEPLOYING..." : "Deploy Task "}
         </Button>
       </div>
     </div>

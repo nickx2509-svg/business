@@ -14,7 +14,7 @@ export default function TaskDispatcher({ role }: { role: string }) {
 
   return (
     <Dialog open={isOpen} onOpenChange={closeTask}>
-      <DialogContent className="bg-yellow-200  text-white max-w-2xl p-0 overflow-hidden">
+      <DialogContent className="  text-white  p-0 overflow-hidden">
         <VisuallyHidden>
           <DialogTitle>Mission Dispatch</DialogTitle>
         </VisuallyHidden>

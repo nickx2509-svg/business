@@ -11,7 +11,7 @@ export default async function DashboardLayout({
   const session = await auth();
   const role = session?.user.role;
   return (
-    <div className="flex min-h-screen bg-black text-white relative">
+    <div className="flex text-white min-h-screen bg-black relative">
       <Sidebar />
       <main className="flex-1 p-6 relative">{children}</main>
       <TaskDispatcher role={role} />
