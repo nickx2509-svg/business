@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
-import { Zap, ShieldCheck } from "lucide-react";
+import { Zap, ShieldCheck, Mic } from "lucide-react";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
 
 import { useMembership } from "@/hook/useMembership";
 import { TaskPriority } from "@/model/task.model";
+import { Textarea } from "../ui/textarea";
 
 function AdminTaskCreate() {
   // ======================================
@@ -56,9 +57,11 @@ function AdminTaskCreate() {
       await axios.post("/api/tasks", {
         title,
         assignedToUserId,
+        deadline,
         priority,
-        proofRequired: false,
-        expectedMinutes: 0,
+        proofRequired,
+        expectedMinutes: expectedDate,
+        description: description,
       });
 
       alert("Mission deployed ");
@@ -66,6 +69,7 @@ function AdminTaskCreate() {
       // reset
       setTitle("");
       setAssignedSearch("");
+      Setdescription("");
       setAssignedToUserId(null);
       setShowSuggestions(false);
     } catch (err: any) {
@@ -75,7 +79,7 @@ function AdminTaskCreate() {
     }
   }
 
-  const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
+  const [priority, setPriority] = useState<TaskPriority>("URGENT");
   const priorities = ["LOW", "HIGH", "MEDIUM", "URGENT"];
 
   const priorityStyle = {
@@ -84,6 +88,38 @@ function AdminTaskCreate() {
     HIGH: "bg-orange-900",
     URGENT: "bg-red-900",
   };
+  const [description, Setdescription] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [language, setLanguage] = useState("en-US");
+
+  const startListening = () => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Speech recognistion does not support");
+      return;
+    }
+    const recongntion = new SpeechRecognition() as any;
+    recongntion.lang = language;
+    recongntion.interimResults = false;
+    recongntion.continuous = false;
+
+    recongntion.onstart = () => {
+      setIsListening(true);
+    };
+    recongntion.onend = () => {
+      setIsListening(false);
+    };
+    recongntion.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      Setdescription((prev) => prev + " " + transcript);
+    };
+    recongntion.start();
+  };
+  const [deadline, setDeadline] = useState("");
+  const [expectedDate, setexpectedDate] = useState();
+  const [proofRequired, setProofRequired] = useState();
 
   return (
     <div className="bg-black text-white p-6 sm:p-8 space-y-8">
@@ -211,6 +247,67 @@ function AdminTaskCreate() {
             className="w-full bg-black py-3 text-xl outline-none placeholder:text-white/10  font-bold text-white"
           />
         </div>
+      </div>
+
+      {/* Text Area */}
+
+      <div className="relative">
+        <textarea
+          value={description}
+          onChange={(e) => Setdescription(e.target.value)}
+          placeholder="Describe the task..."
+          className="w-full bg-black border outline-none border-[#2F3336] rounded-xl p-3 text-white"
+        />
+
+        <button
+          type="button"
+          onClick={startListening}
+          className={`absolute bottom-3 right-3 p-2 rounded-full transition
+      ${isListening ? "bg-white text-black animate-pulse" : "bg-black hover:bg-white/5"}
+    `}
+        >
+          <Mic />
+        </button>
+      </div>
+
+      {/* DeadLine and expectedDate */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <label className="text-gray-400 tracking-widest">DEADLINE</label>
+          <input
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-gray-400 tracking-widest">EXPECTED DATE</label>
+          <input
+            type="number"
+            value={expectedDate}
+            onChange={(e) => setexpectedDate(Number(e.target.value))}
+            placeholder="60 min"
+          />
+        </div>
+      </div>
+
+      {/* Proof required or not toggle */}
+
+      <div className="space-y-1">
+        <span className="text-sm text-gray-500 uppercase">Proof required</span>
+        <button
+          type="button"
+          onClick={() => setProofRequired(!proofRequired)}
+          className={`w-11 h-6 flex items-center rounded-full transition ${
+            proofRequired ? "bg-blue-600" : "bg-gray-700"
+          }`}
+        >
+          <div
+            className={`h-5 w-5 bg-white rounded-full shadow-md transform transition ${
+              proofRequired ? "translate-x-5" : "translate-x-1"
+            }`}
+          />
+        </button>
       </div>
 
       {/* Global Button Usage */}
