@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import axios from "axios";
 
 import { useMembership } from "@/hook/useMembership";
+import { TaskPriority } from "@/model/task.model";
 
 function AdminTaskCreate() {
   // ======================================
@@ -55,12 +56,12 @@ function AdminTaskCreate() {
       await axios.post("/api/tasks", {
         title,
         assignedToUserId,
-        priority: "MEDIUM",
+        priority,
         proofRequired: false,
         expectedMinutes: 0,
       });
 
-      alert("Mission deployed 🚀");
+      alert("Mission deployed ");
 
       // reset
       setTitle("");
@@ -74,6 +75,16 @@ function AdminTaskCreate() {
     }
   }
 
+  const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
+  const priorities = ["LOW", "HIGH", "MEDIUM", "URGENT"];
+
+  const priorityStyle = {
+    LOW: "bg-gray-900",
+    MEDIUM: "bg-blue-900",
+    HIGH: "bg-orange-900",
+    URGENT: "bg-red-900",
+  };
+
   return (
     <div className="bg-black text-white p-6 sm:p-8 space-y-8">
       {/* Accessibility Header */}
@@ -85,16 +96,106 @@ function AdminTaskCreate() {
       <div className="flex justify-between items-start">
         {/* Main Heading */}
         <div className="space-y-1">
-          <h2 className="text-3xl font-black italic tracking-tighter  leading-none"></h2>
+          <h2 className="text-3xl font-normal   text-gray-300">
+            Assign work to team member
+          </h2>
 
-          {/* Heading */}
-          <div className="flex items-center gap-2 text-gray-500">
-            <p className="text-[10px] font-mono tracking-[0.3em] "></p>
+          {/* Heading 2 */}
+          <div className="flex items-center gap-2 text-gray-500 mt-5">
+            <p className="text-[12px] font-mono tracking-[0.3em] ">
+              Create New Task
+            </p>
           </div>
         </div>
 
         {/* logo near dialog right side top  */}
         <div className="p-3 text-gray-500 rounded-2xl"></div>
+      </div>
+
+      {/* ASSIGN USER SEARCH */}
+      <div className="relative group border-white/10 border-b py-2">
+        <label className="text-[12px] text-gray-800 font-bold  ">
+          Assigned To
+        </label>
+
+        <input
+          value={assignedSearch}
+          onChange={(e) => {
+            setAssignedSearch(e.target.value);
+            setAssignedToUserId(null);
+            setShowSuggestions(true);
+          }}
+          onFocus={() => setShowSuggestions(true)}
+          placeholder="WHOM TO SEND TASK"
+          className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-white/10  font-bold text-white"
+        />
+
+        {/* SUGGESTION BOX */}
+        {showSuggestions && assignedSearch.trim().length > 0 && (
+          <div className="absolute left-0 top-full mt-2 w-full rounded-2xl border border-white/10 bg-[#000000] shadow-xl overflow-hidden z-50">
+            {/* Loading */}
+            {loading && (
+              <div className="px-4 py-3 text-sm text-gray-400">
+                Loading members...
+              </div>
+            )}
+
+            {/* No user */}
+            {!loading && filteredMembers.length === 0 && (
+              <div className="px-4 py-3 text-sm text-gray-400">
+                No user found
+              </div>
+            )}
+
+            {/* Users */}
+            {!loading &&
+              filteredMembers.slice(0, 6).map((m: any) => (
+                <button
+                  key={m.user._id}
+                  onClick={() => {
+                    setAssignedToUserId(m.user._id);
+                    setAssignedSearch(m.user.name);
+
+                    // ✅ hide dropdown after selection
+                    setShowSuggestions(false);
+                  }}
+                  className="w-full text-left px-4 py-3 hover:bg-white/5 transition flex justify-between items-center"
+                >
+                  <div>
+                    <p className="text-sm font-black ">{m.user.name}</p>
+                    <p className="text-[10px] text-gray-400  tracking-widest">
+                      {m.role}
+                    </p>
+                  </div>
+
+                  <span className="text-xs font-mono text-gray-500 ">
+                    Select
+                  </span>
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
+
+      {/* Priority  */}
+      <div className="flex flex-row gap-2">
+        {priorities.map((level) => (
+          <button
+            key={level}
+            type="button"
+            onClick={() => setPriority(level)}
+            className={`
+              py-2 rounded-xl px-4 hover:cursor-pointer text-sm 
+              ${
+                priority === level
+                  ? `${priorityStyle[level]} text-white`
+                  : `bg-black border-[#2F3336] border text-gray-500 hover:bg-white/5`
+              }
+              `}
+          >
+            {level}
+          </button>
+        ))}
       </div>
 
       {/* Input Fields */}
@@ -109,69 +210,6 @@ function AdminTaskCreate() {
             placeholder="WHAT NEEDS TO BE DONE?"
             className="w-full bg-black py-3 text-xl outline-none placeholder:text-white/10  font-bold text-white"
           />
-        </div>
-
-        {/* ASSIGN USER SEARCH */}
-        <div className="relative group border-b border-white/10  py-2">
-          <label className="text-[10px] text-gray-500 font-bold  "></label>
-
-          <input
-            value={assignedSearch}
-            onChange={(e) => {
-              setAssignedSearch(e.target.value);
-              setAssignedToUserId(null);
-              setShowSuggestions(true);
-            }}
-            onFocus={() => setShowSuggestions(true)}
-            placeholder="WHOM TO SEND TASK"
-            className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-white/10  font-bold text-white"
-          />
-
-          {/* SUGGESTION BOX */}
-          {showSuggestions && assignedSearch.trim().length > 0 && (
-            <div className="absolute left-0 top-full mt-2 w-full rounded-2xl border border-white/10 bg-[#404040] shadow-xl overflow-hidden z-50">
-              {/* Loading */}
-              {loading && (
-                <div className="px-4 py-3 text-sm text-gray-400">
-                  Loading members...
-                </div>
-              )}
-
-              {/* No user */}
-              {!loading && filteredMembers.length === 0 && (
-                <div className="px-4 py-3 text-sm text-gray-400">
-                  No user found
-                </div>
-              )}
-
-              {/* Users */}
-              {!loading &&
-                filteredMembers.slice(0, 6).map((m: any) => (
-                  <button
-                    key={m.user._id}
-                    onClick={() => {
-                      setAssignedToUserId(m.user._id);
-                      setAssignedSearch(m.user.name);
-
-                      // ✅ hide dropdown after selection
-                      setShowSuggestions(false);
-                    }}
-                    className="w-full text-left px-4 py-3 hover:bg-white/5 transition flex justify-between items-center"
-                  >
-                    <div>
-                      <p className="text-sm font-black ">{m.user.name}</p>
-                      <p className="text-[10px] text-gray-400  tracking-widest">
-                        {m.role}
-                      </p>
-                    </div>
-
-                    <span className="text-xs font-mono text-blue-400 ">
-                      Select
-                    </span>
-                  </button>
-                ))}
-            </div>
-          )}
         </div>
       </div>
 
