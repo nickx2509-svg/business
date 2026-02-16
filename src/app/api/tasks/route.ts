@@ -201,7 +201,7 @@ export async function GET(req: Request) {
       }
 
       const tasks = await Task.find({
-        companyId,
+        companyId: new mongoose.Types.ObjectId(companyId),
         isArchived: false,
       })
         .sort({ createdAt: -1 })
