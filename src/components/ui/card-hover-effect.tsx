@@ -4,32 +4,34 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 
+type HoverItem = {
+  id: string; // ✅ Added unique id (IMPORTANT)
+  title: string;
+  description: string;
+  link: string;
+  trend?: string;
+};
+
 export const HoverEffect = ({
   items,
   className,
 }: {
-  items: {
-    title: string;
-    description: string;
-    link: string;
-    trend?: string; // Added for that OS/Grok look
-  }[];
+  items: HoverItem[];
   className?: string;
 }) => {
-  let [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
     <div
       className={cn(
-        // X-Style: No gaps, shared borders
-        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border-t  border-l md:ml-5 border-[#2F3336]",
+        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border-t border-l md:ml-5 border-[#2F3336]",
         className,
       )}
     >
       {items.map((item, idx) => (
         <a
-          href={item?.link}
-          key={item?.link}
+          href={item.link}
+          key={item.id} // ✅ FIXED (stable unique key)
           className="relative group block h-full w-full border-r border-b border-[#2F3336] transition-colors"
           onMouseEnter={() => setHoveredIndex(idx)}
           onMouseLeave={() => setHoveredIndex(null)}
@@ -51,10 +53,13 @@ export const HoverEffect = ({
               />
             )}
           </AnimatePresence>
+
           <Card>
             <CardTitle>{item.title}</CardTitle>
+
             <div className="flex items-baseline gap-2">
               <CardDescription>{item.description}</CardDescription>
+
               {item.trend && (
                 <span className="text-[#00BA7C] text-[10px] font-black uppercase">
                   {item.trend}
@@ -78,14 +83,11 @@ export const Card = ({
   return (
     <div
       className={cn(
-        // Removed rounded corners, forced pure black background
         "h-full w-full p-6 overflow-hidden bg-black relative z-20",
         className,
       )}
     >
-      <div className="relative z-50">
-        <div>{children}</div>
-      </div>
+      <div className="relative z-50">{children}</div>
     </div>
   );
 };
@@ -119,7 +121,6 @@ export const CardDescription = ({
   return (
     <div
       className={cn(
-        // Large, bold metrics like Grok
         "text-2xl md:text-3xl font-extrabold text-white tracking-tighter",
         className,
       )}

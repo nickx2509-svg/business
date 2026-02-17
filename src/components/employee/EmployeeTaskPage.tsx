@@ -1,34 +1,20 @@
 "use client";
-import { useTask } from "@/hook/useTask";
-import React from "react";
-import { Button } from "../ui/button";
 
-function EmployeeTaskPage() {
-  const { task, error, loading, refetch } = useTask("today");
-  if (loading) {
-    return (
-      <p className="min-h-screen  text-white flex items-center justify-center">
-        Loading...
-      </p>
-    );
-  }
-  if (error) {
-    return (
-      <p className="text-center text-white text-4xl">Failed to fetch task</p>
-    );
-  }
+import { useState } from "react";
+import TaskListPanel from "./TaskListPage";
+import TaskDetailPanel from "./TaskDetailPanel";
+import TaskLast from "./TaskLast";
+
+export default function EmployeeTaskPage() {
+  const [selectedTask, setSelectedTask] = useState<any>(null);
 
   return (
-    <>
-      <div className="flex gap-6 border-b pb-3">
-        <button className="text-sm font-medium">Inbox</button>
+    <div className="flex h-[calc(100vh-64px)] overflow-y-auto no-scrollbar">
+      <TaskListPanel selectedTask={selectedTask} onSelect={setSelectedTask} />
 
-        <button className="text-sm font-medium">In Focus</button>
+      <TaskDetailPanel task={selectedTask} />
 
-        <button className="text-sm font-medium">History</button>
-      </div>
-    </>
+      <TaskLast />
+    </div>
   );
 }
-
-export default EmployeeTaskPage;
