@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@floating-ui/react": "^0.27.18",
     "@radix-ui/react-visually-hidden": "^1.2.4",
     "axios": "^1.13.2",
     "bcryptjs": "^3.0.3",
@@ -16,7 +17,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.563.0",
     "mongoose": "^9.1.5",
-    "motion": "^12.34.0",
+    "motion": "^12.34.2",
     "next": "16.1.4",
     "next-auth": "^5.0.0-beta.30",
     "nodemailer": "^7.0.12",
