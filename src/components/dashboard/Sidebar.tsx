@@ -10,70 +10,201 @@ import {
   Users,
   Settings,
   LogOut,
+  ChevronLeft,
+  Menu,
+  Plus,
+  BarChart3,
+  Zap,
+  Clock,
+  CreditCard,
+  UserCircle,
+  Target,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const navItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Company", href: "/dashboard/company", icon: Building2 },
-  { label: "Users", href: "/dashboard/users", icon: Users },
-  { label: "Task", href: "/dashboard/task", icon: Users },
+// 1. Define the Master Link List
+const ALL_LINKS = [
+  {
+    label: "Overview",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    roles: ["ADMIN", "MANAGER", "EMPLOYEE"],
+  },
+  { label: "My Day", href: "/dashboard", icon: Zap, roles: ["EMPLOYEE"] }, // Shared route, different label
+  {
+    label: "Workforce",
+    href: "/dashboard/workforce",
+    icon: Users,
+    roles: ["ADMIN"],
+  },
+  {
+    label: "My Team",
+    href: "/dashboard/team",
+    icon: Users,
+    roles: ["MANAGER"],
+  },
+  {
+    label: "Tasks",
+    href: "/dashboard/tasks",
+    icon: Building2,
+    roles: ["ADMIN", "MANAGER", "EMPLOYEE"],
+  },
+  {
+    label: "Insights",
+    href: "/dashboard/insights",
+    icon: BarChart3,
+    roles: ["ADMIN", "MANAGER"],
+  },
+  {
+    label: "AI Coach",
+    href: "/dashboard/coach",
+    icon: Target,
+    roles: ["EMPLOYEE"],
+  },
+  {
+    label: "Performance",
+    href: "/dashboard/performance",
+    icon: BarChart3,
+    roles: ["EMPLOYEE"],
+  },
+  {
+    label: "Reports",
+    href: "/dashboard/reports",
+    icon: Clock,
+    roles: ["ADMIN", "MANAGER"],
+  },
+  {
+    label: "Activity",
+    href: "/dashboard/activity",
+    icon: Clock,
+    roles: ["ADMIN", "MANAGER", "EMPLOYEE"],
+  },
+  {
+    label: "Billing",
+    href: "/dashboard/billing",
+    icon: CreditCard,
+    roles: ["ADMIN"],
+  },
+  {
+    label: "Profile",
+    href: "/dashboard/profile",
+    icon: UserCircle,
+    roles: ["EMPLOYEE"],
+  },
+  {
+    label: "Settings",
+    href: "/dashboard/settings",
+    icon: Settings,
+    roles: ["ADMIN", "MANAGER", "EMPLOYEE"],
+  },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ role = "ADMIN" }: { role: string }) {
   const pathname = usePathname();
-  const [expanded, setExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
+
+  // 2. Filter links based on the user role
+  const filteredLinks = ALL_LINKS.filter((link) => link.roles.includes(role));
 
   return (
     <aside
-      onMouseEnter={() => setExpanded(true)}
-      onMouseLeave={() => setExpanded(false)}
-      className={`h-screen transition-all duration-300 
-        ${expanded ? "w-64" : "w-20"}
-        bg-black flex flex-col`}
+      className={cn(
+        "relative h-screen bg-black border-r border-zinc-900 transition-all duration-300 ease-in-out flex flex-col z-40",
+        isExpanded ? "w-64" : "w-20",
+      )}
     >
-      {/* Logo */}
-      <div className="h-16 flex items-center px-4 gap-3">
-        <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold">
-          AI
+      {/* Toggle Button */}
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="absolute -right-3 top-8 z-50 w-6 h-6 bg-black text-white rounded-full flex items-center justify-center border border-zinc-800 hover:border-zinc-500 transition-all shadow-lg"
+      >
+        {isExpanded ? (
+          <ChevronLeft className="w-4 h-4" />
+        ) : (
+          <Menu className="w-3 h-3" />
+        )}
+      </button>
+
+      {/* Logo Section */}
+      <div className="pt-8 px-6 mb-8 flex items-center gap-4">
+        <div className="min-w-10 h-10 rounded-full bg-white flex items-center justify-center text-black font-black text-sm">
+          X
         </div>
-        {expanded && <span className="font-semibold">AI WORKFORCE</span>}
+        {isExpanded && (
+          <div className="flex flex-col">
+            <span className="font-bold text-white text-base tracking-tighter">
+              TITAN_OS
+            </span>
+            <span className="text-[10px] text-zinc-500 font-mono tracking-widest uppercase">
+              {role} MODE
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-2 space-y-1">
-        {navItems.map((item) => {
-          const active =
-            pathname === item.href || pathname.startsWith(item.href + "/");
+      {/* Action Button - Only show Plus for Admin/Manager */}
+      {(role === "ADMIN" || role === "MANAGER") && (
+        <div className="px-4 mb-4">
+          <button
+            className={cn(
+              "flex items-center justify-center gap-3 bg-white hover:bg-zinc-200 text-black rounded-full transition-all h-12 w-full",
+              !isExpanded && "w-12 px-0",
+            )}
+          >
+            <Plus className="w-5 h-5 stroke-[3px]" />
+            {isExpanded && (
+              <span className="text-sm font-bold tracking-tight">DEPLOY</span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Dynamic Navigation */}
+      <nav className="flex-1 px-3 space-y-1 overflow-y-auto no-scrollbar">
+        {filteredLinks.map((item) => {
+          const isActive = pathname === item.href;
           const Icon = item.icon;
 
           return (
             <Link
-              key={item.href}
+              key={item.label}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors
-                ${
-                  active
-                    ? "bg-white/10 text-white"
-                    : "text-gray-400 hover:bg-white/5 hover:text-white"
-                }`}
+              className={cn(
+                "group flex items-center gap-4 px-3 py-3 rounded-xl transition-all duration-200",
+                isActive
+                  ? "bg-white/[0.05] text-white border border-white/10"
+                  : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.02]",
+              )}
             >
-              <Icon className="w-5 h-5" />
-              {expanded && (
-                <span className="text-sm font-medium">{item.label}</span>
+              <Icon
+                className={cn(
+                  "w-5 h-5 min-w-5",
+                  isActive ? "text-white" : "group-hover:text-zinc-200",
+                )}
+              />
+              {isExpanded && (
+                <span className="text-[14px] font-medium tracking-tight whitespace-nowrap">
+                  {item.label}
+                </span>
               )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Logout */}
-      <div className="p-2">
+      {/* Footer */}
+      <div className="p-4 border-t border-zinc-900 mt-auto">
         <button
           onClick={() => signOut({ callbackUrl: "/auth/login" })}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10"
+          className={cn(
+            "flex items-center gap-4 px-3 py-3 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-500/5 transition-all w-full",
+            !isExpanded && "justify-center",
+          )}
         >
-          <LogOut className="w-5 h-5" />
-          {expanded && <span className="text-sm">Logout</span>}
+          <LogOut className="w-5 h-5 min-w-5" />
+          {isExpanded && (
+            <span className="text-[13px] font-semibold">Terminate</span>
+          )}
         </button>
       </div>
     </aside>
