@@ -2,7 +2,7 @@ import React from "react";
 import TaskPage from "../dashboard/TaskPage";
 import EmployeeTaskPage from "../employee/EmployeeTaskPage";
 import ManagerTaskPage from "../manager/ManagerTaskPage";
-import TaskListPanel from "../employee/TaskListPage";
+import TaskListPanel from "../employee/TaskListPanel";
 
 type Props = {
   role: "ADMIN" | "MANAGER" | "EMPLOYEE";
@@ -19,7 +19,7 @@ function TaskPageProp({ role }: Props) {
   if (!Component) {
     return <div>UnAuthorised</div>;
   }
-  return <TaskListPanel />;
+  return <Component />;
 }
 
 export default TaskPageProp;
