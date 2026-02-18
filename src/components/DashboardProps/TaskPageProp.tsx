@@ -1,8 +1,7 @@
 import React from "react";
 import TaskPage from "../dashboard/TaskPage";
-import EmployeeTaskPage from "../employee/EmployeeTaskPage";
+import EmployeeTaskPage from "../employee/TaskComponents/EmployeeTaskPage";
 import ManagerTaskPage from "../manager/ManagerTaskPage";
-import TaskListPanel from "../employee/TaskListPanel";
 
 type Props = {
   role: "ADMIN" | "MANAGER" | "EMPLOYEE";

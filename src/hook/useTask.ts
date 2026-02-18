@@ -34,7 +34,9 @@ export function useTask(view: "all" | "today") {
       setLoading(true);
       setError(null);
 
-      const res = await axios.get(`/api/tasks?view=${view}`);
+      const res = await axios.get(`/api/tasks?view=${view}`, {
+        withCredentials: true,
+      });
       setTask(res.data.tasks);
     } catch (err: any) {
       setError(err?.response?.data?.message || "Failed to load task");
