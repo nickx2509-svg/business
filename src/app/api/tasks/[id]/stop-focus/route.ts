@@ -75,6 +75,7 @@ export async function POST(
         { status: 400 },
       );
     }
+    console.log("Current task status:", task.status);
 
     // 8️⃣ Stop focus (IN_FOCUS → COMMITTED)
     task.status = "COMMITTED";

@@ -57,29 +57,33 @@ export const POST = async (
       );
     }
     // 8️ Find if employee already has a focus task
-    const existedFocus = await Task.findOne({
+    // 8️ Find if employee already has a focus task
+    const existedFocusTask = await Task.findOne({
       companyId,
+      assignedToUserId: userId,
       status: "IN_FOCUS",
     });
 
     // 9️ If existing focus task exists, stop it automatically
-    if (existedFocus) {
-      existedFocus.status = "COMMITTED";
-      await existedFocus.save();
+    if (existedFocusTask) {
+      existedFocusTask.status = "COMMITTED";
+      await existedFocusTask.save();
+
+      // create task event for old focus stop
+      await TaskEvent.create({
+        companyId,
+        taskId: existedFocusTask._id,
+        userId,
+        type: "TASK_FOCUS_STOPPED",
+        message: "Task Focus Stop",
+        meta: {
+          fromStatus: "IN_FOCUS",
+          toStatus: "COMMITTED",
+          reason: "AUTO_STOPPED_FOR_NEW_TASK",
+        },
+      });
     }
-    // create task event for old focus stop
-    await TaskEvent.create({
-      companyId,
-      taskId: existedFocus._id,
-      userId,
-      type: "TASK_FOCUS_STOPPED",
-      message: "Task Focus Stop",
-      meta: {
-        fromStatus: "IN_FOCUS",
-        toStatus: "COMMITTED",
-        reason: "AUTO_STOPPED_FOR_NEW_TASK",
-      },
-    });
+
     task.status = "IN_FOCUS";
     task.startedAt = new Date();
     await task.save();

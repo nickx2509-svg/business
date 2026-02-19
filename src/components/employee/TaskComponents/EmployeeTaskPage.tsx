@@ -19,10 +19,30 @@ function EmployeeTaskPage() {
       alert(error?.response?.data?.error || "Commit failed");
     }
   };
+  const handleStartFocus = async (taskId: string) => {
+    try {
+      await axios.post(`/api/tasks/${taskId}/start-focus`);
+      alert("Focus started");
+    } catch (err: any) {
+      console.log(err);
+      alert(err?.response?.date?.err || "focus failed");
+    }
+  };
+  const handleStopFocus = async (taskId: string) => {
+    try {
+      await axios.post(`/api/tasks/${taskId}/stop-focus`);
+      refetch();
+      alert("Focus stop");
+    } catch (err: any) {
+      console.log(err);
+      alert(err?.response?.date?.err || "focus failed");
+    }
+  };
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
   const commitedCount = task.filter((t) => t.status === "COMMITTED").length;
+  const startFocusCount = task.filter((t) => t.status === "IN_FOCUS").length;
   const Kpicard = [
     { id: "inbox", title: "INBOX", description: `${task.length}`, link: "#" },
     {
@@ -34,7 +54,7 @@ function EmployeeTaskPage() {
     {
       id: "focus",
       title: "IN_FOCUS",
-      description: `${task.length}`,
+      description: `${startFocusCount}`,
       link: "#",
     },
     {
@@ -62,25 +82,44 @@ function EmployeeTaskPage() {
         {task.map((t) => (
           <div
             key={t._id}
-            className="border flex flex-col space-y-4 p-4 rounded-lg bg-black border-[#333]"
+            className="border flex flex-col justify-between p-6 rounded-xl bg-black border-[#333] hover:border-white/30 transition-all duration-300"
           >
-            <p className="font-bold text-2xl">{t.title}</p>
-            <p className="text-sm text-gray-400">Priority: {t.priority}</p>
-            <p className="text-sm text-gray-400">Status: {t.status}</p>
+            {/* Task Info */}
+            <div className="space-y-2">
+              <p className="font-bold text-2xl">{t.title}</p>
+              <p className="text-sm text-gray-400">Priority: {t.priority}</p>
+              <p className="text-sm text-gray-400">Status: {t.status}</p>
+            </div>
 
-            {t.status === "QUEUED" && (
-              <Button
-                onClick={() => handleCommit(t._id)}
-                className="bg-white hover:bg-white/5 text-black"
-              >
-                Commit
-              </Button>
-            )}
-            {t.status === "COMMITTED" && (
-              <button className="bg-white hover:bg-white/5 py-3 text-black">
-                Start focus
-              </button>
-            )}
+            {/* Action Area */}
+            <div className="flex justify-end mt-6">
+              {t.status === "QUEUED" && (
+                <Button
+                  onClick={() => handleCommit(t._id)}
+                  className="px-6 py-2 bg-white text-black hover:bg-gray-200 rounded-lg"
+                >
+                  Commit
+                </Button>
+              )}
+
+              {t.status === "COMMITTED" && (
+                <Button
+                  onClick={() => handleStartFocus(t._id)}
+                  className="px-6 py-2 bg-green-500 text-black hover:bg-green-400 rounded-lg"
+                >
+                  Start Focus
+                </Button>
+              )}
+
+              {t.status === "IN_FOCUS" && (
+                <Button
+                  onClick={() => handleStopFocus(t._id)}
+                  className="px-6 py-2 bg-red-500 text-black hover:bg-red-400 rounded-lg"
+                >
+                  Stop Focus
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </div>
