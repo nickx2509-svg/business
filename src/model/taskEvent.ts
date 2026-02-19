@@ -8,6 +8,7 @@ export type TaskEventType =
   | "TASK_ASSIGNED"
   | "TASK_COMMITTED"
   | "TASK_STARTED"
+  | "TASK_FOCUS_STOPPED"
   | "TASK_BLOCKED"
   | "TASK_UNBLOCKED"
   | "TASK_PROOF_ADDED"
@@ -83,6 +84,7 @@ const TaskEventSchema = new Schema<TaskEventI>(
         "TASK_ASSIGNED",
         "TASK_COMMITTED",
         "TASK_STARTED",
+        "TASK_FOCUS_STOPPED",
         "TASK_BLOCKED",
         "TASK_UNBLOCKED",
         "TASK_PROOF_ADDED",
