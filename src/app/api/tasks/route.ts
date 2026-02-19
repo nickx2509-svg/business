@@ -68,16 +68,6 @@ export async function POST(req: Request) {
       finalAssignedToUserId = userId;
     }
 
-    console.log("QUERY companyId:", companyId);
-    console.log("QUERY userId:", finalAssignedToUserId);
-
-    const checkAll = await Membership.find({
-      companyId: new mongoose.Types.ObjectId(companyId),
-    });
-
-    console.log("ALL MEMBERS COUNT:", checkAll.length);
-    console.log("FIRST MEMBER USERID:", checkAll[0]?.userId);
-
     // If assigning to someone, validate membership + permission
     if (finalAssignedToUserId) {
       const targetMembership = await Membership.findOne({
@@ -114,7 +104,7 @@ export async function POST(req: Request) {
       title,
       description: description || "",
 
-      createdByUserId: userId,
+      createdByUserId: new mongoose.Types.ObjectId(userId),
 
       assignedToUserId: finalAssignedToUserId
         ? new mongoose.Types.ObjectId(finalAssignedToUserId)
