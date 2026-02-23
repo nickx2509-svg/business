@@ -109,7 +109,7 @@ export default function Sidebar({ role = "ADMIN" }: { role: string }) {
   return (
     <aside
       className={cn(
-        "relative h-screen bg-black border-r border-zinc-900 transition-all duration-300 ease-in-out flex flex-col z-40",
+        "fixed left-0 top-0 h-screen bg-black border-r border-zinc-900 transition-all duration-300 ease-in-out flex flex-col z-40",
         isExpanded ? "w-64" : "w-20",
       )}
     >

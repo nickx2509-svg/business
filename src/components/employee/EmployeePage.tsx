@@ -96,7 +96,8 @@ export default function EmployeeDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white font-sans">
+    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 text-gray-900 dark:text-gray-100">
+      {" "}
       {/* X-Style Header */}
       <header className="sticky top-0 z-30 border-b border-[#2F3336] bg-black/60 backdrop-blur-md px-6 py-3 flex justify-between items-center">
         <div className="flex flex-col">
@@ -116,7 +117,6 @@ export default function EmployeeDashboard() {
           </div>
         )}
       </header>
-
       {/* Hero Welcome */}
       <div className="px-6 py-8 border-b border-[#2F3336]">
         <h2 className="text-3xl font-extrabold tracking-tighter italic">
@@ -126,12 +126,10 @@ export default function EmployeeDashboard() {
           Dashboard / {isWorking ? "Shift Active" : "Standby"}
         </p>
       </div>
-
       {/* 4 KPI Grid */}
       <div className="border-b border-[#2F3336]">
         <HoverEffect items={kpiItems} className="py-0" />
       </div>
-
       {/* Main Content Split */}
       <div className="grid grid-cols-1 lg:grid-cols-3 border-b border-[#2F3336]">
         {/* Productivity Graph */}
@@ -178,7 +176,6 @@ export default function EmployeeDashboard() {
           </div>
         </div>
       </div>
-
       {/* AI Insight Section */}
       <div className="p-6 border-b border-[#2F3336] bg-gradient-to-r from-black to-[#0A0A0A]">
         <SectionHeader
@@ -192,7 +189,6 @@ export default function EmployeeDashboard() {
           </p>
         </div>
       </div>
-
       {/* Quick Actions Footer */}
       <footer className="p-4 flex gap-4 justify-center bg-black fixed bottom-0 w-full border-t border-[#2F3336] z-50">
         <button

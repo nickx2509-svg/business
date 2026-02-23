@@ -53,9 +53,9 @@ export default function DashboardHome() {
   ];
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className=" ">
       {/* X-Style Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#2F3336] bg-black/60 backdrop-blur-md px-6 py-3">
+      <header className="sticky top-0 z-30 border-b border-[#2F3336] backdrop-blur-md px-6 py-3">
         <div className="flex flex-col">
           <h1 className="text-xl font-bold tracking-tight text-white">
             {company?.name || "Dashboard"}

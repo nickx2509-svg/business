@@ -13,7 +13,7 @@ function EmployeeTaskPage() {
   const handleCommit = async (taskId: string) => {
     try {
       await axios.post(`/api/tasks/${taskId}/commit`); // ✅ FIXED
-      alert("Committed successfully 🔥");
+      alert("Committed successfully ");
     } catch (error: any) {
       console.log("Error for committing task", error);
       alert(error?.response?.data?.error || "Commit failed");

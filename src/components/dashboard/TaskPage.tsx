@@ -52,7 +52,7 @@ function TaskPage() {
         reviewNote,
       });
 
-      alert("Task verified successfully ✅");
+      alert("Task verified successfully ");
       await refetch();
     } catch (error: any) {
       alert(error?.response?.data?.message || "Verification failed");
@@ -72,7 +72,7 @@ function TaskPage() {
         reviewNote: note,
       });
 
-      alert("Task sent back 🔁");
+      alert("Task sent back ");
       await refetch();
     } catch (error: any) {
       alert(error?.response?.data?.message || "Send back failed");
@@ -131,9 +131,9 @@ function TaskPage() {
         </div>
 
         {/* TASK TABLE */}
-        <div className="bg-zinc-900 rounded-2xl border border-zinc-800 overflow-hidden mt-6">
+        <div className="bg-black rounded-2xl   overflow-hidden mt-6">
           <table className="w-full text-left text-sm text-zinc-300">
-            <thead className="bg-zinc-800 text-zinc-400 uppercase text-xs">
+            <thead className="bg-black text-zinc-400 uppercase text-xs">
               <tr>
                 <th className="px-6 py-4">Title</th>
                 <th className="px-6 py-4">Status</th>
@@ -148,7 +148,7 @@ function TaskPage() {
               {filterTask.map((t) => (
                 <tr
                   key={t._id}
-                  className="border-t border-zinc-800 hover:bg-zinc-800 transition"
+                  className="border-t border-zinc-800  transition"
                 >
                   <td className="px-6 py-4 font-medium text-white">
                     {t.title}
