@@ -17,18 +17,17 @@ import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
 import { useTaskModal } from "@/hook/use-task-query";
 
+// DashboardHome.tsx
 export default function DashboardHome() {
   const router = useRouter();
   const { me } = useMe();
   const { company } = useCompany();
-
   const openTask = useTaskModal((state) => state.openTask);
 
-  // KPIs focused on Business OS metrics
   const kpiCard = [
     {
       title: "Total Members",
-      description: `${company?.maxUser || 0}`, // X style: Large number, small label
+      description: `${company?.maxUser || 0}`,
       link: "/dashboard/users",
       trend: "Limit Reach",
     },
@@ -39,7 +38,7 @@ export default function DashboardHome() {
       trend: "Active",
     },
     {
-      title: "Task Completed Today",
+      title: "Task Completed",
       description: "0",
       link: "/dashboard",
       trend: "Live",
@@ -53,91 +52,68 @@ export default function DashboardHome() {
   ];
 
   return (
-    <div className=" ">
-      {/* X-Style Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#2F3336] backdrop-blur-md px-6 py-3">
-        <div className="flex flex-col">
-          <h1 className="text-xl font-bold tracking-tight text-white">
-            {company?.name || "Dashboard"}
-          </h1>
-          <span className="text-xs text-[#71767B] font-medium">
-            Admin Control Center
-          </span>
-        </div>
-      </header>
+    // This container creates the "Stable Column" look
+    <div className="max-w-screen-xl border-r border-border/40 min-h-screen bg-background">
+      {/* Page Header - Flush to top */}
+      <div className="sticky top-0 z-30 border-b border-border/40 backdrop-blur-md px-6 py-4 bg-background/80">
+        <h1 className="text-xl font-bold tracking-tight text-foreground">
+          {company?.name || "Dashboard"}
+        </h1>
+        <span className="text-xs text-muted-foreground font-mono uppercase tracking-widest">
+          Admin Control Center
+        </span>
+      </div>
 
-      {/* Welcome Section - Reduced padding to match X density */}
-      <div className="px-6 py-8 border-b border-[#2F3336]">
-        <h2 className="text-3xl font-extrabold tracking-tighter text-white">
-          Welcome back, {me?.name}
+      {/* Welcome Section */}
+      <div className="px-6 py-10 border-b border-border/40">
+        <h2 className="text-4xl font-black tracking-tighter text-foreground">
+          Welcome, {me?.name?.split(" ")[0]}
         </h2>
-        <p className="mt-1 text-[#71767B] text-sm font-medium">
+        <p className="mt-2 text-muted-foreground text-sm font-medium max-w-md">
           AI-Insights: Your workforce is operating at peak efficiency today.
         </p>
       </div>
 
-      {/* KPI Section - No extra padding, let the grid touch the edges */}
-      <div className="w-full">
+      {/* KPI Grid - No side padding so it hits the borders */}
+      <div className="border-b border-border/40">
         <HoverEffect items={kpiCard} className="py-0" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 border-b border-[#2F3336]">
-        <div className="lg:col-span-2 p-6 border-r border-[#2F3336]">
+
+      {/* Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 border-b border-border/40">
+        <div className="lg:col-span-2 p-8 border-r border-border/40 bg-card/20">
           <Header icon={<TrendingUp size={14} />} title="Productivity" />
-          <div className="h-48 bg-[#080808] border border-[#2F3336] flex items-center justify-center text-[#71767B] text-xs uppercase tracking-tighter">
+          <div className="mt-4 h-64 bg-background border border-border/60 rounded-xl flex items-center justify-center text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
             [ Chart Area ]
           </div>
         </div>
-        <div className="p-6">
+
+        <div className="p-8">
           <Header
             icon={<AlertCircle size={14} className="text-red-500" />}
             title="Alerts"
           />
-          {["3 absent", "5 overdue", "2 in red zone"].map((t, i) => (
-            <div
-              key={i}
-              className="py-2 border-b border-[#2F3336] last:border-0 text-sm text-red-400 opacity-80"
-            >
-              • {t}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 border-b border-[#2F3336]">
-        <div className="p-6 border-r border-[#2F3336] grid grid-cols-2 gap-4">
-          <RankList
-            title="Top Performers"
-            color="text-green-500"
-            items={[
-              ["Rahul", "92%"],
-              ["Aman", "89%"],
-            ]}
-          />
-          <RankList
-            title="At Risk"
-            color="text-red-500"
-            items={[
-              ["Rohan", "41%"],
-              ["Sameer", "38%"],
-            ]}
-          />
-        </div>
-        <div className="p-6 flex flex-col justify-between">
-          <Header
-            icon={<BrainCircuit size={14} className="text-purple-500" />}
-            title="AI Insight"
-          />
-          <div className="bg-[#16181C]/50 border-l-2 border-purple-500 p-3 text-xs italic text-zinc-400">
-            "Team A velocity dropped 12%. Suggest checking task distribution."
+          <div className="mt-4 space-y-3">
+            {["3 absent", "5 overdue", "2 in red zone"].map((t, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-3 text-sm text-red-500/80 font-medium"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                {t}
+              </div>
+            ))}
           </div>
         </div>
       </div>
-      <footer className="p-4 flex gap-4 justify-center bg-black">
-        <button className="bg-black text-white" onClick={openTask}>
+
+      <footer className="p-8 flex gap-4 bg-background">
+        <button
+          className="px-6 py-2 bg-primary text-primary-foreground rounded-full font-bold text-sm hover:scale-105 transition-transform"
+          onClick={openTask}
+        >
           Create Task
         </button>
-
-        <Button />
-        <Button />
       </footer>
     </div>
   );
