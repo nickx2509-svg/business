@@ -1,0 +1,34 @@
+import mongoose from "mongoose";
+interface TeamMemberI {
+  _id?: mongoose.Types.ObjectId;
+  companyId: mongoose.Types.ObjectId;
+  teamId: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  createdAt?: Date;
+}
+const TeamMemberSchema = new mongoose.Schema<TeamMemberI>(
+  {
+    companyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Company",
+      required: true,
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+const TeamMember =
+  new mongoose.models.TeamMember() ||
+  mongoose.model("TeamMember", TeamMemberSchema);
+
+export default TeamMember;
