@@ -6,9 +6,52 @@ import { addTeamMemberSchema } from "@/lib/validator/team_schema";
 import connectDB from "@/lib/db";
 import TeamMember from "@/model/TeamMember";
 
+// ==============================
+// GET - List Team Members
+// ==============================
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  await connectDB();
+  const session = await auth();
+
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await params;
+  // Team must belong to same company
+  const team = await Team.findOne({
+    _id: id,
+    companyId: session.user.companyId,
+  });
+
+  if (!team) {
+    return NextResponse.json({ error: "Team not found" }, { status: 404 });
+  }
+
+  // Manager can only view their own team
+  if (
+    session.user.role === "MANAGER" &&
+    team.managerId.toString() !== session.user.id
+  ) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const members = await TeamMember.find({
+    teamId: team._id,
+    companyId: session.user.companyId,
+  }).populate("userId", "name email");
+
+  return NextResponse.json(members);
+}
+
+// ==============================
+// POST - Add Member
+// ==============================
 export async function POST(
   req: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   await connectDB();
   const session = await auth();
@@ -20,9 +63,9 @@ export async function POST(
   if (session.user.role !== "MANAGER") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-
+  const { id } = await params;
   const team = await Team.findOne({
-    _id: params.id,
+    _id: id,
     companyId: session.user.companyId,
   });
 
@@ -44,7 +87,6 @@ export async function POST(
     );
   }
 
-  // Ensure user is EMPLOYEE in this company
   const membership = await Membership.findOne({
     userId: result.data.userId,
     companyId: session.user.companyId,
@@ -75,9 +117,13 @@ export async function POST(
 
   return NextResponse.json(member, { status: 201 });
 }
+
+// ==============================
+// DELETE - Remove Member
+// ==============================
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string; userId: string } },
+  { params }: { params: Promise<{ id: string; userId: string }> },
 ) {
   await connectDB();
   const session = await auth();
@@ -85,9 +131,10 @@ export async function DELETE(
   if (!session || session.user.role !== "MANAGER") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const {id,userId} = await params
 
   const team = await Team.findOne({
-    _id: params.id,
+    _id: id,
     companyId: session.user.companyId,
   });
 
@@ -97,7 +144,7 @@ export async function DELETE(
 
   await TeamMember.deleteOne({
     teamId: team._id,
-    userId: params.userId,
+    userId: userId,
   });
 
   return NextResponse.json({ success: true });

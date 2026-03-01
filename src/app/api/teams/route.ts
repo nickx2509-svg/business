@@ -33,6 +33,7 @@ export const POST = async (req: NextRequest) => {
       description: result.data.description,
       managerId: session.user.id,
     });
+    console.log("SESSION:", session);
 
     return NextResponse.json(team, { status: 201 });
   } catch (error) {

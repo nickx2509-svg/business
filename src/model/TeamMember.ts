@@ -28,7 +28,6 @@ const TeamMemberSchema = new mongoose.Schema<TeamMemberI>(
 );
 
 const TeamMember =
-  new mongoose.models.TeamMember() ||
-  mongoose.model("TeamMember", TeamMemberSchema);
+  mongoose.models.TeamMember || mongoose.model("TeamMember", TeamMemberSchema);
 
 export default TeamMember;
