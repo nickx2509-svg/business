@@ -6,13 +6,12 @@ import mongoose from "mongoose";
 import Task from "@/model/task.model";
 import Membership from "@/model/membership.model";
 import { createTaskSchema } from "@/lib/validator/task_schema";
-
 import TaskEvent from "@/model/taskEvent";
-
 import { canAssignTask } from "@/lib/permission/task_permission";
+import TeamMember from "@/model/TeamMember";
 
 // =======================================
-// ✅ POST /api/tasks  (CREATE TASK)
+// ✅ POST /api/tasks
 // =======================================
 export async function POST(req: Request) {
   try {
@@ -37,7 +36,6 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-
     const validated = createTaskSchema.safeParse(body);
 
     if (!validated.success) {
@@ -58,24 +56,22 @@ export async function POST(req: Request) {
       expectedMinutes,
     } = validated.data;
 
-    // ==============================
-    // ✅ ASSIGNMENT RULES
-    // ==============================
     let finalAssignedToUserId = assignedToUserId || null;
 
-    // EMPLOYEE can only self assign
+    // Employee can only assign to themselves
     if (role === "EMPLOYEE") {
       finalAssignedToUserId = userId;
     }
 
-    // If assigning to someone, validate membership + permission
+    // ================= ASSIGNMENT VALIDATION =================
     if (finalAssignedToUserId) {
+      const objectCompanyId = new mongoose.Types.ObjectId(companyId);
+      const objectUserId = new mongoose.Types.ObjectId(finalAssignedToUserId);
+
       const targetMembership = await Membership.findOne({
-        companyId: new mongoose.Types.ObjectId(companyId),
-        userId: new mongoose.Types.ObjectId(finalAssignedToUserId),
+        companyId: objectCompanyId,
+        userId: objectUserId,
       });
-      console.log("SESSION companyId:", companyId);
-      console.log("TARGET userId:", finalAssignedToUserId);
 
       if (!targetMembership) {
         return NextResponse.json(
@@ -92,11 +88,28 @@ export async function POST(req: Request) {
           { status: 403 },
         );
       }
+
+      // Manager can assign only to their team members
+      if (role === "MANAGER") {
+        const teamMember = await TeamMember.findOne({
+          companyId: objectCompanyId,
+          userId: objectUserId,
+        }).populate("teamId");
+
+        if (
+          !teamMember ||
+          !teamMember.teamId ||
+          teamMember.teamId.managerId.toString() !== userId
+        ) {
+          return NextResponse.json(
+            { message: "You can assign only to your team members" },
+            { status: 403 },
+          );
+        }
+      }
     }
 
-    // ==============================
-    // ✅ CREATE TASK
-    // ==============================
+    // ================= CREATE TASK =================
     const task = await Task.create({
       companyId: new mongoose.Types.ObjectId(companyId),
       projectId: projectId ? new mongoose.Types.ObjectId(projectId) : null,
@@ -114,23 +127,17 @@ export async function POST(req: Request) {
       status: "QUEUED",
 
       deadline: deadline ? new Date(deadline) : null,
-
       proofRequired: proofRequired ?? false,
-
       expectedMinutes: expectedMinutes || 0,
     });
 
-    // ==============================
-    // ✅ TASK EVENT (Golden Rule)
-    // ==============================
+    // ================= TASK EVENT =================
     await TaskEvent.create({
       companyId: task.companyId,
       taskId: task._id,
       userId,
-
       type: "TASK_CREATED",
       message: `Task created: ${task.title}`,
-
       meta: {
         status: task.status,
         priority: task.priority,
@@ -153,7 +160,7 @@ export async function POST(req: Request) {
 }
 
 // =======================================
-// ✅ GET /api/tasks?view=all OR view=today
+// ✅ GET /api/tasks
 // =======================================
 export async function GET(req: Request) {
   try {
@@ -169,57 +176,49 @@ export async function GET(req: Request) {
     const companyId = session.user.companyId;
     const role = session.user.role;
 
-    if (!companyId) {
-      return NextResponse.json(
-        { message: "No company context found" },
-        { status: 400 },
-      );
-    }
-
     const { searchParams } = new URL(req.url);
     const view = searchParams.get("view") || "all";
 
-    // ==============================
-    // ✅ ADMIN/MANAGER VIEW ALL TASKS
-    // ==============================
     if (view === "all") {
-      if (role !== "ADMIN" && role !== "MANAGER") {
-        return NextResponse.json(
-          { message: "Forbidden: Only Admin/Manager can view all tasks" },
-          { status: 403 },
-        );
+      if (role === "ADMIN") {
+        const tasks = await Task.find({
+          companyId: new mongoose.Types.ObjectId(companyId),
+          isArchived: false,
+        }).sort({ createdAt: -1 });
+
+        return NextResponse.json({ tasks }, { status: 200 });
       }
 
-      const tasks = await Task.find({
-        companyId: new mongoose.Types.ObjectId(companyId),
-        isArchived: false,
-      })
-        .sort({ createdAt: -1 })
-        .limit(200);
+      if (role === "MANAGER") {
+        const teamMembers = await TeamMember.find({
+          companyId: new mongoose.Types.ObjectId(companyId),
+        }).populate("teamId");
 
-      return NextResponse.json(
-        { message: "Tasks fetched successfully", tasks },
-        { status: 200 },
-      );
+        const teamUserIds = teamMembers
+          .filter((m) => m.teamId && m.teamId.managerId.toString() === userId)
+          .map((m) => m.userId);
+
+        const tasks = await Task.find({
+          companyId: new mongoose.Types.ObjectId(companyId),
+          assignedToUserId: { $in: teamUserIds },
+          isArchived: false,
+        }).sort({ createdAt: -1 });
+
+        return NextResponse.json({ tasks }, { status: 200 });
+      }
+
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
-    // ==============================
-    // ✅ EMPLOYEE VIEW TODAY TASKS
-    // ==============================
     if (view === "today") {
       const tasks = await Task.find({
         companyId: new mongoose.Types.ObjectId(companyId),
         assignedToUserId: new mongoose.Types.ObjectId(userId),
         isArchived: false,
         status: { $ne: "CLOSED" },
-      })
-        .sort({ deadline: 1, createdAt: -1 })
-        .limit(200);
+      }).sort({ deadline: 1 });
 
-      return NextResponse.json(
-        { message: "My Day tasks fetched successfully", tasks },
-        { status: 200 },
-      );
+      return NextResponse.json({ tasks }, { status: 200 });
     }
 
     return NextResponse.json(

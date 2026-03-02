@@ -5,6 +5,7 @@ import Membership from "@/model/membership.model";
 import { addTeamMemberSchema } from "@/lib/validator/team_schema";
 import connectDB from "@/lib/db";
 import TeamMember from "@/model/TeamMember";
+import mongoose from "mongoose";
 
 // ==============================
 // GET - List Team Members
@@ -16,21 +17,21 @@ export async function GET(
   await connectDB();
   const session = await auth();
 
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
   const { id } = await params;
-  // Team must belong to same company
+
   const team = await Team.findOne({
-    _id: id,
-    companyId: session.user.companyId,
+    _id: new mongoose.Types.ObjectId(id),
+    companyId: new mongoose.Types.ObjectId(session.user.companyId),
   });
 
   if (!team) {
     return NextResponse.json({ error: "Team not found" }, { status: 404 });
   }
 
-  // Manager can only view their own team
   if (
     session.user.role === "MANAGER" &&
     team.managerId.toString() !== session.user.id
@@ -40,7 +41,7 @@ export async function GET(
 
   const members = await TeamMember.find({
     teamId: team._id,
-    companyId: session.user.companyId,
+    companyId: new mongoose.Types.ObjectId(session.user.companyId),
   }).populate("userId", "name email");
 
   return NextResponse.json(members);
@@ -56,17 +57,19 @@ export async function POST(
   await connectDB();
   const session = await auth();
 
-  if (!session) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   if (session.user.role !== "MANAGER") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
   const { id } = await params;
+
   const team = await Team.findOne({
-    _id: id,
-    companyId: session.user.companyId,
+    _id: new mongoose.Types.ObjectId(id),
+    companyId: new mongoose.Types.ObjectId(session.user.companyId),
   });
 
   if (!team) {
@@ -87,9 +90,12 @@ export async function POST(
     );
   }
 
+  const objectUserId = new mongoose.Types.ObjectId(result.data.userId);
+  const objectCompanyId = new mongoose.Types.ObjectId(session.user.companyId);
+
   const membership = await Membership.findOne({
-    userId: result.data.userId,
-    companyId: session.user.companyId,
+    userId: objectUserId,
+    companyId: objectCompanyId,
     role: "EMPLOYEE",
   });
 
@@ -102,7 +108,7 @@ export async function POST(
 
   const existing = await TeamMember.findOne({
     teamId: team._id,
-    userId: result.data.userId,
+    userId: objectUserId,
   });
 
   if (existing) {
@@ -110,9 +116,9 @@ export async function POST(
   }
 
   const member = await TeamMember.create({
-    companyId: session.user.companyId,
+    companyId: objectCompanyId,
     teamId: team._id,
-    userId: result.data.userId,
+    userId: objectUserId,
   });
 
   return NextResponse.json(member, { status: 201 });
@@ -128,14 +134,15 @@ export async function DELETE(
   await connectDB();
   const session = await auth();
 
-  if (!session || session.user.role !== "MANAGER") {
+  if (!session?.user?.id || session.user.role !== "MANAGER") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const {id,userId} = await params
+
+  const { id, userId } = await params;
 
   const team = await Team.findOne({
-    _id: id,
-    companyId: session.user.companyId,
+    _id: new mongoose.Types.ObjectId(id),
+    companyId: new mongoose.Types.ObjectId(session.user.companyId),
   });
 
   if (!team || team.managerId.toString() !== session.user.id) {
@@ -144,7 +151,7 @@ export async function DELETE(
 
   await TeamMember.deleteOne({
     teamId: team._id,
-    userId: userId,
+    userId: new mongoose.Types.ObjectId(userId),
   });
 
   return NextResponse.json({ success: true });
