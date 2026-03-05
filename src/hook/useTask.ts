@@ -1,6 +1,6 @@
 "use client";
 
-import { TaskPriority, TaskStatus } from "@/model/task.model";
+import { TaskPriority, TaskProofI, TaskStatus } from "@/model/task.model";
 import axios from "axios";
 import { useEffect, useState } from "react";
 
@@ -22,6 +22,7 @@ export type Task = {
   isArchived?: boolean;
   createdAt?: string;
   updatedAt?: string;
+  proofs: TaskProofI[];
 };
 
 export function useTask(view: "all" | "today") {

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { HoverEffect } from "@/components/ui/card-hover-effect";
 import { useTask } from "@/hook/useTask";
 import axios from "axios";
-
 import React from "react";
 
 function EmployeeTaskPage() {
@@ -12,47 +11,73 @@ function EmployeeTaskPage() {
 
   const handleCommit = async (taskId: string) => {
     try {
-      await axios.post(`/api/tasks/${taskId}/commit`); // ✅ FIXED
-      alert("Committed successfully ");
+      await axios.post(`/api/tasks/${taskId}/commit`);
+      alert("Committed successfully");
     } catch (error: any) {
-      console.log("Error for committing task", error);
+      console.log("Error committing task", error);
       alert(error?.response?.data?.error || "Commit failed");
     }
   };
+
   const handleStartFocus = async (taskId: string) => {
     try {
       await axios.post(`/api/tasks/${taskId}/start-focus`);
       alert("Focus started");
     } catch (err: any) {
       console.log(err);
-      alert(err?.response?.date?.err || "focus failed");
+      alert(err?.response?.data?.err || "Focus failed");
     }
   };
+
   const handleStopFocus = async (taskId: string) => {
     try {
       await axios.post(`/api/tasks/${taskId}/stop-focus`);
       refetch();
-      alert("Focus stop");
+      alert("Focus stopped");
     } catch (err: any) {
       console.log(err);
-      alert(err?.response?.date?.err || "focus failed");
-    }
-  };
-  const handleSubmit = async (taskId: string, proof?: string) => {
-    try {
-      await axios.post(`/api/tasks/${taskId}/submit`, { proof });
-      await refetch();
-      alert("submitted");
-    } catch (error) {
-      console.log("error", error);
-      alert("Task not submitted");
+      alert(err?.response?.data?.err || "Focus failed");
     }
   };
 
+  const handleSubmit = async (
+    taskId: string,
+    file: File | null,
+    note: string
+  ) => {
+    if (!file) {
+      alert("Please select a file");
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("note", note);
+
+      await axios.post(`/api/tasks/${taskId}/submit-proof`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      await refetch();
+      alert("Proof submitted successfully");
+    } catch (error: any) {
+      console.log(error);
+      alert(error?.response?.data?.message || "Submit failed");
+    }
+  };
+
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [note, setNote] = React.useState("");
+
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
+
   const commitedCount = task.filter((t) => t.status === "COMMITTED").length;
   const startFocusCount = task.filter((t) => t.status === "IN_FOCUS").length;
+
   const Kpicard = [
     { id: "inbox", title: "INBOX", description: `${task.length}`, link: "#" },
     {
@@ -103,6 +128,7 @@ function EmployeeTaskPage() {
 
             {/* Action Area */}
             <div className="flex justify-end mt-6">
+
               {t.status === "QUEUED" && (
                 <Button
                   onClick={() => handleCommit(t._id)}
@@ -123,6 +149,7 @@ function EmployeeTaskPage() {
 
               {t.status === "IN_FOCUS" && (
                 <div className="flex gap-3">
+
                   <Button
                     onClick={() => handleStopFocus(t._id)}
                     className="px-6 py-2 bg-red-500 text-black hover:bg-red-400 rounded-lg"
@@ -130,26 +157,35 @@ function EmployeeTaskPage() {
                     Stop Focus
                   </Button>
 
-                  {t.proofRequired ? (
+                  <div className="flex flex-col gap-3 w-full">
+
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) =>
+                        setSelectedFile(e.target.files?.[0] || null)
+                      }
+                      className="text-sm text-white"
+                    />
+
+                    <textarea
+                      placeholder="Add note about the work..."
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      className="border border-[#444] bg-black p-2 rounded"
+                    />
+
                     <Button
-                      onClick={() => {
-                        const proof = prompt("Enter proof link or note:");
-                        if (proof) handleSubmit(t._id, proof);
-                      }}
+                      onClick={() => handleSubmit(t._id, selectedFile, note)}
                       className="px-6 py-2 bg-blue-500 text-white hover:bg-blue-400 rounded-lg"
                     >
                       Submit Proof
                     </Button>
-                  ) : (
-                    <Button
-                      onClick={() => handleSubmit(t._id)}
-                      className="px-6 py-2 bg-green-500 text-white hover:bg-green-400 rounded-lg"
-                    >
-                      Mark Done
-                    </Button>
-                  )}
+
+                  </div>
                 </div>
               )}
+
             </div>
           </div>
         ))}
