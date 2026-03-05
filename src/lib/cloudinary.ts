@@ -12,10 +12,14 @@ const uploadOnCloudinary = async (file: Blob): Promise<string | null> => {
   try {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-
+    const fileType = file.type.includes("pdf") ? "raw" : "auto";
     return await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
-        { resource_type: "auto" },
+        {
+          resource_type: fileType,
+          use_filename: true,
+          unique_filename: true,
+        },
         (error, result) => {
           if (error) reject(error);
           else resolve(result?.secure_url || null);
