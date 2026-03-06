@@ -4,36 +4,36 @@ import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Task from "@/model/task.model";
 import TaskEvent from "@/model/taskEvent";
+
 export const POST = async (
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: { id: string } },
 ) => {
   try {
     await connectDB();
+
     const session = await auth();
-    if (!session?.user.id) {
+
+    if (!session?.user?.id) {
       return NextResponse.json(
-        { error: "unauthorised request" },
-        { status: 400 },
+        { error: "Unauthorized request" },
+        { status: 401 },
       );
     }
-    const userId = session.user._id;
+
+    const userId = session.user.id;
     const companyId = session.user.companyId;
     const role = session.user.role;
 
-    if (role !== "ADMIN") {
-      return NextResponse.json(
-        { error: "only admin can verify" },
-        { status: 400 },
-      );
-    }
     const { id: taskId } = await params;
+
     if (!mongoose.Types.ObjectId.isValid(taskId)) {
-      return NextResponse.json({ error: "Invalid task" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid task id" }, { status: 400 });
     }
+
     const body = await req.json();
     const { qualityRating, reviewNote } = body;
-    // validate rating (optional but if provide at least 1-5)
+
     if (qualityRating !== undefined) {
       if (
         typeof qualityRating !== "number" ||
@@ -41,27 +41,60 @@ export const POST = async (
         qualityRating > 5
       ) {
         return NextResponse.json(
-          { message: "Rating must be between 1 and 5" },
+          { error: "Rating must be between 1 and 5" },
           { status: 400 },
         );
       }
     }
-    console.log("Task ID:", taskId);
-    console.log("Company ID:", companyId);
+
     const task = await Task.findOne({
       _id: taskId,
-      companyId,
+      companyId: companyId,
     });
+
     if (!task) {
-      return NextResponse.json({ error: "Task is not found" }, { status: 400 });
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
+
     if (task.status !== "PROOF_SUBMITTED") {
       return NextResponse.json(
-        { error: `task cannot verify from this status: ${task.status}` },
+        { error: `Task cannot verify from status ${task.status}` },
         { status: 400 },
       );
     }
-    // update task
+
+    // =============================
+    // PERMISSION LOGIC
+    // =============================
+
+    // Admin verifying admin tasks
+    if (role === "ADMIN" && task.createdByUserId.toString() !== userId) {
+      return NextResponse.json(
+        { error: "Admin cannot verify tasks created by manager" },
+        { status: 403 },
+      );
+    }
+
+    // Manager verifying manager tasks
+    if (role === "MANAGER" && task.createdByUserId.toString() !== userId) {
+      return NextResponse.json(
+        { error: "Manager can only verify their own tasks" },
+        { status: 403 },
+      );
+    }
+
+    // Employees can never verify
+    if (role === "EMPLOYEE") {
+      return NextResponse.json(
+        { error: "Employees cannot verify tasks" },
+        { status: 403 },
+      );
+    }
+
+    // =============================
+    // UPDATE TASK
+    // =============================
+
     task.status = "VERIFIED";
     task.reviewedByUserId = new mongoose.Types.ObjectId(userId);
     task.qualityRating = qualityRating ?? null;
@@ -69,25 +102,34 @@ export const POST = async (
 
     await task.save();
 
+    // =============================
+    // EVENT LOG
+    // =============================
+
     await TaskEvent.create({
-      companyId,
+      companyId: task.companyId,
       taskId: task._id,
       userId: new mongoose.Types.ObjectId(userId),
       type: "TASK_VERIFIED",
-      message: "Task verified by admin",
+      message:
+        role === "ADMIN"
+          ? "Task verified by admin"
+          : "Task verified by manager",
       meta: {
         qualityRating: qualityRating ?? null,
         reviewNote: reviewNote ?? "",
       },
     });
+
     return NextResponse.json(
       { message: "Task successfully verified", task },
-      { status: 201 },
+      { status: 200 },
     );
   } catch (error) {
-    console.log("verified task api has error", error);
+    console.log("Verify API error:", error);
+
     return NextResponse.json(
-      { error: "internal server error in verify api" },
+      { error: "Internal server error in verify API" },
       { status: 500 },
     );
   }

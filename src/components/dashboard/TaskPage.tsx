@@ -1,6 +1,7 @@
 "use client";
 
 import { useTask } from "@/hook/useTask";
+import { useTaskEvent } from "@/hook/useTaskEvent";
 import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { HoverEffect } from "../ui/card-hover-effect";
@@ -13,6 +14,9 @@ function TaskPage() {
 
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const { events, loading: eventsLoading } = useTaskEvent(selectedTaskId || "");
 
   const filterTask =
     statusFilter === "ALL"
@@ -176,7 +180,13 @@ function TaskPage() {
 
                     {/* ACTIONS */}
                     <td className="px-6 py-4 flex gap-3">
-                      <Button size="sm" onClick={() => OpenTask(t._id)}>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setSelectedTaskId(t._id);
+                          OpenTask(t._id);
+                        }}
+                      >
                         View
                       </Button>
 
@@ -206,6 +216,48 @@ function TaskPage() {
             </tbody>
           </table>
         </div>
+
+        {/* TASK EVENTS TAB */}
+        {selectedTaskId && (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mt-6">
+            <h2 className="text-white text-lg font-semibold mb-4">
+              Task Activity
+            </h2>
+
+            {eventsLoading ? (
+              <p className="text-zinc-400">Loading events...</p>
+            ) : events.length === 0 ? (
+              <p className="text-zinc-400">No events found</p>
+            ) : (
+              <div className="space-y-4">
+                {events.map((event) => (
+                  <div
+                    key={event._id}
+                    className="border border-zinc-800 p-4 rounded-xl"
+                  >
+                    <p className="text-white font-semibold">
+                      {event.userId?.name} • {event.type}
+                    </p>
+
+                    <p className="text-zinc-400 text-sm">
+                      Task: {event.taskId?.title}
+                    </p>
+
+                    {event.message && (
+                      <p className="text-zinc-300 text-sm mt-2">
+                        {event.message}
+                      </p>
+                    )}
+
+                    <p className="text-zinc-500 text-xs mt-1">
+                      {new Date(event.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* PROOF MODAL */}
