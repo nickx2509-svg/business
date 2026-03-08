@@ -13,27 +13,40 @@
   --color-sidebar: var(--sidebar);
 }
 
+/* LIGHT MODE */
+
 :root {
-  /* LIGHT: Professional White & Navy */
   --background: oklch(0.99 0 0);
-  --foreground: oklch(0.15 0.02 240); /* Deep Navy Grey */
+  --foreground: oklch(0.15 0.02 240);
+
   --card: oklch(1 0 0);
   --border: oklch(0.92 0 0);
-  --primary: oklch(0.25 0.05 240);   /* Midnight Blue */
+
+  --primary: oklch(0.25 0.05 240);
+
   --sidebar: oklch(0.97 0 0);
 }
 
+/* DARK MODE */
+
 .dark {
-  /* DARK: Obsidian & Amber Gold */
-  --background: oklch(0.12 0 0);      /* True Obsidian */
+  --background: oklch(0.12 0 0);
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.17 0 0);            /* Polished Surface */
+
+  --card: oklch(0.17 0 0);
   --border: oklch(0.25 0 0);
-  --primary: oklch(0.82 0.12 60);     /* Luxury Amber Gold */
+
+  --primary: oklch(0.82 0.12 60);
+
   --sidebar: oklch(0.1 0 0);
 }
 
 @layer base {
-  * { @apply border-border/60 antialiased; }
-  body { @apply bg-background text-foreground transition-colors duration-500; }
+  * {
+    @apply border-border/60 antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground transition-colors duration-500;
+  }
 }
