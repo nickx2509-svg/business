@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import DashboardClient from "@/components/DashboardProps/DashboardClient";
+import DashboardClient from "@/components/DashboardPagesAllRoles/DashboardProps/DashboardClient";
 import { redirect } from "next/navigation";
 import React from "react";
 

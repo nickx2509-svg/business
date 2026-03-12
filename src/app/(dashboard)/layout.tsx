@@ -1,7 +1,5 @@
 import { auth } from "@/auth";
-import Sidebar from "@/components/Dashboarddd/Layout/Sidebar";
-import Topbar from "@/components/Dashboarddd/Layout/Topbar";
-import TaskDispatcher from "@/components/DashboardProps/TaskDispatcher";
+import Sidebar from "@/components/DashboardPagesAllRoles/Layout/Sidebar";
 
 export default async function DashboardLayout({ children }) {
   const session = await auth();
@@ -15,12 +13,9 @@ export default async function DashboardLayout({ children }) {
       {/* Right side */}
       <div className="flex flex-col flex-1">
         {/* Topbar */}
-        <Topbar />
 
         {/* Main Content */}
         <main className="flex-1 p-6">{children}</main>
-
-        <TaskDispatcher role={role} />
       </div>
     </div>
   );

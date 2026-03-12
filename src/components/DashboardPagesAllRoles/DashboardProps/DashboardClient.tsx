@@ -1,7 +1,7 @@
 import React from "react";
-import DashboardHome from "../dashboard/DashboardPage";
-import EmployeePage from "../employee/EmployeePage";
-import ManagerPage from "../manager/ManagerPage";
+import DashboardHome from "../Admin/DashboardPage";
+import EmployeePage from "../Employee/EmployeePage";
+import ManagerPage from "../Manager/ManagerPage";
 
 type Props = {
   role: "ADMIN" | "MANAGER" | "EMPLOYEE";

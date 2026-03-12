@@ -10,35 +10,36 @@
   --color-card: var(--card);
   --color-border: var(--border);
   --color-primary: var(--primary);
+  --color-muted: var(--muted);
   --color-sidebar: var(--sidebar);
 }
 
 /* LIGHT MODE */
-
 :root {
-  --background: oklch(0.99 0 0);
-  --foreground: oklch(0.15 0.02 240);
+  --background: #FAF9F5;
+  --foreground: #0D0D0D;
 
-  --card: oklch(1 0 0);
-  --border: oklch(0.92 0 0);
+  --card: #F0EEE9;
+  --border: #E5E2D9;
 
-  --primary: oklch(0.25 0.05 240);
+  --primary: #0D0D0D;
+  --muted: #6B6B6B;
 
-  --sidebar: oklch(0.97 0 0);
+  --sidebar: #FAF9F5;
 }
 
 /* DARK MODE */
-
 .dark {
-  --background: oklch(0.12 0 0);
-  --foreground: oklch(0.98 0 0);
+  --background: #272724;
+  --foreground: #ECECEC;
 
-  --card: oklch(0.17 0 0);
-  --border: oklch(0.25 0 0);
+  --card: #2F2F2C;
+  --border: #3D3D3A;
 
-  --primary: oklch(0.82 0.12 60);
+  --primary: #ECECEC;
+  --muted: #9B9B9B;
 
-  --sidebar: oklch(0.1 0 0);
+  --sidebar: #252522;
 }
 
 @layer base {
