@@ -16,7 +16,6 @@ import {
   Activity,
   CheckSquare,
   UserCircle2,
-  Bell,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -81,64 +80,44 @@ export default function Sidebar({ role }: { role: string }) {
   return (
     <aside
       className={cn(
-        "relative flex flex-col h-screen bg-sidebar border-r border-[#484844] transition-all duration-300",
-        isExpanded ? "w-[300px] min-w-[300px]" : "w-16 min-w-16",
+        "relative flex flex-col h-screen bg-sidebar border-r border-border transition-all duration-300",
+        isExpanded ? "w-[240px]" : "w-[64px]",
       )}
     >
-      {/* Logo + Toggle Row */}
-      <div className="flex items-center justify-between px-4 h-[60px] border-b border-[#484844]">
-        {isExpanded ? (
-          <>
-            <div className="flex items-center gap-3">
-              <span className="text-[#FAF9F5] text-sm font-semibold tracking-wide">
-                Execly
-              </span>
-            </div>
-            <button
-              onClick={() => setIsExpanded(false)}
-              className="text-[#6B6B6B] hover:text-[#FAF9F5] hover:bg-[#141414] transition-all duration-150 p-1.5 rounded-md"
-            >
-              <PanelLeftClose size={15} />
-            </button>
-          </>
-        ) : (
-          <div className="flex items-center justify-center w-full">
-            <div className="w-7 h-7 rounded-md bg-[#FAF9F5] flex items-center justify-center">
-              <span className="text-[#1C1C1C] text-xs font-bold leading-none">
-                E
-              </span>
-            </div>
+      {/* TOP BAR (Logo + Toggle) */}
+      <div className="h-[60px] flex items-center px-3">
+        {isExpanded && (
+          <div className="text-[15px] font-semibold text-foreground tracking-tight">
+            Linear
           </div>
         )}
+
+        <div className="ml-auto">
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="text-muted hover:text-foreground hover:bg-white/5 transition-all duration-150 p-1.5 rounded-md"
+          >
+            {isExpanded ? (
+              <PanelLeftClose size={16} />
+            ) : (
+              <PanelLeftOpen size={16} />
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Collapsed — open toggle */}
-      {!isExpanded && (
-        <button
-          onClick={() => setIsExpanded(true)}
-          className="flex justify-center py-3 border-b border-[#484844] text-[#6B6B6B] hover:text-[#FAF9F5] hover:bg-[#141414] transition-all duration-150"
-        >
-          <PanelLeftOpen size={15} />
-        </button>
-      )}
-
-      {/* Role Badge */}
+      {/* ROLE */}
       {isExpanded && (
-        <div className="px-4 pt-5 pb-3">
-          <span className="text-[#6B6B6B] text-[10px] font-medium tracking-[0.15em] uppercase">
+        <div className="px-4 pt-2 pb-3">
+          <span className="text-muted text-[10px] font-medium tracking-[0.15em] uppercase">
             {role}
           </span>
         </div>
       )}
 
-      {/* Navigation */}
-      <nav
-        className={cn(
-          "flex-1 px-3 overflow-y-auto",
-          isExpanded ? "pt-0" : "pt-4",
-        )}
-      >
-        <div className="flex flex-col gap-0.5">
+      {/* NAV */}
+      <nav className="flex-1 px-2 overflow-y-auto">
+        <div className="flex flex-col gap-1">
           {filteredLinks.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(item.href + "/");
@@ -149,20 +128,18 @@ export default function Sidebar({ role }: { role: string }) {
                 href={item.href}
                 title={!isExpanded ? item.label : undefined}
                 className={cn(
-                  "flex items-center rounded-lg text-[13px] transition-all duration-150",
-                  isExpanded
-                    ? "gap-3 px-3 py-2.5"
-                    : "justify-center px-0 py-2.5",
+                  "flex items-center rounded-xl text-[13px] transition-all duration-150",
+                  isExpanded ? "gap-3 px-3 py-2.5" : "justify-center py-2.5",
                   isActive
-                    ? "bg-[#141414] text-[#FAF9F5] font-medium"
-                    : "text-[#6B6B6B] hover:bg-[#141414] hover:text-[#FAF9F5] font-normal",
+                    ? "bg-white/5 text-foreground font-medium"
+                    : "text-muted hover:bg-white/5 hover:text-foreground",
                 )}
               >
                 <item.icon
                   size={16}
                   className={cn(
-                    "shrink-0 transition-opacity",
-                    isActive ? "opacity-100 text-[#FAF9F5]" : "opacity-60",
+                    "shrink-0 transition-all",
+                    isActive ? "opacity-100" : "opacity-60",
                   )}
                 />
                 {isExpanded && (
@@ -174,17 +151,16 @@ export default function Sidebar({ role }: { role: string }) {
         </div>
       </nav>
 
-      {/* Footer */}
-      <div className="p-3 border-t border-[#484844] flex flex-col gap-0.5">
-        {/* Logout */}
+      {/* FOOTER */}
+      <div className="p-2 border-t border-border">
         <button
           onClick={() => signOut()}
           className={cn(
-            "flex items-center rounded-lg text-[13px] text-[#6B6B6B] hover:bg-red-500/10 hover:text-red-400 transition-all duration-150 w-full",
+            "flex items-center rounded-xl text-[13px] text-muted hover:bg-red-500/10 hover:text-red-400 transition-all duration-150 w-full",
             isExpanded ? "gap-3 px-3 py-2.5" : "justify-center py-2.5",
           )}
         >
-          <LogOut size={16} className="shrink-0" />
+          <LogOut size={16} />
           {isExpanded && <span>Log out</span>}
         </button>
       </div>

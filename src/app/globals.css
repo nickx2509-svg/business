@@ -30,21 +30,21 @@
 
 /* DARK MODE */
 .dark {
-  --background: #272724;
+  --background: #0F0F10;
   --foreground: #ECECEC;
 
-  --card: #2F2F2C;
-  --border: #3D3D3A;
+  --card: #18181B;;
+  --border: #232326;
 
-  --primary: #ECECEC;
+  --primary: #FFFFFF;
   --muted: #9B9B9B;
 
-  --sidebar: #252522;
+  --sidebar: #060606;
 }
 
 @layer base {
   * {
-    @apply border-border/60 antialiased;
+   @apply border-border/60;
   }
 
   body {
