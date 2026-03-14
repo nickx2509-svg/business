@@ -44,7 +44,17 @@ export async function GET(
     companyId: new mongoose.Types.ObjectId(session.user.companyId),
   }).populate("userId", "name email");
 
-  return NextResponse.json(members);
+  const formatted = members.map((m: any) => ({
+    _id: m._id.toString(),
+    userId: m.userId._id.toString(),
+    name: m.userId.name ?? "Unknown",
+    email: m.userId.email ?? "",
+    activeTasks: 0,
+    currentTask: null,
+    isActive: false,
+  }));
+
+  return NextResponse.json(formatted);
 }
 
 // ==============================

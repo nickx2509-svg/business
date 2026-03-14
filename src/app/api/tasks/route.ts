@@ -9,16 +9,17 @@ import { createTaskSchema } from "@/lib/validator/task_schema";
 import TaskEvent from "@/model/taskEvent";
 import { canAssignTask } from "@/lib/permission/task_permission";
 import TeamMember from "@/model/TeamMember";
+import Team from "@/model/team.model";
+void Team; // ← forces schema registration
 
 // =======================================
-// ✅ POST /api/tasks
+// POST /api/tasks
 // =======================================
 export async function POST(req: Request) {
   try {
     await connectDB();
 
     const session = await auth();
-    console.log("TASK API HIT");
 
     if (!session?.user?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -58,12 +59,10 @@ export async function POST(req: Request) {
 
     let finalAssignedToUserId = assignedToUserId || null;
 
-    // Employee can only assign to themselves
     if (role === "EMPLOYEE") {
       finalAssignedToUserId = userId;
     }
 
-    // ================= ASSIGNMENT VALIDATION =================
     if (finalAssignedToUserId) {
       const objectCompanyId = new mongoose.Types.ObjectId(companyId);
       const objectUserId = new mongoose.Types.ObjectId(finalAssignedToUserId);
@@ -89,7 +88,6 @@ export async function POST(req: Request) {
         );
       }
 
-      // Manager can assign only to their team members
       if (role === "MANAGER") {
         const teamMember = await TeamMember.findOne({
           companyId: objectCompanyId,
@@ -109,29 +107,22 @@ export async function POST(req: Request) {
       }
     }
 
-    // ================= CREATE TASK =================
     const task = await Task.create({
       companyId: new mongoose.Types.ObjectId(companyId),
       projectId: projectId ? new mongoose.Types.ObjectId(projectId) : null,
-
       title,
       description: description || "",
-
       createdByUserId: new mongoose.Types.ObjectId(userId),
-
       assignedToUserId: finalAssignedToUserId
         ? new mongoose.Types.ObjectId(finalAssignedToUserId)
         : null,
-
       priority: priority || "MEDIUM",
       status: "QUEUED",
-
       deadline: deadline ? new Date(deadline) : null,
       proofRequired: proofRequired ?? false,
       expectedMinutes: expectedMinutes || 0,
     });
 
-    // ================= TASK EVENT =================
     await TaskEvent.create({
       companyId: task.companyId,
       taskId: task._id,
@@ -151,7 +142,6 @@ export async function POST(req: Request) {
     );
   } catch (error: any) {
     console.log("POST /api/tasks ERROR:", error);
-
     return NextResponse.json(
       { message: "Internal server error" },
       { status: 500 },
@@ -160,7 +150,7 @@ export async function POST(req: Request) {
 }
 
 // =======================================
-// ✅ GET /api/tasks
+// GET /api/tasks
 // =======================================
 export async function GET(req: Request) {
   try {
@@ -207,6 +197,16 @@ export async function GET(req: Request) {
         return NextResponse.json({ tasks }, { status: 200 });
       }
 
+      if (role === "EMPLOYEE") {
+        const tasks = await Task.find({
+          companyId: new mongoose.Types.ObjectId(companyId),
+          assignedToUserId: new mongoose.Types.ObjectId(userId),
+          isArchived: false,
+        }).sort({ createdAt: -1 });
+
+        return NextResponse.json({ tasks }, { status: 200 });
+      }
+
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
@@ -227,7 +227,6 @@ export async function GET(req: Request) {
     );
   } catch (error: any) {
     console.log("GET /api/tasks ERROR:", error);
-
     return NextResponse.json(
       { message: "Internal server error" },
       { status: 500 },
