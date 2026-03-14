@@ -12,6 +12,8 @@
   --color-primary: var(--primary);
   --color-muted: var(--muted);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-dropdown: var(--dropdown);
 }
 
 /* LIGHT MODE */
@@ -25,23 +27,22 @@
   --primary: #0D0D0D;
   --muted: #6B6B6B;
 
+  --dropdown: #ffffff;
   --sidebar: #FAF9F5;
 }
 
 /* DARK MODE */
 .dark {
-  --background: #0F0F10;
+  --background: #212121;
   --foreground: #ECECEC;
-
-  --card: #18181B;;
-  --border: #232326;
-
+  --card: #2a2a2a;
+  --border: #5a5a5a;
   --primary: #FFFFFF;
   --muted: #9B9B9B;
-
-  --sidebar: #060606;
+  --sidebar: #181818;
+  --sidebar-hover: #4f4f4f;  /* ADD */
+  --dropdown: #353535;       /* ADD */
 }
-
 @layer base {
   * {
    @apply border-border/60;
