@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import AdminOverviewMain from "@/components/DashboardPagesAllRoles/Admin/Overview/AdminOverviewMain";
 import MainPageOverview from "@/components/DashboardPagesAllRoles/Manager/Overview/MainPageOverview";
 import { redirect } from "next/navigation";
 import React from "react";
@@ -13,7 +14,12 @@ async function Dashboard() {
   }
   const role = session?.user.role;
   const name = session?.user.name;
-  return <div>{role === "MANAGER" && <MainPageOverview name={name} />}</div>;
+  return (
+    <div>
+      {role === "MANAGER" && <MainPageOverview name={name} />}
+      {role === "ADMIN" && <AdminOverviewMain name={name} />}
+    </div>
+  );
 }
 
 export default Dashboard;

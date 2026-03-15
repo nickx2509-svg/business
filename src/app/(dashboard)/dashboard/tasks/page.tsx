@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import AdminMainTasksPage from "@/components/DashboardPagesAllRoles/Admin/Tasks/AdminMainTasksPage";
 import MainTasksPage from "@/components/DashboardPagesAllRoles/Employee/tasks/MainTasksPage";
 import { redirect } from "next/navigation";
 import React from "react";
@@ -19,6 +20,7 @@ async function Tasks() {
     <div>
       {role === "EMPLOYEE" && <MainTasksPage name={name} />}
       {role === "MANAGER" && <MainTasksPage name={name} />}
+      {role === "ADMIN" && <AdminMainTasksPage name={name} />}
     </div>
   );
 }
