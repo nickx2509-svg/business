@@ -43,7 +43,7 @@ export default function TasksMain({ name }: Props) {
 
   return (
     <div className="p-8 max-w-6xl mx-auto">
-      <TasksHeader name={name} />
+      <TasksHeader name={name} totalCount={tasks.length} refetch={refetch} />
 
       <FilterTabs
         active={activeFilter}

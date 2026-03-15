@@ -9,7 +9,7 @@ export function canAssignTask(role: string, targetRole: string) {
 
   // EMPLOYEE CANNOT ASSIGN TO ANYONE
   if (role === "EMPLOYEE") {
-    return false;
+    return true;
   }
   return false;
 }
