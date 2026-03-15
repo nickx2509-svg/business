@@ -36,7 +36,7 @@ export const GET = async (
         path: "taskId",
         select: "title",
       })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: 1 })
       .limit(200)
       .lean();
 

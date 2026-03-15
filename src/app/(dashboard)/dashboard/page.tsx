@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
-import AdminOverviewMain from "@/components/DashboardPagesAllRoles/Admin/Overview/AdminOverviewMain";
+import AdminOverviewMain from "@/components/DashboardPagesAllRoles/Admin/overview/AdminOverviewMain";
 import EmployeeOverviewMain from "@/components/DashboardPagesAllRoles/Employee/overview/EmployeeOverviewMain";
-import MainPageOverview from "@/components/DashboardPagesAllRoles/Manager/Overview/MainPageOverview";
+import MainPageOverview from "@/components/DashboardPagesAllRoles/Manager/overview/MainPageOverview";
 import { redirect } from "next/navigation";
 import React from "react";
 

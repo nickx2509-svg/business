@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useEmployees } from "@/hook/useEmployees";
-import EmployeesHeader from "./EmployeesHeader";
-import EmployeeTable from "./EmployeeTable";
-import EmployeeTableSkeleton from "../../Layout/skeletons/EmployeeTableSkeleton";
 
+import EmployeeTableSkeleton from "../../Layout/skeletons/EmployeeTableSkeleton";
+import EmployeesHeader from "./EmployeesHeader";
 type Props = { name: string };
 
 export default function AdminEmployeesMain({ name }: Props) {
@@ -46,7 +45,7 @@ export default function AdminEmployeesMain({ name }: Props) {
       )}
 
       {!loading && !error && (
-        <EmployeeTable employees={filtered} refetch={refetch} />
+        <EmployeeTableSkeleton employees={filtered} refetch={refetch} />
       )}
     </div>
   );

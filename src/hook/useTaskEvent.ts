@@ -3,24 +3,39 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 
-export function useTaskEvent(TaskId: string) {
-  const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+export type TaskEventData = {
+  _id: string;
+  type: string;
+  message: string;
+  createdAt: string;
+  userId: { _id: string; name: string; email: string } | null;
+  taskId: { _id: string; title: string } | null;
+  meta?: Record<string, any>;
+};
+
+export function useTaskEvent(taskId: string) {
+  const [events, setEvents] = useState<TaskEventData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   async function fetchEvents() {
     try {
-      const res = await axios.get(`/api/tasks/${TaskId}/events`);
+      setLoading(true);
+      setError(null);
+      const res = await axios.get(`/api/tasks/${taskId}/events`, {
+        withCredentials: true,
+      });
       setEvents(res.data.events);
-    } catch (error) {
-      console.error("Error fetching task events:", error);
+    } catch (err: any) {
+      setError(err?.response?.data?.error || "Failed to load events");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (TaskId) fetchEvents();
-  }, [TaskId]);
+    if (taskId) fetchEvents();
+  }, [taskId]);
 
-  return { events, loading };
+  return { events, loading, error, refetch: fetchEvents };
 }

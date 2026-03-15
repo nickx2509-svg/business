@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import AdminEmployeesMain from "@/components/DashboardPagesAllRoles/Admin/Employees/AdminEmployeesMain";
+import AdminEmployeesMain from "@/components/DashboardPagesAllRoles/Admin/employees/AdminEmployeesMain";
 import { redirect } from "next/navigation";
 import React from "react";
 
