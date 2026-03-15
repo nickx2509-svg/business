@@ -13,7 +13,9 @@ async function Employees() {
   }
   const role = session.user.role;
   const name = session.user.name;
-
+  if (role !== "ADMIN") {
+    redirect("/dashboard");
+  }
   return <div>{role === "ADMIN" && <AdminEmployeesMain name={name} />}</div>;
 }
 

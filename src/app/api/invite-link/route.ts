@@ -164,3 +164,27 @@ export const POST = async (req: NextRequest) => {
     );
   }
 };
+export async function GET() {
+  try {
+    await connectDB();
+    const session = await auth();
+
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const invites = await Invite.find({
+      companyId: session.user.companyId,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return NextResponse.json({ invites });
+  } catch (error) {
+    console.error("GET /api/invites ERROR:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
