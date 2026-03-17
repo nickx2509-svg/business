@@ -38,15 +38,21 @@ export default function TaskDrawer({ task, onClose, refetch }: Props) {
 
   async function handleAction(action: string) {
     try {
+      console.log("ACTION CLICKED:", action);
+
       setLoading(true);
-      await axios.post(
+
+      const res = await axios.post(
         `/api/tasks/${task._id}/${action}`,
         {},
         { withCredentials: true },
       );
-      refetch();
-    } catch (e) {
-      console.error(e);
+
+      console.log("API RESPONSE:", res.data);
+
+      await refetch();
+    } catch (e: any) {
+      console.log("API ERROR:", e?.response?.data || e.message);
     } finally {
       setLoading(false);
     }
@@ -202,7 +208,7 @@ export default function TaskDrawer({ task, onClose, refetch }: Props) {
             ) : (
               <button
                 disabled={loading}
-                onClick={() => handleAction("stop-focus")}
+                onClick={() => handleAction("mark-done")}
                 className="w-full py-2.5 rounded-lg text-[13px] font-medium disabled:opacity-40 transition-colors"
                 style={{
                   background: "#153a26",

@@ -17,12 +17,12 @@ export default function PendingProofCard({ task }: Props) {
       setLoading(true);
       await axios.post(
         `/api/tasks/${task._id}/${action}`,
-        {},
+        { reviewNote: "Sent back from overview" },
         { withCredentials: true },
       );
       setDone(true);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      console.log("REAL ERROR:", e?.response?.data);
     } finally {
       setLoading(false);
     }

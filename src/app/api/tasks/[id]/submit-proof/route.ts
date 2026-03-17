@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import connectDB from "@/lib/db";
 import { uploadOnCloudinary } from "@/lib/cloudinary";
-
 import Task from "@/model/task.model";
 import TaskEvent from "@/model/taskEvent";
-
 import mongoose from "mongoose";
 
 export async function POST(
@@ -29,16 +27,12 @@ export async function POST(
       return NextResponse.json({ message: "Invalid task id" }, { status: 400 });
     }
 
-    const task = await Task.findOne({
-      _id: taskId,
-      companyId,
-    });
+    const task = await Task.findOne({ _id: taskId, companyId });
 
     if (!task) {
       return NextResponse.json({ message: "Task not found" }, { status: 404 });
     }
 
-    // Only assigned employee can submit proof
     if (task.assignedToUserId.toString() !== userId) {
       return NextResponse.json(
         { message: "You are not assigned to this task" },
@@ -53,10 +47,6 @@ export async function POST(
       );
     }
 
-    // ============================
-    // READ FORM DATA
-    // ============================
-
     const formData = await req.formData();
 
     const file = formData.get("file") as Blob | null;
@@ -69,19 +59,19 @@ export async function POST(
       );
     }
 
-    // ============================
-    // UPLOAD FILE TO CLOUDINARY
-    // ============================
+    // ⭐ calculate focus time
+    if (task.startedAt) {
+      const now = new Date();
+      const minutes = Math.floor(
+        (now.getTime() - new Date(task.startedAt).getTime()) / 60000,
+      );
 
-    const fileUrl = await uploadOnCloudinary(file);
-
-    if (!fileUrl) {
-      return NextResponse.json({ message: "Upload failed" }, { status: 500 });
+      task.actualMinutes = (task.actualMinutes || 0) + minutes;
+      task.startedAt = null;
+      task.endedAt = now;
     }
 
-    // ============================
-    // SAVE PROOF IN TASK
-    // ============================
+    const fileUrl = await uploadOnCloudinary(file);
 
     task.proofs.push({
       type: "FILE",
@@ -93,24 +83,18 @@ export async function POST(
 
     await task.save();
 
-    // ============================
-    // TASK EVENT
-    // ============================
-
     await TaskEvent.create({
       companyId: task.companyId,
       taskId: task._id,
       userId,
       type: "TASK_PROOF_ADDED",
       message: "Employee submitted proof",
-      meta: {
-        fileUrl,
-      },
+      meta: { fileUrl },
     });
 
     return NextResponse.json({
       message: "Proof submitted successfully",
-      fileUrl,
+      task,
     });
   } catch (error) {
     console.log("SUBMIT PROOF ERROR:", error);

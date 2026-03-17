@@ -68,7 +68,7 @@ export default function ManagerTaskDrawer({ task, onClose, refetch }: Props) {
       setShowReject(false);
     }
   }
-
+  console.log("MANAGER TASK STATUS:", task.status, task.proofRequired);
   return (
     <div
       className="fixed top-0 right-0 h-full w-[340px] flex flex-col z-40"
@@ -126,7 +126,7 @@ export default function ManagerTaskDrawer({ task, onClose, refetch }: Props) {
               {task.proofs.map((proof, i) => (
                 <a
                   key={i}
-                  href={proof.fileUrl}
+                  href={proof.url}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] transition-colors"
@@ -214,33 +214,35 @@ export default function ManagerTaskDrawer({ task, onClose, refetch }: Props) {
         className="px-5 py-4 flex flex-col gap-2"
         style={{ borderTop: "1px solid #252525" }}
       >
-        {task.status === "PROOF_SUBMITTED" && !showReject && (
-          <>
-            <button
-              disabled={loading}
-              onClick={handleVerify}
-              className="w-full py-2.5 rounded-lg text-[13px] font-medium disabled:opacity-40 transition-colors"
-              style={{
-                background: "#153a26",
-                color: "#3aaa6e",
-                border: "1px solid #1f4d33",
-              }}
-            >
-              {loading ? "..." : "Verify"}
-            </button>
-            <button
-              onClick={() => setShowReject(true)}
-              className="w-full py-2.5 rounded-lg text-[13px] font-medium transition-colors"
-              style={{
-                background: "#301414",
-                color: "#c0504f",
-                border: "1px solid #3d1a1a",
-              }}
-            >
-              Reject
-            </button>
-          </>
-        )}
+        {(task.status === "PROOF_SUBMITTED" ||
+          (task.status === "COMMITTED" && !task.proofRequired)) &&
+          !showReject && (
+            <>
+              <button
+                disabled={loading}
+                onClick={handleVerify}
+                className="w-full py-2.5 rounded-lg text-[13px] font-medium disabled:opacity-40 transition-colors"
+                style={{
+                  background: "#153a26",
+                  color: "#3aaa6e",
+                  border: "1px solid #1f4d33",
+                }}
+              >
+                {loading ? "..." : "Verify"}
+              </button>
+              <button
+                onClick={() => setShowReject(true)}
+                className="w-full py-2.5 rounded-lg text-[13px] font-medium transition-colors"
+                style={{
+                  background: "#301414",
+                  color: "#c0504f",
+                  border: "1px solid #3d1a1a",
+                }}
+              >
+                Reject
+              </button>
+            </>
+          )}
 
         {showReject && (
           <div className="flex gap-2">
@@ -266,7 +268,10 @@ export default function ManagerTaskDrawer({ task, onClose, refetch }: Props) {
           </div>
         )}
 
-        {task.status !== "PROOF_SUBMITTED" && (
+        {!(
+          task.status === "PROOF_SUBMITTED" ||
+          (task.status === "COMMITTED" && !task.proofRequired)
+        ) && (
           <p className="text-center text-[12px]" style={{ color: "#444" }}>
             {task.status === "VERIFIED"
               ? "Already verified"
