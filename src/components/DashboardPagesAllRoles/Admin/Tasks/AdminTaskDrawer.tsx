@@ -2,6 +2,7 @@
 
 import { Task } from "@/hook/useTask";
 import { X } from "lucide-react";
+import TaskTimeline from "../../Layout/timeline/TaskTimeLine";
 
 const STATUS_CONFIG: Record<
   string,
@@ -138,6 +139,9 @@ export default function AdminTaskDrawer({ task, onClose, refetch }: Props) {
               </div>
             ))}
           </div>
+        </div>
+        <div className="h-px" style={{ background: "#252525" }}>
+          <TaskTimeline taskId={task._id} />
         </div>
 
         {/* proof files */}

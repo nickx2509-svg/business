@@ -5,6 +5,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import axios from "axios";
 import ProofModal from "@/components/DashboardPagesAllRoles/Employee/my-day/ProofModal";
+import TaskTimeline from "../../Layout/timeline/TaskTimeLine";
 
 const STATUS_CONFIG: Record<
   string,
@@ -148,6 +149,10 @@ export default function TaskDrawer({ task, onClose, refetch }: Props) {
                 </div>
               ))}
             </div>
+          </div>
+          {/* Task TimeLine */}
+          <div className="h-px" style={{ background: "#252525" }}>
+            <TaskTimeline taskId={task._id} />
           </div>
         </div>
 
