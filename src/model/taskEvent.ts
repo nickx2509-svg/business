@@ -45,6 +45,7 @@ export interface TaskEventI {
 
   // metadata (proof url, rating, reason, etc.)
   meta?: Record<string, any>;
+  receiverUserId: mongoose.Types.ObjectId;
 
   // timestamps
   createdAt?: Date;
@@ -111,6 +112,11 @@ const TaskEventSchema = new Schema<TaskEventI>(
     meta: {
       type: Object,
       default: {},
+    },
+    receiverUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
     },
   },
   { timestamps: true },

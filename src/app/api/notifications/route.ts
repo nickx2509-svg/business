@@ -21,13 +21,13 @@ export async function GET() {
     const userId = session.user.id;
     const companyId = new mongoose.Types.ObjectId(session.user.companyId);
     const role = session.user.role;
+    const selfId = new mongoose.Types.ObjectId(userId);
 
     let notifications: any[] = [];
 
     if (role === "EMPLOYEE") {
-      // employee sees events on their own tasks
       const myTasks = await Task.find({
-        assignedToUserId: new mongoose.Types.ObjectId(userId),
+        assignedToUserId: selfId,
         companyId,
         isArchived: false,
       }).select("_id");
@@ -38,6 +38,7 @@ export async function GET() {
         taskId: { $in: myTaskIds },
         companyId,
         type: { $in: ["TASK_CREATED", "TASK_VERIFIED", "TASK_REJECTED"] },
+        userId: { $ne: selfId }, // ← only show events triggered by OTHER people
       })
         .populate("taskId", "title")
         .populate("userId", "name")
@@ -47,7 +48,6 @@ export async function GET() {
     }
 
     if (role === "MANAGER") {
-      // manager sees proof submissions from their team
       const teamMembers = await TeamMember.find({ companyId }).populate(
         "teamId",
       );
@@ -68,6 +68,7 @@ export async function GET() {
         taskId: { $in: teamTaskIds },
         companyId,
         type: { $in: ["TASK_PROOF_ADDED", "TASK_STARTED", "TASK_COMMITTED"] },
+        userId: { $ne: selfId }, // ← only show events triggered by team members not yourself
       })
         .populate("taskId", "title")
         .populate("userId", "name")
@@ -77,7 +78,6 @@ export async function GET() {
     }
 
     if (role === "ADMIN") {
-      // admin sees all company events
       notifications = await TaskEvent.find({
         companyId,
         type: {
@@ -88,6 +88,7 @@ export async function GET() {
             "TASK_PROOF_ADDED",
           ],
         },
+        userId: { $ne: selfId }, // ← admin does not see their own actions
       })
         .populate("taskId", "title")
         .populate("userId", "name")
