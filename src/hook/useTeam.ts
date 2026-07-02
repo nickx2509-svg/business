@@ -6,6 +6,10 @@ import { useEffect, useState } from "react";
 export function useTeams() {
   const [teams, setTeams] = useState([]);
   const [departments, setDepartments] = useState<any[]>([]);
+  const [managers, setManagers] = useState([]);
+  const [role, setRole] = useState("");
+
+  const [companyUsesDepartments, setCompanyUsesDepartments] = useState(false);
 
   const [department, setDepartment] = useState<any>(null);
 
@@ -29,10 +33,11 @@ export function useTeams() {
 
   async function createTeam(data: {
     name: string;
-
     description?: string;
 
     departmentId?: string;
+
+    managerId?: string;
 
     memberIds?: string[];
   }) {
@@ -52,17 +57,27 @@ export function useTeams() {
     try {
       const res = await axios.get("/api/teams/create-data");
 
+      console.log(res.data);
+
+      if (res.data.employees) {
+        console.log("Setting employees:", res.data.employees);
+        setEmployees(res.data.employees);
+      }
+
       if (res.data.departments) {
+        console.log("Setting departments:", res.data.departments);
         setDepartments(res.data.departments);
       }
 
       if (res.data.department) {
+        console.log("Setting department:", res.data.department);
         setDepartment(res.data.department);
       }
-
-      if (res.data.employees) {
-        setEmployees(res.data.employees);
+      if (res.data.managers) {
+        setManagers(res.data.managers);
       }
+      setRole(res.data.role);
+      setCompanyUsesDepartments(res.data.companyUsesDepartments);
     } catch (err: any) {
       setError(err?.response?.data?.error ?? "Failed to load create data");
     }
@@ -112,6 +127,8 @@ export function useTeams() {
 
     employees,
 
+    managers,
+
     loading,
 
     error,
@@ -127,5 +144,8 @@ export function useTeams() {
     rejectTeam,
 
     deleteTeam,
+    role,
+
+    companyUsesDepartments,
   };
 }

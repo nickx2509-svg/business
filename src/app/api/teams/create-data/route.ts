@@ -45,11 +45,29 @@ export async function GET() {
         .select("role departmentId userId")
         .sort({ createdAt: 1 });
 
+      const managers = await Membership.find({
+        companyId: session.user.companyId,
+        role: "MANAGER",
+      })
+        .populate({
+          path: "userId",
+          select: "name email image",
+        })
+        .select("userId role departmentId")
+        .sort({ createdAt: 1 });
+
       console.log("Departments:", departments);
       console.log("Employees:", employees);
 
       return NextResponse.json({
+        role: session.user.role,
+
+        companyUsesDepartments: departments.length > 0,
+
         departments,
+
+        managers,
+
         employees,
       });
     }
@@ -63,32 +81,44 @@ export async function GET() {
       companyId: session.user.companyId,
     });
 
-    if (!membership?.departmentId) {
-      return NextResponse.json(
-        { error: "Manager has no department." },
-        { status: 400 },
-      );
-    }
+    let department = null;
 
-    const department = await departmentModel.findById(membership.departmentId);
+    if (membership?.departmentId) {
+      department = await departmentModel.findById(membership.departmentId);
+    }
 
     const memberships = await Membership.find({
       companyId: session.user.companyId,
-      departmentId: membership.departmentId,
-      role: "EMPLOYEE",
+      role: {
+        $in: ["EMPLOYEE", "MANAGER"],
+      },
     })
       .populate("userId", "name email")
       .select("role departmentId userId")
       .sort({ createdAt: 1 });
 
-    const employees = memberships.map((m) => ({
+    const employees = memberships.map((m: any) => ({
       _id: m.userId._id,
       name: m.userId.name,
       email: m.userId.email,
       role: m.role,
     }));
+
+    const departments = await departmentModel
+      .find({
+        companyId: session.user.companyId,
+      })
+      .select("_id name");
+
     return NextResponse.json({
+      role: session.user.role,
+
+      companyUsesDepartments: departments.length > 0,
+
+      departments,
+
       department,
+
       employees,
     });
   } catch (error) {

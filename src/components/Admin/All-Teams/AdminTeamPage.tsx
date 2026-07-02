@@ -15,10 +15,18 @@ function AdminTeamPage() {
     createTeam,
     approveTeam,
     rejectTeam,
+
     department,
     departments,
+
     employees,
+    managers,
+
+    role,
+    companyUsesDepartments,
   } = useTeams();
+
+  console.log("PAGE ROLE,", role);
 
   const [openCreate, setOpenCreate] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<any>(null);
@@ -75,6 +83,9 @@ function AdminTeamPage() {
             departments={departments}
             department={department}
             employees={employees}
+            managers={managers}
+            companyUsesDepartments={companyUsesDepartments}
+            role={role}
           />
         </div>
       </div>

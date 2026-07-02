@@ -29,12 +29,16 @@ type Props = {
     description?: string;
     departmentId?: string;
     memberIds?: string[];
+    managerId?: string;
   }) => Promise<any>;
   approveTeam: (teamId: string) => Promise<void>;
   rejectTeam: (teamId: string) => Promise<void>;
   departments: any[];
   department: any;
   employees: any[];
+  managers: any[];
+  companyUsesDepartments: boolean;
+  role: string;
 };
 
 type Tab = "CREATE" | "PENDING";
@@ -351,6 +355,181 @@ function DeptDropdown({
   );
 }
 
+function TeamHeadDropdown({
+  managers,
+  value,
+  onChange,
+  loading,
+}: {
+  managers: any[];
+  value: any;
+  onChange: (d: any) => void;
+  loading?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function h(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, []);
+
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 10);
+  }, [open]);
+
+  const filtered = useMemo(() => {
+    return managers.filter((m) => {
+      const name = m.userId?.name ?? "";
+      const email = m.userId?.email ?? "";
+
+      return (
+        name.toLowerCase().includes(query.toLowerCase()) ||
+        email.toLowerCase().includes(query.toLowerCase())
+      );
+    });
+  }, [managers, query]);
+
+  const meta = value ? getDeptMeta(value.userId.name) : null;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="w-full h-[40px] px-3 rounded-[10px] bg-[#1C1C1A] border flex items-center justify-between text-[12.5px] transition-all duration-[180ms]"
+        style={{ borderColor: open ? "#343230" : "#242220" }}
+      >
+        {value && meta ? (
+          <div className="flex items-center gap-2">
+            <span
+              className="w-[20px] h-[20px] rounded-[5px] flex items-center justify-center text-[10px] flex-shrink-0"
+              style={{
+                background: `${meta.color}15`,
+                color: meta.color,
+                border: `1px solid ${meta.color}28`,
+              }}
+            >
+              {meta.icon}
+            </span>
+            <span className="text-[12.5px] font-medium text-[#C8C3BC]">
+              {value.userId.name}
+            </span>
+          </div>
+        ) : (
+          <span className="text-[12.5px] text-[#38352F]">
+            {loading ? "Loading…" : "Select team head"}
+          </span>
+        )}
+        <ChevronDown
+          size={12}
+          className="text-[#46433F] transition-transform duration-[180ms]"
+          style={{ transform: open ? "rotate(180deg)" : "rotate(0)" }}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-[calc(100%+5px)] z-50 rounded-[11px] border border-[#242220] bg-[#181816] shadow-[0px_8px_24px_rgba(0,0,0,0.50)] overflow-hidden">
+          <div className="p-1.5 border-b border-[#1E1E1C]">
+            <div className="relative">
+              <Search
+                size={11}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#38352F] pointer-events-none"
+              />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search manager"
+                className="w-full h-[30px] pl-7 pr-2.5 rounded-[7px] bg-[#1E1E1C] border border-transparent text-[12px] text-[#D8D4CE] placeholder:text-[#38352F] outline-none focus:border-[#2C2A28] transition-colors"
+              />
+            </div>
+          </div>
+          <div
+            className="max-h-[180px] overflow-y-auto py-1"
+            style={{
+              scrollbarWidth: "thin",
+              scrollbarColor: "#242220 transparent",
+            }}
+          >
+            {loading && (
+              <div className="flex justify-center py-5">
+                <span
+                  className="w-[14px] h-[14px] rounded-full border-2 border-[#242220]"
+                  style={{
+                    borderTopColor: "rgba(109,178,248,0.40)",
+                    animation: "spin 0.65s linear infinite",
+                  }}
+                />
+              </div>
+            )}
+            {!loading && filtered.length === 0 && (
+              <p className="text-[11.5px] text-[#38352F] text-center py-4">
+                No manager found.
+              </p>
+            )}
+            {!loading &&
+              filtered.map((m) => {
+                const dm = getDeptMeta(m.userId.name);
+                const sel = value?.userId?._id === m.userId._id;
+                return (
+                  <button
+                    key={m.userId._id}
+                    type="button"
+                    onClick={() => {
+                      onChange(sel ? null : m);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-[12px] text-left transition-colors"
+                    style={{ background: sel ? "#1E1E1C" : "transparent" }}
+                    onMouseEnter={(e) => {
+                      if (!sel) e.currentTarget.style.background = "#1C1C1A";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!sel)
+                        e.currentTarget.style.background = "transparent";
+                    }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-[20px] h-[20px] rounded-[5px] flex items-center justify-center text-[10px]"
+                        style={{
+                          background: `${dm.color}15`,
+                          color: dm.color,
+                          border: `1px solid ${dm.color}25`,
+                        }}
+                      >
+                        {dm.icon}
+                      </span>
+                      <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
+                        {m.userId.name}
+                      </span>
+                    </div>
+                    {sel && (
+                      <Check
+                        size={10}
+                        style={{ color: "rgba(109,178,248,0.7)", opacity: 0.6 }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MemberSelector({
   employees,
   selected,
@@ -520,13 +699,19 @@ function AdminCreateTeamPanel({
   departments,
   department,
   employees,
+  managers,
+  companyUsesDepartments,
+  role,
 }: Props) {
+  console.log("ROLE:", role);
+  console.log("companyUsesDepartments:", companyUsesDepartments);
   const [tab, setTab] = useState<Tab>("CREATE");
   const [step, setStep] = useState<Step>(1);
   const [dir, setDir] = useState<1 | -1>(1);
   const [teamName, setTeamName] = useState("");
   const [description, setDescription] = useState("");
   const [selectedDept, setSelectedDept] = useState<any>(null);
+  const [selectedHead, setSelectedHead] = useState<any>(null);
   const [members, setMembers] = useState<string[]>([]);
   const [fieldError, setFieldError] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -573,6 +758,7 @@ function AdminCreateTeamPanel({
       setTeamName("");
       setDescription("");
       setSelectedDept(null);
+      setSelectedHead(null);
       setMembers([]);
       setFieldError("");
       setSubmitError("");
@@ -597,9 +783,10 @@ function AdminCreateTeamPanel({
     setSubmitting(true);
     try {
       await createTeam({
-        name: teamName.trim(),
-        description: description.trim() || undefined,
+        name: teamName,
+        description,
         departmentId: selectedDept?._id,
+        managerId: selectedHead?.userId?._id,
         memberIds: members,
       });
       handleClose();
@@ -759,7 +946,9 @@ function AdminCreateTeamPanel({
                       AD
                     </div>
                     <p className="text-[11px] text-[#5A7A90] truncate flex-1">
-                      You will be set as the team head
+                      {role === "ADMIN"
+                        ? "Select the team head."
+                        : "You will be the team head."}
                     </p>
                     <UserCheck
                       size={12}
@@ -823,7 +1012,10 @@ function AdminCreateTeamPanel({
                   </div>
 
                   <div>
-                    <Label text="Department" />
+                    <Label
+                      text="Department"
+                      optional={!companyUsesDepartments}
+                    />
                     <DeptDropdown
                       departments={departments}
                       value={selectedDept}
@@ -833,6 +1025,18 @@ function AdminCreateTeamPanel({
                       This team will operate under the selected department.
                     </p>
                   </div>
+
+                  <Label text="Team Head" />
+
+                  <TeamHeadDropdown
+                    managers={managers}
+                    value={selectedHead}
+                    onChange={setSelectedHead}
+                  />
+
+                  <p className="text-[10.5px] text-[#38352F] mt-1.5">
+                    This manager will become the head of this team.
+                  </p>
 
                   {fieldError && (
                     <p className="text-[11px] text-[#A07060]">{fieldError}</p>
@@ -849,8 +1053,8 @@ function AdminCreateTeamPanel({
                     <button
                       type="button"
                       onClick={() => {
-                        if (!selectedDept) {
-                          setFieldError("Please select a department.");
+                        if (!selectedHead) {
+                          setFieldError("Please select a team head.");
                           return;
                         }
                         goTo(3);

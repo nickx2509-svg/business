@@ -307,6 +307,7 @@ function MemberSelector({
   onToggle: (id: string) => void;
   loading: boolean;
 }) {
+  console.log("MemberSelector", employees);
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(
@@ -467,11 +468,19 @@ function CreateTeamPanel({ open, onClose }: Props) {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const { departments, department, employees, loading, createTeam } =
-    useTeams();
-
+  const {
+    departments,
+    department,
+    employees,
+    managers,
+    role,
+    companyUsesDepartments,
+    loading,
+    createTeam,
+  } = useTeams();
+  console.log("PANEL employees:", employees);
   /* for MANAGER: single dept auto-locked */
-  const isManagerMode = !departments.length && !!department;
+  const isManagerMode = role === "MANAGER";
 
   const panelRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -528,7 +537,10 @@ function CreateTeamPanel({ open, onClose }: Props) {
     return "";
   }
   function v2() {
-    if (!selectedDept) return "Please select a department.";
+    if (companyUsesDepartments && !selectedDept) {
+      return "Please select a department.";
+    }
+
     return "";
   }
 
@@ -544,8 +556,13 @@ function CreateTeamPanel({ open, onClose }: Props) {
     try {
       await createTeam({
         name: teamName.trim(),
+
         description: description.trim() || undefined,
+
         departmentId: selectedDept?._id,
+
+        managerId: role === "ADMIN" ? selectedManager?._id : undefined,
+
         memberIds: members,
       });
       handleClose();
@@ -676,7 +693,9 @@ function CreateTeamPanel({ open, onClose }: Props) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] text-[#5A7A90] truncate">
-                    You will be set as the team head
+                    {role === "ADMIN"
+                      ? "Select the team head."
+                      : "You will be the team head."}
                   </p>
                 </div>
                 <UserCheck
@@ -739,49 +758,51 @@ function CreateTeamPanel({ open, onClose }: Props) {
                 </p>
               </div>
 
-              <div>
-                <Label text="Department" />
+              {companyUsesDepartments && (
+                <div>
+                  <Label text="Department" />
 
-                {isManagerMode ? (
-                  /* manager: dept is locked */
-                  <div
-                    className="flex items-center gap-2.5 h-[40px] px-3 rounded-[10px]"
-                    style={{
-                      background: "#1C1C1A",
-                      border: "1px solid #242220",
-                    }}
-                  >
-                    {deptMeta && (
-                      <span
-                        className="w-[20px] h-[20px] rounded-[5px] flex items-center justify-center text-[10px]"
-                        style={{
-                          background: `${deptMeta.color}15`,
-                          color: deptMeta.color,
-                          border: `1px solid ${deptMeta.color}25`,
-                        }}
-                      >
-                        {deptMeta.icon}
+                  {isManagerMode ? (
+                    /* manager: dept is locked */
+                    <div
+                      className="flex items-center gap-2.5 h-[40px] px-3 rounded-[10px]"
+                      style={{
+                        background: "#1C1C1A",
+                        border: "1px solid #242220",
+                      }}
+                    >
+                      {deptMeta && (
+                        <span
+                          className="w-[20px] h-[20px] rounded-[5px] flex items-center justify-center text-[10px]"
+                          style={{
+                            background: `${deptMeta.color}15`,
+                            color: deptMeta.color,
+                            border: `1px solid ${deptMeta.color}25`,
+                          }}
+                        >
+                          {deptMeta.icon}
+                        </span>
+                      )}
+                      <span className="text-[12.5px] text-[#C8C3BC] font-medium">
+                        {selectedDept?.name}
                       </span>
-                    )}
-                    <span className="text-[12.5px] text-[#C8C3BC] font-medium">
-                      {selectedDept?.name}
-                    </span>
-                    <span className="ml-auto text-[10px] text-[#46433F]">
-                      auto-assigned
-                    </span>
-                  </div>
-                ) : (
-                  <DeptDropdown
-                    departments={departments}
-                    value={selectedDept}
-                    onChange={setSelectedDept}
-                    loading={loading}
-                  />
-                )}
-                <p className="text-[10.5px] text-[#38352F] mt-1.5">
-                  This team will operate under the selected department.
-                </p>
-              </div>
+                      <span className="ml-auto text-[10px] text-[#46433F]">
+                        auto-assigned
+                      </span>
+                    </div>
+                  ) : (
+                    <DeptDropdown
+                      departments={departments}
+                      value={selectedDept}
+                      onChange={setSelectedDept}
+                      loading={loading}
+                    />
+                  )}
+                  <p className="text-[10.5px] text-[#38352F] mt-1.5">
+                    This team will operate under the selected department.
+                  </p>
+                </div>
+              )}
 
               {fieldError && (
                 <p className="text-[11px] text-[#A07060] px-0.5">

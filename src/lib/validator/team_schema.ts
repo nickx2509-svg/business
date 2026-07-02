@@ -1,9 +1,11 @@
 import { z } from "zod";
 export const createTeamSchema = z.object({
-  name: z.string().min(2),
+  name: z.string().min(1),
   description: z.string().optional(),
 
-  departmentId: z.string().optional(),
+  departmentId: z.string().optional().nullable(),
+
+  managerId: z.string().optional(),
 
   memberIds: z.array(z.string()).optional(),
 });
