@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
+
 import mongoose from "mongoose";
+import connectDB from "../../../../../lib/db";
+import { auth } from "../../../../../auth";
+import Task from "../../../../../model/task.model";
+import TaskEvent from "../../../../../model/taskEvent";
 
 export async function POST(
   req: Request,

@@ -1,9 +1,8 @@
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
-import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "../../../../../auth";
+import connectDB from "../../../../../lib/db";
+import Task from "../../../../../model/task.model";
+import TaskEvent from "../../../../../model/taskEvent";
 
 export async function POST(
   req: NextRequest,
@@ -19,13 +18,19 @@ export async function POST(
 
     const role = session.user.role;
 
+    const companyId = session.user.companyId;
+
+    if (!companyId) {
+      return NextResponse.json(
+        { message: "User does not belong to company" },
+        { status: 400 },
+      );
+    }
+
     if (role === "EMPLOYEE")
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const { reviewNote } = await req.json();
-
-    if (!reviewNote)
-      return NextResponse.json({ message: "Note required" }, { status: 400 });
 
     const task = await Task.findById(params.id);
 
@@ -36,8 +41,7 @@ export async function POST(
       return NextResponse.json({ message: "Wrong status" }, { status: 400 });
 
     task.status = "COMMITTED";
-    task.reviewNote = reviewNote;
-
+    task.reviewNote = reviewNote || "";
     await task.save();
 
     await TaskEvent.create({

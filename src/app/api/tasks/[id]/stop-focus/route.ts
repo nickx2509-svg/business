@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import { auth } from "@/auth";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
+
 import mongoose from "mongoose";
+import connectDB from "../../../../../lib/db";
+import { auth } from "../../../../../auth";
+import Task from "../../../../../model/task.model";
+import TaskEvent from "../../../../../model/taskEvent";
+import Notification from "../../../../../model/notification.model";
 
 export async function POST(
   req: Request,
@@ -64,6 +66,25 @@ export async function POST(
       type: "TASK_FOCUS_STOPPED",
       message: "Focus stopped manually",
       meta: { sessionMinutes },
+    });
+    await Notification.create({
+      companyId,
+
+      receiverUserId: task.createdByUserId,
+
+      senderUserId: userId,
+
+      taskId: task._id,
+
+      type: "SYSTEM",
+
+      title: "Focus Stopped",
+
+      message: `${task.title} focus session ended`,
+
+      priority: "LOW",
+
+      isRead: false,
     });
 
     return NextResponse.json({ message: "Focus stopped", task });

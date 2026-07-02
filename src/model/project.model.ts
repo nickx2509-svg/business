@@ -1,22 +1,33 @@
 import mongoose, { Schema, model, models } from "mongoose";
 
 // ==============================
-// ✅ TYPES
+// TYPES
 // ==============================
-export type ProjectStatus = "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED";
+
+export type ProjectStatus =
+  | "DRAFT"
+  | "ACTIVE"
+  | "PAUSED"
+  | "COMPLETED"
+  | "ARCHIVED";
 
 export type ProjectPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
+export type ProjectHealth = "HEALTHY" | "AT_RISK" | "CRITICAL";
+
+export type ProjectApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 // ==============================
-// ✅ INTERFACE
+// INTERFACE
 // ==============================
+
 export interface ProjectI {
   _id?: mongoose.Types.ObjectId;
 
-  // Multi-tenant core
+  // Multi tenant
   companyId: mongoose.Types.ObjectId;
 
-  // Owner (Admin/Manager)
+  // Owner
   ownerId: mongoose.Types.ObjectId;
 
   // Creator
@@ -25,17 +36,33 @@ export interface ProjectI {
   // Main fields
   title: string;
   description?: string;
+  budget?: number;
 
-  // Status + priority
+  // State
   status: ProjectStatus;
+
   priority: ProjectPriority;
+
+  health: ProjectHealth;
+
+  // Approval
+  approvalStatus: ProjectApprovalStatus;
+
+  approvedByUserId?: mongoose.Types.ObjectId | null;
 
   // Dates
   startDate?: Date | null;
+
   endDate?: Date | null;
 
-  // tags for search/filter
+  // Search tags
   tags?: string[];
+
+  // Archive
+  isArchived?: boolean;
+  department?: string;
+
+  departmentId?: mongoose.Types.ObjectId | null;
 
   // timestamps
   createdAt?: Date;
@@ -43,8 +70,9 @@ export interface ProjectI {
 }
 
 // ==============================
-// ✅ SCHEMA
+// SCHEMA
 // ==============================
+
 const ProjectSchema = new Schema<ProjectI>(
   {
     companyId: {
@@ -82,8 +110,8 @@ const ProjectSchema = new Schema<ProjectI>(
 
     status: {
       type: String,
-      enum: ["ACTIVE", "PAUSED", "COMPLETED", "ARCHIVED"],
-      default: "ACTIVE",
+      enum: ["DRAFT", "ACTIVE", "PAUSED", "COMPLETED", "ARCHIVED"],
+      default: "DRAFT",
       index: true,
     },
 
@@ -92,6 +120,25 @@ const ProjectSchema = new Schema<ProjectI>(
       enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
       default: "MEDIUM",
       index: true,
+    },
+
+    health: {
+      type: String,
+      enum: ["HEALTHY", "AT_RISK", "CRITICAL"],
+      default: "HEALTHY",
+    },
+
+    approvalStatus: {
+      type: String,
+      enum: ["PENDING", "APPROVED", "REJECTED"],
+      default: "PENDING",
+      index: true,
+    },
+
+    approvedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
 
     startDate: {
@@ -108,13 +155,37 @@ const ProjectSchema = new Schema<ProjectI>(
       type: [String],
       default: [],
     },
+
+    isArchived: {
+      type: Boolean,
+      default: false,
+    },
+    department: {
+      type: String,
+      default: "",
+    },
+
+    budget: {
+      type: Number,
+      default: 0,
+    },
+    departmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Department",
+      default: null,
+    },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  },
 );
 
 // ==============================
-// ✅ MODEL EXPORT
+// MODEL
 // ==============================
-const Project = models.Project || model<ProjectI>("Project", ProjectSchema);
+
+const Project =
+  (models.Project as mongoose.Model<ProjectI>) ||
+  model<ProjectI>("Project", ProjectSchema);
 
 export default Project;

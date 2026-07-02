@@ -1,29 +1,49 @@
-// hook/useSettings.ts
 "use client";
 
 import axios from "axios";
-import { useEffect, useState } from "react";
-
-export type SettingsUser = {
-  name: string;
-  email: string;
-  createdAt: string;
-};
+import { useState } from "react";
 
 export function useSettings() {
-  const [user, setUser] = useState<SettingsUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    axios
-      .get("/api/settings", { withCredentials: true })
-      .then((res) => setUser(res.data.user))
-      .catch((err) =>
-        setError(err?.response?.data?.message || "Failed to load settings"),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+  async function fetchSettings() {
+    try {
+      setLoading(true);
 
-  return { user, loading, error };
+      const res = await axios.get("/api/settings");
+
+      return res.data.user;
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateSettings(data: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }) {
+    try {
+      setLoading(true);
+
+      const res = await axios.patch("/api/settings", data);
+
+      return res.data;
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return {
+    fetchSettings,
+    updateSettings,
+    loading,
+    error,
+  };
 }

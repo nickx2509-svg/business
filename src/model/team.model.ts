@@ -4,6 +4,13 @@ interface TeamI {
   companyId: mongoose.Types.ObjectId;
   name: string;
   managerId: mongoose.Types.ObjectId;
+  createdBy: mongoose.Types.ObjectId;
+  active?: boolean;
+  status: "PENDING" | "ACTIVE" | "REJECTED";
+  approvedBy?: mongoose.Schema.Types.ObjectId;
+  departmentId?: mongoose.Schema.Types.ObjectId;
+
+  approvedAt: Date;
   createdAt?: Date;
   description?: string;
 }
@@ -27,9 +34,36 @@ const teamSchema = new mongoose.Schema<TeamI>(
     description: {
       type: String,
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    active: {
+      type: Boolean,
+    },
+    status: {
+      type: String,
+      enum: ["PENDING", "ACTIVE", "REJECTED"],
+      default: "PENDING",
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    approvedAt: {
+      type: Date,
+    },
+    departmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Department",
+      default: null,
+    },
   },
   { timestamps: true },
 );
 
-const Team = mongoose.models.Team || mongoose.model("Team", teamSchema);
+const Team =
+  (mongoose.models.Team as mongoose.Model<TeamI>) ||
+  mongoose.model<TeamI>("Team", teamSchema);
+
 export default Team;

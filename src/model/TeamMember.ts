@@ -4,6 +4,8 @@ interface TeamMemberI {
   companyId: mongoose.Types.ObjectId;
   teamId: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
+  jobTitle?: string;
+
   createdAt?: Date;
 }
 const TeamMemberSchema = new mongoose.Schema<TeamMemberI>(
@@ -23,11 +25,16 @@ const TeamMemberSchema = new mongoose.Schema<TeamMemberI>(
       ref: "Team",
       required: true,
     },
+    jobTitle: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   { timestamps: true },
 );
 
 const TeamMember =
-  mongoose.models.TeamMember || mongoose.model("TeamMember", TeamMemberSchema);
-
+  (mongoose.models.TeamMember as mongoose.Model<TeamMemberI>) ||
+  mongoose.model<TeamMemberI>("TeamMember", TeamMemberSchema);
 export default TeamMember;

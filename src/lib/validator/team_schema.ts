@@ -6,5 +6,7 @@ export const createTeamSchema = z.object({
 });
 
 export const addTeamMemberSchema = z.object({
-  userId: z.string().min(1),
+  userId: z.string(),
+
+  jobTitle: z.string().trim().min(2, "Job title is required").max(100),
 });

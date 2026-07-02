@@ -1,4 +1,5 @@
 import mongoose, { Schema, model, models } from "mongoose";
+import { Model } from "mongoose";
 
 // ==============================
 // ✅ TYPES
@@ -8,6 +9,7 @@ export type TaskEventType =
   | "TASK_ASSIGNED"
   | "TASK_COMMITTED"
   | "TASK_STARTED"
+  | "TASK_UPDATED"
   | "TASK_FOCUS_STOPPED"
   | "TASK_BLOCKED"
   | "TASK_UNBLOCKED"
@@ -86,6 +88,7 @@ const TaskEventSchema = new Schema<TaskEventI>(
         "TASK_COMMITTED",
         "TASK_STARTED",
         "TASK_FOCUS_STOPPED",
+        "TASK_UPDATED",
         "TASK_BLOCKED",
         "TASK_UNBLOCKED",
         "TASK_PROOF_ADDED",
@@ -122,10 +125,8 @@ const TaskEventSchema = new Schema<TaskEventI>(
   { timestamps: true },
 );
 
-// ==============================
-// ✅ MODEL EXPORT
-// ==============================
-const TaskEvent =
-  models.TaskEvent || model<TaskEventI>("TaskEvent", TaskEventSchema);
+const TaskEvent: Model<TaskEventI> =
+  (models.TaskEvent as Model<TaskEventI>) ||
+  model<TaskEventI>("TaskEvent", TaskEventSchema);
 
 export default TaskEvent;

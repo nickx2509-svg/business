@@ -1,35 +1,42 @@
-// hook/useInvites.ts
 "use client";
 
 import axios from "axios";
 import { useEffect, useState } from "react";
 
-export type InviteData = {
-  _id: string;
-  email: string;
-  role: string;
-  status: "PENDING" | "ACCEPTED" | "EXPIRED";
-  expiresAt: string;
-  createdAt: string;
-};
-
 export function useInvites() {
-  const [invites, setInvites] = useState<InviteData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const [error, setError] = useState("");
+
+  const [invites, setInvites] = useState<any[]>([]);
+
+  // SEND INVITE
+
+  async function sendInvite(email: string, role: string, jobTitle: string) {
+    console.log({
+      email,
+      role,
+      jobTitle,
+    });
+    const res = await axios.post("/api/invite-link", {
+      email,
+      role,
+      jobTitle,
+    });
+
+    await fetchInvites();
+
+    return res.data;
+  }
+  // FETCH INVITES
 
   async function fetchInvites() {
     try {
-      setLoading(true);
-      setError(null);
-      const res = await axios.get("/api/invite-link", {
-        withCredentials: true,
-      });
-      setInvites(res.data.invites);
+      const res = await axios.get("/api/invite-link");
+
+      setInvites(res.data.invites || []);
     } catch (err: any) {
-      setError(err?.response?.data?.error || "Failed to load invites");
-    } finally {
-      setLoading(false);
+      setError(err.response?.data?.error || "Failed to fetch invites");
     }
   }
 
@@ -37,5 +44,13 @@ export function useInvites() {
     fetchInvites();
   }, []);
 
-  return { invites, loading, error, refetch: fetchInvites };
+  return {
+    sendInvite,
+    fetchInvites,
+
+    invites,
+
+    loading,
+    error,
+  };
 }

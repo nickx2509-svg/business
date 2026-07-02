@@ -1,11 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import axios from "axios";
-import { useEffect, useRef, useState } from "react";
-
-export type NotificationData = {
+type Notification = {
   _id: string;
   type: string;
+  title?: string;
   message: string;
   taskTitle: string;
   userName: string;
@@ -14,35 +14,55 @@ export type NotificationData = {
 };
 
 export function useNotifications() {
-  const [notifications, setNotifications] = useState<NotificationData[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const prevCountRef = useRef(0);
+  const [loading, setLoading] = useState(false);
 
   async function fetchNotifications() {
     try {
-      const res = await axios.get("/api/notifications", {
-        withCredentials: true,
-      });
+      setLoading(true);
 
-      const { notifications: newNotifs, unreadCount: newCount } = res.data;
+      const res = await axios.get("/api/notifications");
 
-      prevCountRef.current = newCount;
-      setNotifications(newNotifs);
-      setUnreadCount(newCount);
+      setNotifications(res.data.notifications);
+      setUnreadCount(res.data.unreadCount);
+      console.log("NOTIFICATION:", res.data.notifications);
+      console.log("UNREADCOUNT:", res.data.unreadCount);
     } catch (err) {
-      console.error("Notifications error:", err);
+      console.log("Failed to load notifications");
     } finally {
       setLoading(false);
     }
   }
 
-  // ← THIS WAS MISSING
+  async function markAllRead() {
+    try {
+      await axios.patch("/api/notifications/read");
+
+      setUnreadCount(0);
+            console.log("UNREAD:", unreadCount);
+
+
+      setNotifications((prev: any[]) =>
+        prev.map((n) => ({
+          ...n,
+          isRead: true,
+        })),
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
   }, []);
 
-  return { notifications, unreadCount, loading, refetch: fetchNotifications };
+  return {
+    notifications,
+    unreadCount,
+    loading,
+    refetch: fetchNotifications,
+    markAllRead,
+  };
 }

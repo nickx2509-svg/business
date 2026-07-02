@@ -1,8 +1,8 @@
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import TaskEvent from "@/model/taskEvent";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
+import connectDB from "../../../../../lib/db";
+import { auth } from "../../../../../auth";
+import TaskEvent from "../../../../../model/taskEvent";
 
 export const GET = async (
   req: NextRequest,

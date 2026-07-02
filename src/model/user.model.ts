@@ -7,6 +7,7 @@ interface UserI {
   email: string;
   password: string;
   status: "ACTIVE" | "DISABLED";
+  companyId: mongoose.Types.ObjectId;
   image?: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -39,6 +40,12 @@ const userSchema = new mongoose.Schema<UserI>(
     image: {
       type: String,
     },
+    companyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Company",
+      required: true,
+      index: true,
+    },
   },
   { timestamps: true },
 );
@@ -48,6 +55,8 @@ userSchema.pre("save", async function () {
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-const User = mongoose.models.User || mongoose.model<UserI>("User", userSchema);
+const User =
+  (mongoose.models.User as mongoose.Model<UserI>) ||
+  mongoose.model<UserI>("User", userSchema);
 
 export default User;

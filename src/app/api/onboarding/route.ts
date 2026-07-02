@@ -1,3 +1,4 @@
+// api/onboarding/route.ts
 import connectDB from "@/lib/db";
 import Company from "@/model/company.model";
 import Membership from "@/model/membership.model";

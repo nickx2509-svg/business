@@ -1,11 +1,12 @@
 // app/api/assignees/route.ts
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
+import connectDB from "../../../lib/db";
+import { auth } from "../../../auth";
 import mongoose from "mongoose";
-import Membership from "@/model/membership.model";
-import TeamMember from "@/model/TeamMember";
-import Team from "@/model/team.model";
+import TeamMember from "../../../model/TeamMember";
+import Membership from "../../../model/membership.model";
+import Team from "../../../model/team.model";
+
 void Team;
 
 export async function GET() {

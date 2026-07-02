@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import { uploadOnCloudinary } from "@/lib/cloudinary";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
+
 import mongoose from "mongoose";
+import connectDB from "../../../../../lib/db";
+import { auth } from "../../../../../auth";
+import Task from "../../../../../model/task.model";
+import { uploadOnCloudinary } from "../../../../../lib/cloudinary";
+import TaskEvent from "../../../../../model/taskEvent";
+import Notification from "../../../../../model/notification.model";
 
 export async function POST(
   req: Request,
@@ -50,12 +52,18 @@ export async function POST(
     const formData = await req.formData();
 
     const file = formData.get("file") as Blob | null;
-    const note = formData.get("note") as string | null;
+    const summary = formData.get("summary") as string | null;
+    const githubLink = formData.get("githubLink") as string | null;
+    const previewLink = formData.get("previewLink") as string | null;
 
-    if (!file) {
+    if (!file && !summary && !githubLink && !previewLink) {
       return NextResponse.json(
-        { message: "Proof file required" },
-        { status: 400 },
+        {
+          message: "At least one proof is required",
+        },
+        {
+          status: 400,
+        },
       );
     }
 
@@ -71,12 +79,27 @@ export async function POST(
       task.endedAt = now;
     }
 
-    const fileUrl = await uploadOnCloudinary(file);
+    let fileUrl = "";
 
+    if (file) {
+      fileUrl = await uploadOnCloudinary(file);
+    }
+    console.log("FILE", file);
+    console.log("SUMMARY", summary);
+    console.log("GITHUB", githubLink);
+    console.log("PREVIEW", previewLink);
     task.proofs.push({
-      type: "FILE",
+      type: file ? "FILE" : "TEXT",
+
+      summary: summary || "",
+
+      githubLink: githubLink || "",
+
+      previewLink: previewLink || "",
+
       url: fileUrl,
-      note: note || "",
+
+      createdAt: new Date(),
     });
 
     task.status = "PROOF_SUBMITTED";
@@ -90,6 +113,26 @@ export async function POST(
       type: "TASK_PROOF_ADDED",
       message: "Employee submitted proof",
       meta: { fileUrl },
+    });
+
+    await Notification.create({
+      companyId: task.companyId,
+
+      receiverUserId: task.createdByUserId,
+
+      senderUserId: userId,
+
+      taskId: task._id,
+
+      type: "TASK_PROOF_SUBMITTED",
+
+      title: "Proof Submitted",
+
+      message: `${task.title} proof submitted for review`,
+
+      priority: "MEDIUM",
+
+      isRead: false,
     });
 
     return NextResponse.json({

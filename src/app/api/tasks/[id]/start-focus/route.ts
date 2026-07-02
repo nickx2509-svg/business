@@ -1,9 +1,10 @@
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
+import connectDB from "../../../../../lib/db";
+import { auth } from "../../../../../auth";
+import Task from "../../../../../model/task.model";
+import TaskEvent from "../../../../../model/taskEvent";
+import Notification from "../../../../../model/notification.model";
 
 export async function POST(
   req: NextRequest,
@@ -84,6 +85,25 @@ export async function POST(
       userId,
       type: "TASK_STARTED",
       message: "Focus started",
+    });
+    await Notification.create({
+      companyId,
+
+      receiverUserId: task.createdByUserId,
+
+      senderUserId: userId,
+
+      taskId: task._id,
+
+      type: "SYSTEM",
+
+      title: "Task Started",
+
+      message: `${task.title} is now in focus`,
+
+      priority: "LOW",
+
+      isRead: false,
     });
 
     return NextResponse.json({ message: "Focus started", task });

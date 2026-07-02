@@ -1,26 +1,17 @@
-import { auth } from "@/auth";
-import Header from "@/components/DashboardPagesAllRoles/Layout/Header";
-import Sidebar from "@/components/DashboardPagesAllRoles/Layout/Sidebar";
-import NotificationProvider from "@/components/notifications/providers/NotificationProvider";
+import { auth } from "../../auth";
+import DashboardShell from "../../components/Layout/DashboardShell";
+import { Toaster } from "sonner";
 
 export default async function DashboardLayout({ children }) {
   const session = await auth();
-  const role = session?.user.role || "EMPLOYEE";
+
+  const role = session?.user?.role || "EMPLOYEE";
+  const userName = session?.user?.name || "NAMAN";
 
   return (
-    <NotificationProvider>
-      <div className="flex min-h-screen bg-background text-foreground overflow-hidden">
-        {/* Sidebar */}
-        <Sidebar role={role} />
-
-        {/* Right side */}
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <Header />
-
-          {/* Main Content */}
-          <main className="flex-1 p-6">{children}</main>
-        </div>
-      </div>
-    </NotificationProvider>
+    <DashboardShell role={role} userName={userName}>
+      {children}
+      <Toaster richColors position="top-right" />
+    </DashboardShell>
   );
 }

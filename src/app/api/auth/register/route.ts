@@ -1,6 +1,6 @@
-import connectDB from "@/lib/db";
-import User from "@/model/user.model";
 import { NextRequest, NextResponse } from "next/server";
+import connectDB from "../../../../lib/db";
+import User from "../../../../model/user.model";
 
 export const POST = async (req: NextRequest) => {
   try {

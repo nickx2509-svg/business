@@ -7,6 +7,7 @@ interface IInvite {
   invitedBy: mongoose.Types.ObjectId;
   role: "MANAGER" | "EMPLOYEE"; // ✅ Only MANAGER and EMPLOYEE
   status: "PENDING" | "ACCEPTED" | "EXPIRED";
+  jobTitle?: string;
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -52,6 +53,10 @@ const inviteSchema = new Schema<IInvite>(
       type: Date,
       required: true,
       index: true,
+    },
+    jobTitle: {
+      type: String,
+      trim: true,
     },
   },
   {

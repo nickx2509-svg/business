@@ -1,13 +1,13 @@
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
-import Task from "@/model/task.model";
-import TaskEvent from "@/model/taskEvent";
+import { auth } from "../../../../../auth";
+import connectDB from "../../../../../lib/db";
+import Task from "../../../../../model/task.model";
+import TaskEvent from "../../../../../model/taskEvent";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     await connectDB();
@@ -18,6 +18,14 @@ export async function POST(
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     const role = session.user.role;
+    const companyId = session.user.companyId;
+
+    if (!companyId) {
+      return NextResponse.json(
+        { message: "User does not belong to company" },
+        { status: 400 },
+      );
+    }
 
     if (role === "EMPLOYEE")
       return NextResponse.json(
@@ -30,8 +38,10 @@ export async function POST(
     if (!mongoose.Types.ObjectId.isValid(taskId))
       return NextResponse.json({ message: "Invalid ID" }, { status: 400 });
 
-    const task = await Task.findById(taskId);
-
+    const task = await Task.findOne({
+      _id: taskId,
+      companyId,
+    });
     if (!task)
       return NextResponse.json({ message: "Task not found" }, { status: 404 });
 
@@ -41,7 +51,13 @@ export async function POST(
         { status: 400 },
       );
 
+    const { reviewNote } = await req.json();
+
     task.status = "VERIFIED";
+
+    if (reviewNote) {
+      task.reviewNote = reviewNote;
+    }
 
     await task.save();
 

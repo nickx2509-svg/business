@@ -1,27 +1,22 @@
-import { auth } from "@/auth";
-import AdminOverviewMain from "@/components/DashboardPagesAllRoles/Admin/overview/AdminOverviewMain";
-import EmployeeOverviewMain from "@/components/DashboardPagesAllRoles/Employee/overview/EmployeeOverviewMain";
-import MainPageOverview from "@/components/DashboardPagesAllRoles/Manager/overview/MainPageOverview";
 import { redirect } from "next/navigation";
-import React from "react";
+import { auth } from "../../../auth";
+import AdminDashboard from "../../../components/Admin/AdminDashboard";
+import EmployeeDashboard from "../../../components/Employees/EmployeeDashboard";
+import ManagerDashboard from "../../../components/Managers/ManagerDashboard";
 
-async function Dashboard() {
+const DashboardPage = async () => {
   const session = await auth();
-  if (!session?.user) {
-    redirect("/auth.login");
+  if (!session || !session.user) {
+    redirect("/auth/login");
   }
-  if (!session?.user.companyId) {
-    redirect("/auth/onboarding");
-  }
-  const role = session?.user.role;
-  const name = session?.user.name;
+  const role = session.user.role;
+  const name = session.user.name;
   return (
     <div>
-      {role === "MANAGER" && <MainPageOverview name={name} />}
-      {role === "ADMIN" && <AdminOverviewMain name={name} />}
-      {role === "EMPLOYEE" && <EmployeeOverviewMain name={name} />}
+      {role === "ADMIN" && <AdminDashboard name={name} />}
+      {role === "EMPLOYEE" && <EmployeeDashboard name={name} />}
+      {role === "MANAGER" && <ManagerDashboard name={name} />}
     </div>
   );
-}
-
-export default Dashboard;
+};
+export default DashboardPage;

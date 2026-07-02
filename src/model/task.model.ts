@@ -1,8 +1,13 @@
+// model/task.model.ts
+
 import mongoose, { Schema, model, models } from "mongoose";
 
 // ==============================
-// ✅ TYPES
+// TYPES
 // ==============================
+
+export type TaskType = "PERSONAL" | "TEAM" | "PROJECT";
+
 export type TaskStatus =
   | "QUEUED"
   | "COMMITTED"
@@ -18,121 +23,178 @@ export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 export type ProofType = "TEXT" | "IMAGE" | "FILE" | "VOICE";
 
 // ==============================
-// ✅ PROOF INTERFACE
+// PROOF INTERFACE
 // ==============================
+
 export interface TaskProofI {
   type: ProofType;
-  url?: string; // for IMAGE/FILE/VOICE
-  text?: string; // for TEXT proof or transcript
+
+  url?: string;
+
+  text?: string;
+
   note?: string;
+
+  summary?: string;
+
+  githubLink?: string;
+
+  previewLink?: string;
+
   createdAt?: Date;
 }
 
 // ==============================
-// ✅ MAIN TASK INTERFACE
+// MAIN TASK INTERFACE
 // ==============================
+
 export interface TaskI {
   _id?: mongoose.Types.ObjectId;
 
-  // Multi-tenant core
+  // Multi tenant
   companyId: mongoose.Types.ObjectId;
 
-  // Project relation (optional)
+  // Task type
+  taskType: TaskType;
+
+  // Optional relations
   projectId?: mongoose.Types.ObjectId | null;
+
+  assignedToTeamId?: mongoose.Types.ObjectId | null;
 
   // Task details
   title: string;
+
   description?: string;
 
-  // Who created
+  // Creator
   createdByUserId: mongoose.Types.ObjectId;
 
   // Assignment
   assignedToUserId?: mongoose.Types.ObjectId | null;
-  assignedToTeamId?: mongoose.Types.ObjectId | null;
 
-  // Priority + Status
+  // State
   priority: TaskPriority;
+
   status: TaskStatus;
 
-  // Deadlines & time
+  // Dates
   deadline?: Date | null;
+
   committedAt?: Date | null;
+
   startedAt?: Date | null;
+
   endedAt?: Date | null;
 
-  expectedMinutes?: number;
-  actualMinutes?: number;
+  focusStoppedAt?: Date | null;
 
-  // Late tracking (NOT a status)
+  // Time tracking
+  expectedMinutes?: number;
+
+  actualMinutes?: number;
+  workNotes?: {
+    text: string;
+    createdAt: Date;
+  }[];
+
+  // Late tracking
   lateAt?: Date | null;
 
-  // Blocked system
+  // Block system
   blockedAt?: Date | null;
+
   blockReason?: string;
 
   // Proof system
   proofRequired?: boolean;
+
   proofs?: TaskProofI[];
 
-  // Review / verification system
+  // Review system
   reviewedByUserId?: mongoose.Types.ObjectId | null;
-  qualityRating?: number | null; // 1-5
+
+  qualityRating?: number | null;
+
   reviewNote?: string;
 
-  // AI system
+  // AI
   aiSummary?: string;
+
   aiRiskFlag?: boolean;
 
-  // Archive / delete system
+  // Archive
   isArchived?: boolean;
-  focusStoppedAt?: Date;
+  // ==============================
+  // ADD INSIDE TASK INTERFACE
+  // ==============================
 
-  // timestamps
+  focusSessionStartedAt?: Date | null;
+
+  focusTimeLimitMinutes?: number;
+
+  completionPercentage?: number;
+
+  lastActivityAt?: Date | null;
+
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 // ==============================
-// ✅ PROOF SCHEMA
+// PROOF SCHEMA
 // ==============================
-const TaskProofSchema = new Schema<TaskProofI>(
-  {
-    type: {
-      type: String,
-      enum: ["TEXT", "IMAGE", "FILE", "VOICE"],
-      required: true,
-    },
 
-    url: {
-      type: String,
-      default: "",
-    },
-
-    text: {
-      type: String,
-      default: "",
-    },
-
-    note: {
-      type: String,
-      default: "",
-    },
-
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
+const TaskProofSchema = new Schema<TaskProofI>({
+  type: {
+    type: String,
+    enum: ["TEXT", "IMAGE", "FILE", "VOICE"],
+    required: true,
   },
-  { _id: false },
-);
+
+  url: {
+    type: String,
+    default: "",
+  },
+
+  text: {
+    type: String,
+    default: "",
+  },
+
+  note: {
+    type: String,
+    default: "",
+  },
+
+  summary: {
+    type: String,
+    default: "",
+  },
+
+  githubLink: {
+    type: String,
+    default: "",
+  },
+
+  previewLink: {
+    type: String,
+    default: "",
+  },
+
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
 
 // ==============================
-// ✅ TASK SCHEMA
+// TASK SCHEMA
 // ==============================
+
 const TaskSchema = new Schema<TaskI>(
   {
-    // Multi tenant core
+    // Multi tenant
     companyId: {
       type: Schema.Types.ObjectId,
       ref: "Company",
@@ -140,7 +202,16 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Optional project relation
+    // Task type
+    taskType: {
+      type: String,
+      enum: ["PERSONAL", "TEAM", "PROJECT"],
+      required: true,
+      default: "PERSONAL",
+      index: true,
+    },
+
+    // Relations
     projectId: {
       type: Schema.Types.ObjectId,
       ref: "Project",
@@ -148,7 +219,14 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Task details
+    assignedToTeamId: {
+      type: Schema.Types.ObjectId,
+      ref: "Team",
+      default: null,
+      index: true,
+    },
+
+    // Details
     title: {
       type: String,
       required: true,
@@ -177,13 +255,19 @@ const TaskSchema = new Schema<TaskI>(
       default: null,
       index: true,
     },
+    workNotes: [
+      {
+        text: {
+          type: String,
+          default: "",
+        },
 
-    assignedToTeamId: {
-      type: Schema.Types.ObjectId,
-      ref: "Team",
-      default: null,
-      index: true,
-    },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
 
     // Priority
     priority: {
@@ -193,7 +277,7 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Status (clean state machine)
+    // Status
     status: {
       type: String,
       enum: [
@@ -210,7 +294,7 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Deadline & time tracking
+    // Dates
     deadline: {
       type: Date,
       default: null,
@@ -232,14 +316,16 @@ const TaskSchema = new Schema<TaskI>(
       default: null,
     },
 
+    focusStoppedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Time
     expectedMinutes: {
       type: Number,
       default: 0,
       min: 0,
-    },
-    focusStoppedAt:{
-      type:Date,
-      required:false
     },
 
     actualMinutes: {
@@ -248,14 +334,14 @@ const TaskSchema = new Schema<TaskI>(
       min: 0,
     },
 
-    // Late tracking (NOT status)
+    // Late tracking
     lateAt: {
       type: Date,
       default: null,
       index: true,
     },
 
-    // Blocked system
+    // Block system
     blockedAt: {
       type: Date,
       default: null,
@@ -278,7 +364,7 @@ const TaskSchema = new Schema<TaskI>(
       default: [],
     },
 
-    // Review system
+    // Review
     reviewedByUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -298,7 +384,7 @@ const TaskSchema = new Schema<TaskI>(
       maxlength: 1000,
     },
 
-    // AI fields
+    // AI
     aiSummary: {
       type: String,
       default: "",
@@ -310,19 +396,64 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Soft delete / archive
+    // Archive
     isArchived: {
       type: Boolean,
       default: false,
       index: true,
     },
+    focusSessionStartedAt: {
+      type: Date,
+      default: null,
+    },
+
+    focusTimeLimitMinutes: {
+      type: Number,
+      default: 45,
+    },
+
+    completionPercentage: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+
+    lastActivityAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  },
 );
 
 // ==============================
-// ✅ MODEL EXPORT
+// INDEXES
 // ==============================
-const Task = models.Task || model<TaskI>("Task", TaskSchema);
+
+TaskSchema.index({
+  companyId: 1,
+  assignedToUserId: 1,
+  status: 1,
+});
+
+TaskSchema.index({
+  companyId: 1,
+  projectId: 1,
+});
+
+TaskSchema.index({
+  companyId: 1,
+  assignedToTeamId: 1,
+});
+
+// ==============================
+// MODEL
+// ==============================
+
+const Task =
+  (models.Task as mongoose.Model<TaskI>) || model<TaskI>("Task", TaskSchema);
 
 export default Task;

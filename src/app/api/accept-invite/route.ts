@@ -1,8 +1,10 @@
-import connectDB from "@/lib/db";
-import Invite from "@/model/invite.model";
-import User from "@/model/user.model";
-import Membership from "@/model/membership.model";
+// api/accept-invite/route.ts
+
 import { NextRequest, NextResponse } from "next/server";
+import connectDB from "../../../lib/db";
+import Invite from "../../../model/invite.model";
+import User from "../../../model/user.model";
+import Membership from "../../../model/membership.model";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -58,6 +60,7 @@ export const POST = async (req: NextRequest) => {
         email: invite.email,
         password,
         status: "ACTIVE",
+        companyId: invite.companyId,
       });
     }
 
@@ -75,9 +78,18 @@ export const POST = async (req: NextRequest) => {
       },
       {
         role: invite.role,
+
+        jobTitle: invite.jobTitle,
+
         status: "ACTIVE",
       },
-      { upsert: true },
+      {
+        upsert: true,
+
+        new: true,
+
+        setDefaultsOnInsert: true,
+      },
     );
 
     // ===============================

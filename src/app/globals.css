@@ -1,97 +1,196 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background:    var(--background);
-  --color-foreground:    var(--foreground);
-  --color-card:          var(--card);
-  --color-elevated:      var(--elevated);
-  --color-border:        var(--border);
-  --color-primary:       var(--primary);
-  --color-muted:         var(--muted);
-  --color-subtle:        var(--subtle);
-  --color-sidebar:       var(--sidebar);
-  --color-sidebar-hover: var(--sidebar-hover);
-  --color-dropdown:      var(--dropdown);
-  --color-success:       var(--success);
-  --color-success-bg:    var(--success-bg);
-  --color-danger:        var(--danger);
-  --color-danger-bg:     var(--danger-bg);
-  --color-accent:        var(--accent);
-  --color-accent-bg:     var(--accent-bg);
-  --color-warning:       var(--warning);
-  --color-warning-bg:    var(--warning-bg);
+  --font-family-sans:    var(--font-manrope);
+  --font-family-heading: var(--font-sora);
+  --font-family-mono:    var(--font-jetbrains);
 }
 
-/* LIGHT MODE */
-/* LIGHT MODE */
+/* ================================================================
+   1. CSS VARIABLES — LIGHT MODE
+   ================================================================ */
 :root {
-  --background:    #FAF9F5;
-  --foreground:    #0D0D0D;
 
-  --card:          #F0EEE9;
-  --elevated:      #FFFFFF;
-  --border:        #E5E2D9;
+  /* BACKGROUNDS */
+  --bg-base:     #F5F3EF;
+  --bg-card:     #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-sidebar:  #EFEDE8;
+  --bg-dropdown: #FFFFFF;
+  --bg-input:    #FFFFFF;
+  --bg-inset:    #EAE8E3;
+  --default-font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 
-  --primary:       #0D0D0D;
-  --muted:         #6B6B6B;
-  --subtle:        #A0A0A0;
 
-  --sidebar:       #F4F2ED;
-  --sidebar-hover: #E8E5DE;
-  --dropdown:      #FFFFFF;
+  /* TEXT */
+  --text-primary:   #1A1917;
+  --text-secondary: #3D3B37;
+  --text-muted:     #6B6861;
+  --text-disabled:  #A09D98;
+  --text-inverse:   #FFFFFF;
 
-  --success:       #1e6e42;
-  --success-bg:    #d4eddf;
+  /* BORDERS */
+  --border-default: #E0DDD7;
+  --border-strong:  #C8C5BF;
+  --border-input:   #D4D1CB;
+  --border-focus:   #B87B6A;
 
-  --danger:        #c0504f;
-  --danger-bg:     #fde8e8;
+  /* INTERACTION */
+  --hover-bg:   rgba(26,25,23,0.05);
+  --active-bg:  rgba(26,25,23,0.09);
+  --focus-ring: rgba(184,123,106,0.20);
 
-  --accent:        #5b4fd4;
-  --accent-bg:     #ece9fb;
+  /* STATUS COLORS */
+  --status-verified:     #2A7A4A;
+  --status-verified-bg:  rgba(42,122,74,0.08);
+  --status-committed:    #7A5C2A;
+  --status-committed-bg: rgba(122,92,42,0.08);
+  --status-focus:        #5C4AB0;
+  --status-focus-bg:     rgba(92,74,176,0.08);
+  --status-proof:        #8C4A1A;
+  --status-proof-bg:     rgba(140,74,26,0.08);
+  --status-rejected:     #A83030;
+  --status-rejected-bg:  rgba(168,48,48,0.08);
+  --status-queued:       #525050;
+  --status-queued-bg:    rgba(82,80,80,0.08);
+  --status-blocked:      #8C5A00;
+  --status-blocked-bg:   rgba(140,90,0,0.08);
+  --status-closed:       #888480;
+  --status-closed-bg:    rgba(136,132,128,0.08);
 
-  --warning:       #92580a;
-  --warning-bg:    #fef3cd;
+  /* SHADOWS */
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.10), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+
+  /* RADIUS */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
+  --radius-2xl:  24px;
+  --radius-full: 9999px;
+
+  /* SCROLLBAR */
+  --scrollbar-track: #EAE8E3;
+  --scrollbar-thumb: #D4D1CB;
+  --scrollbar-hover: #B87B6A;
 }
 
-/* DARK MODE */
+
+/* ================================================================
+   2. CSS VARIABLES — DARK MODE
+   ================================================================ */
 .dark {
-  --background:    #212121;
-  --foreground:    #ECECEC;
 
-  --card:          #2a2a2a;
-  --elevated:      #313131;
-  --border:        #2e2e2e;
+  /* BACKGROUNDS */
+  --bg-base:     #20201E;
+  --bg-card:     #2A2A27;
+  --bg-elevated: #333330;
+  --bg-sidebar:  #20201E;
+  --bg-dropdown: #333330;
+  --bg-input:    #2A2A27;
+  --bg-inset:    #1A1A18;
 
-  --primary:       #FFFFFF;
-  --muted:         #9B9B9B;
-  --subtle:        #555555;
+  /* TEXT */
+  --text-primary:   #F5F3EF;
+  --text-secondary: #B5B2AC;
+  --text-muted:     #A8A29E;
+  --text-disabled:  #504E4A;
+  --text-inverse:   #1A1917;
 
-  --sidebar:       #181818;
-  --sidebar-hover: #393939;
-  --dropdown:      #252525;
+  /* BORDERS */
+  --border-default: #363632;
+  --border-strong:  #484844;
+  --border-input:   #363632;
+  --border-focus:   #CC9585;
 
-  --success:       #3aaa6e;
-  --success-bg:    #153a26;
+  /* INTERACTION */
+  --hover-bg:   rgba(255,255,255,0.05);
+  --active-bg:  rgba(255,255,255,0.09);
+  --focus-ring: rgba(204,149,133,0.25);
 
-  --danger:        #c0504f;
-  --danger-bg:     #301414;
+  /* STATUS COLORS */
+  --status-verified:     #52C48A;
+  --status-verified-bg:  rgba(82,196,138,0.12);
+  --status-committed:    #D4A85A;
+  --status-committed-bg: rgba(212,168,90,0.12);
+  --status-focus:        #9B80E8;
+  --status-focus-bg:     rgba(155,128,232,0.12);
+  --status-proof:        #E8884A;
+  --status-proof-bg:     rgba(232,136,74,0.12);
+  --status-rejected:     #E86060;
+  --status-rejected-bg:  rgba(232,96,96,0.12);
+  --status-queued:       #8A8780;
+  --status-queued-bg:    rgba(138,135,128,0.10);
+  --status-blocked:      #E8A030;
+  --status-blocked-bg:   rgba(232,160,48,0.12);
+  --status-closed:       #504E4A;
+  --status-closed-bg:    rgba(80,78,74,0.15);
+  --default-font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 
-  --accent:        #8b7cf6;
-  --accent-bg:     #1e1640;
 
-  --warning:       #e8a020;
-  --warning-bg:    #2a1f08;
+  /* SHADOWS */
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.30);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.04);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.04);
+
+  /* SCROLLBAR */
+  --scrollbar-track: #1A1A18;
+  --scrollbar-thumb: #363632;
+  --scrollbar-hover: #CC9585;
 }
-@layer base {
-  * {
-   @apply border-border/60;
-  }
 
-  body {
-    @apply bg-background text-foreground transition-colors duration-500;
-  }
+
+/* ================================================================
+   3. BODY
+   ================================================================ */
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
 }
+
+
+
+/* ================================================================
+   4. FONT UTILITIES
+   ================================================================ */
+html .font-sans    { font-family: var(--font-manrope),   ui-sans-serif, system-ui, sans-serif; }
+html .font-heading { font-family: var(--font-sora),      ui-sans-serif, system-ui, sans-serif; }
+html .font-mono    { font-family: var(--font-jetbrains), ui-monospace,  monospace;             }
+
+/* ================================================================
+   5. SURFACES
+   ================================================================ */
+.surface-base     { background-color: var(--bg-base);     }
+.surface-card     { background-color: var(--bg-card);     }
+.surface-elevated { background-color: var(--bg-elevated); }
+.surface-sidebar  { background-color: var(--bg-sidebar);  }
+.surface-input    { background-color: var(--bg-input);    }
+.surface-inset    { background-color: var(--bg-inset);    }
+
+
+/* ================================================================
+   6. BORDERS
+   ================================================================ */
+.border-default { border: 1px solid var(--border-default); }
+.border-strong  { border: 1px solid var(--border-strong);  }
+.divider        { height: 1px; background-color: var(--border-default); width: 100%; border: none; }
+
+
+/* ================================================================
+   7. SCROLLBAR
+   ================================================================ */
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
