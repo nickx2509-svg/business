@@ -9,6 +9,7 @@ interface TeamI {
   status: "PENDING" | "ACTIVE" | "REJECTED";
   approvedBy?: mongoose.Schema.Types.ObjectId;
   departmentId?: mongoose.Schema.Types.ObjectId;
+  memberIds?: mongoose.Types.ObjectId[];
 
   approvedAt: Date;
   createdAt?: Date;
@@ -58,6 +59,30 @@ const teamSchema = new mongoose.Schema<TeamI>(
       ref: "Department",
       default: null,
     },
+    companyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Company",
+      required: true,
+    },
+
+    departmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Department",
+      required: true,
+    },
+
+    managerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    memberIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   { timestamps: true },
 );

@@ -1,10 +1,12 @@
 import { z } from "zod";
-
 export const createTeamSchema = z.object({
-  name: z.string().min(3, "Team name must be at least 3 characters"),
+  name: z.string().min(2),
   description: z.string().optional(),
-});
 
+  departmentId: z.string().optional(),
+
+  memberIds: z.array(z.string()).optional(),
+});
 export const addTeamMemberSchema = z.object({
   userId: z.string(),
 

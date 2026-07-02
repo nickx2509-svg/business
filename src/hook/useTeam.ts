@@ -5,6 +5,11 @@ import { useEffect, useState } from "react";
 
 export function useTeams() {
   const [teams, setTeams] = useState([]);
+  const [departments, setDepartments] = useState<any[]>([]);
+
+  const [department, setDepartment] = useState<any>(null);
+
+  const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -22,7 +27,15 @@ export function useTeams() {
     }
   }
 
-  async function createTeam(data: { name: string; description?: string }) {
+  async function createTeam(data: {
+    name: string;
+
+    description?: string;
+
+    departmentId?: string;
+
+    memberIds?: string[];
+  }) {
     try {
       const res = await axios.post("/api/teams", data);
 
@@ -31,6 +44,27 @@ export function useTeams() {
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.error || "Create failed");
+
+      throw err;
+    }
+  }
+  async function fetchCreateTeamData() {
+    try {
+      const res = await axios.get("/api/teams/create-data");
+
+      if (res.data.departments) {
+        setDepartments(res.data.departments);
+      }
+
+      if (res.data.department) {
+        setDepartment(res.data.department);
+      }
+
+      if (res.data.employees) {
+        setEmployees(res.data.employees);
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.error ?? "Failed to load create data");
     }
   }
   async function approveTeam(teamId: string) {
@@ -65,18 +99,33 @@ export function useTeams() {
 
   useEffect(() => {
     fetchTeams();
+
+    fetchCreateTeamData();
   }, []);
 
   return {
     teams,
+
+    departments,
+
+    department,
+
+    employees,
+
     loading,
+
     error,
 
     fetchTeams,
+
+    fetchCreateTeamData,
+
     createTeam,
 
     approveTeam,
+
     rejectTeam,
+
     deleteTeam,
   };
 }

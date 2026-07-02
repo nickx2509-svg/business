@@ -5,6 +5,8 @@ import connectDB from "../../../lib/db";
 import { auth } from "../../../auth";
 import { createTeamSchema } from "../../../lib/validator/team_schema";
 import Team from "../../../model/team.model";
+import User from "../../../model/user.model";
+import departmentModel from "../../../model/department.model";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -29,11 +31,65 @@ export const POST = async (req: NextRequest) => {
 
     const status = session.user.role === "ADMIN" ? "ACTIVE" : "PENDING";
 
+    let departmentId = result.data.departmentId;
+    if (session.user.role === "MANAGER") {
+      const manager = await User.findById(session.user.id);
+
+      if (!manager?.departmentId) {
+        return NextResponse.json(
+          {
+            error: "Manager is not assigned to any department.",
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+
+      departmentId = manager.departmentId;
+    }
+
+    if (session.user.role === "ADMIN") {
+      if (!departmentId) {
+        return NextResponse.json(
+          {
+            error: "Department is required.",
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+
+      const department = await departmentModel.findOne({
+        _id: departmentId,
+        companyId: session.user.companyId,
+      });
+
+      if (!department) {
+        return NextResponse.json(
+          {
+            error: "Department not found.",
+          },
+          {
+            status: 404,
+          },
+        );
+      }
+    }
     const team = await Team.create({
       companyId: session.user.companyId,
-      name: result.data.name,
-      description: result.data.description,
+
+      departmentId,
+
       managerId: session.user.id,
+
+      name: result.data.name,
+
+      description: result.data.description,
+
+      memberIds: result.data.memberIds || [],
+
       status,
     });
     console.log("SESSION:", session);
