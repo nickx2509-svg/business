@@ -16,6 +16,14 @@ export type CreateProjectPayload = {
   endDate?: string;
 
   tags?: string[];
+
+  departmentId?: string | null;
+
+  teamIds?: string[];
+
+  memberIds?: string[];
+
+  ownerId?: string;
 };
 
 export function useCreateProject() {

@@ -29,7 +29,7 @@ export async function GET() {
       .sort({ createdAt: -1 });
 
     const formatted = projects.map((project: any) => ({
-      id: project._id,
+      _id: project._id,
 
       title: project.title,
 

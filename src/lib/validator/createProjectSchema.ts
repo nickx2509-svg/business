@@ -12,4 +12,12 @@ export const createProjectSchema = z.object({
   endDate: z.string().optional(),
 
   tags: z.array(z.string()).optional(),
+
+  departmentId: z.string().optional().nullable(),
+
+  teamIds: z.array(z.string()).optional(),
+
+  memberIds: z.array(z.string()).optional(),
+
+  ownerId: z.string().optional(),
 });

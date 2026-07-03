@@ -13,6 +13,8 @@ export function useProjectApproval() {
 
       const { data } = await axios.get("/api/projects/pending");
 
+      console.log(data.projects);
+
       setProjects(data.projects || []);
     } catch (error) {
       console.log(error);

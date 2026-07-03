@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  KeyboardEvent,
+} from "react";
 import {
   X,
   FolderKanban,
@@ -13,109 +19,76 @@ import {
   AlertCircle,
   CheckCircle2,
   XCircle,
-  User,
-  Building2,
   Users,
   Flag,
   Plus,
+  UserCheck,
+  Loader2,
 } from "lucide-react";
 import { useCreateProject } from "../../../hook/projects/useCreateProject";
 import { useProjectApproval } from "../../../hook/projects/useProjectApproval";
+import { useProjectData } from "../../../hook/projects/useProjectData";
 
-type Props = {
-  open: boolean;
-  onClose: () => void;
-};
-
+type Props = { open: boolean; onClose: () => void };
 type Step = 1 | 2 | 3 | 4;
 type Tab = "CREATE" | "REQUESTS";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-/* ── Dummy data ── */
-const DUMMY_HEADS = [
-  { id: "h1", name: "Sara Khan", title: "Engineering Lead", color: "#E87878" },
-  {
-    id: "h2",
-    name: "Riya Sharma",
-    title: "Product Designer",
-    color: "#B996FF",
-  },
-  { id: "h3", name: "Ahmed Khan", title: "Backend Engineer", color: "#6DB2F8" },
-  { id: "h4", name: "James Park", title: "Growth Marketer", color: "#F0B85A" },
-  {
-    id: "h5",
-    name: "Meera Iyer",
-    title: "Operations Analyst",
-    color: "#6DD2D2",
-  },
-  { id: "h6", name: "David Wong", title: "DevOps Engineer", color: "#73D29F" },
-  {
-    id: "h7",
-    name: "Layla Hassan",
-    title: "Content Strategist",
-    color: "#F0B85A",
-  },
-  {
-    id: "h8",
-    name: "Carlos Reyes",
-    title: "Motion Designer",
-    color: "#E87878",
-  },
-];
-
-const DUMMY_DEPARTMENTS = [
-  { id: "d1", name: "Engineering", icon: "⚙", color: "#6DB2F8" },
-  { id: "d2", name: "Design", icon: "✦", color: "#B996FF" },
-  { id: "d3", name: "Marketing", icon: "◈", color: "#F0B85A" },
-  { id: "d4", name: "Operations", icon: "⬡", color: "#73D29F" },
-  { id: "d5", name: "Finance", icon: "◇", color: "#E8B478" },
-  { id: "d6", name: "HR", icon: "❖", color: "#E87878" },
-  { id: "d7", name: "Product", icon: "◉", color: "#6DB2F8" },
-  { id: "d8", name: "Legal", icon: "◆", color: "#B89B72" },
-  { id: "d9", name: "Sales", icon: "▲", color: "#73D29F" },
-];
-
-const DUMMY_TEAMS = [
-  { id: "t1", name: "Platform Team", dept: "Engineering" },
-  { id: "t2", name: "Mobile Team", dept: "Engineering" },
-  { id: "t3", name: "Design Systems", dept: "Design" },
-  { id: "t4", name: "Growth Team", dept: "Marketing" },
-  { id: "t5", name: "DevOps Team", dept: "Engineering" },
-  { id: "t6", name: "Analytics Team", dept: "Operations" },
-  { id: "t7", name: "Brand Team", dept: "Marketing" },
-  { id: "t8", name: "Product Core", dept: "Product" },
-  { id: "t9", name: "Revenue Team", dept: "Sales" },
-  { id: "t10", name: "Compliance Team", dept: "Legal" },
-];
+/* normalise any API item so SearchDropdown can use it */
+function normalise<T extends { _id?: any; id?: any; name: string }>(
+  arr: T[],
+): (T & { id: string })[] {
+  return arr.map((item) => ({
+    ...item,
+    id: (item._id ?? item.id)?.toString() ?? "",
+  }));
+}
 
 const PRIORITY_CONFIG: Record<
   Priority,
-  { label: string; color: string; bg: string; border: string }
+  {
+    label: string;
+    color: string;
+    bg: string;
+    border: string;
+    icon: string;
+  }
 > = {
   LOW: {
     label: "Low",
-    color: "#73D29F",
-    bg: "rgba(115,210,159,0.08)",
+    color: "rgba(115,210,159,0.72)",
+    bg: "rgba(115,210,159,0.07)",
     border: "rgba(115,210,159,0.18)",
+    icon: "▽",
   },
   MEDIUM: {
     label: "Medium",
-    color: "#F0B85A",
-    bg: "rgba(240,184,90,0.08)",
-    border: "rgba(240,184,90,0.18)",
+    color: "rgba(109,178,248,0.72)",
+    bg: "rgba(109,178,248,0.07)",
+    border: "rgba(109,178,248,0.18)",
+    icon: "◈",
   },
   HIGH: {
     label: "High",
-    color: "#E8B478",
-    bg: "rgba(232,180,120,0.08)",
-    border: "rgba(232,180,120,0.18)",
+    color: "rgba(240,158,90,0.78)",
+    bg: "rgba(240,158,90,0.07)",
+    border: "rgba(240,158,90,0.18)",
+    icon: "▲",
   },
   CRITICAL: {
     label: "Critical",
-    color: "#E07878",
-    bg: "rgba(220,120,120,0.08)",
-    border: "rgba(220,120,120,0.18)",
+    color: "rgba(220,100,100,0.78)",
+    bg: "rgba(220,100,100,0.07)",
+    border: "rgba(220,100,100,0.18)",
+    icon: "⚠",
   },
+};
+
+const STEP_LABELS: Record<Step, string> = {
+  1: "Basics",
+  2: "Timeline & Priority",
+  3: "Project Head",
+  4: "Assignment",
 };
 
 function getInitials(name: string) {
@@ -137,14 +110,22 @@ const AV = [
   "#6DD2D2",
   "#D9B26C",
 ];
-function ac(name: string) {
+function avatarColor(name: string) {
   let n = 0;
   for (let i = 0; i < name.length; i++) n += name.charCodeAt(i);
   return AV[n % AV.length];
 }
 
 /* ── Label ── */
-function Label({ text, optional }: { text: string; optional?: boolean }) {
+function Label({
+  text,
+  optional,
+  required,
+}: {
+  text: string;
+  optional?: boolean;
+  required?: boolean;
+}) {
   return (
     <div className="flex items-center gap-2 mb-1.5">
       <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#4E4A46]">
@@ -155,42 +136,49 @@ function Label({ text, optional }: { text: string; optional?: boolean }) {
           optional
         </span>
       )}
+      {required && (
+        <span
+          className="text-[9.5px]"
+          style={{ color: "rgba(240,158,90,0.65)" }}
+        >
+          *
+        </span>
+      )}
     </div>
   );
 }
 
-/* ── Step indicator top-left ── */
-function StepDots({ step, total = 4 }: { step: Step; total?: number }) {
-  const labels = ["Details", "Timeline", "Priority & Head", "Assignment"];
+/* ── Step dots top-left ── */
+function StepDots({ step }: { step: Step }) {
   return (
     <div className="flex items-center gap-0">
-      {Array.from({ length: total }, (_, i) => i + 1).map((s, i) => (
+      {([1, 2, 3, 4] as Step[]).map((s, i) => (
         <div key={s} className="flex items-center">
           <div className="flex items-center gap-1">
             <div
-              className="rounded-full transition-all duration-[220ms]"
+              className="rounded-full transition-all duration-[200ms]"
               style={{
                 width: s === step ? 18 : 5,
                 height: 5,
                 background:
                   s === step
-                    ? "rgba(184,155,114,0.55)"
+                    ? "rgba(109,178,248,0.52)"
                     : s < step
-                      ? "rgba(184,155,114,0.25)"
+                      ? "rgba(109,178,248,0.22)"
                       : "#242220",
               }}
             />
             {s === step && (
-              <span className="text-[9.5px] font-medium text-[#6A5E4A]">
-                {labels[s - 1]}
+              <span className="text-[9.5px] font-medium text-[#4A6A80]">
+                {STEP_LABELS[s]}
               </span>
             )}
           </div>
-          {i < total - 1 && (
+          {i < 3 && (
             <div
-              className="w-4 h-[1px] mx-1 rounded-full transition-colors duration-[220ms]"
+              className="w-4 h-[1px] mx-1 rounded-full transition-colors duration-[200ms]"
               style={{
-                background: s < step ? "rgba(184,155,114,0.18)" : "#1E1E1C",
+                background: s < step ? "rgba(109,178,248,0.18)" : "#1E1E1C",
               }}
             />
           )}
@@ -215,7 +203,7 @@ function SearchDropdown<T extends { id: string; name: string }>({
   onChange: (v: T | null) => void;
   placeholder: string;
   loading?: boolean;
-  renderItem?: (item: T, selected: boolean) => React.ReactNode;
+  renderItem?: (item: T, sel: boolean) => React.ReactNode;
   renderSelected?: (item: T) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -255,22 +243,31 @@ function SearchDropdown<T extends { id: string; name: string }>({
           renderSelected ? (
             renderSelected(value)
           ) : (
-            <span className="text-[#C8C3BC] font-medium">{value.name}</span>
+            <span className="text-[#C8C3BC] font-medium truncate">
+              {value.name}
+            </span>
           )
         ) : (
           <span className="text-[#38352F]">
-            {loading ? "Loading…" : placeholder}
+            {loading ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 size={10} className="animate-spin text-[#46433F]" />{" "}
+                Loading…
+              </span>
+            ) : (
+              placeholder
+            )}
           </span>
         )}
         <ChevronDown
           size={12}
-          className="text-[#46433F] flex-shrink-0 transition-transform duration-[160ms]"
+          className="text-[#46433F] flex-shrink-0 ml-2 transition-transform duration-[160ms]"
           style={{ transform: open ? "rotate(180deg)" : "rotate(0)" }}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-[calc(100%+5px)] z-50 rounded-[11px] border border-[#242220] bg-[#181816] shadow-[0px_8px_22px_rgba(0,0,0,0.52)] overflow-hidden">
+        <div className="absolute left-0 right-0 top-[calc(100%+5px)] z-[60] rounded-[11px] border border-[#242220] bg-[#181816] shadow-[0px_8px_24px_rgba(0,0,0,0.55)] overflow-hidden">
           <div className="p-1.5 border-b border-[#1E1E1C]">
             <div className="relative">
               <Search
@@ -293,47 +290,57 @@ function SearchDropdown<T extends { id: string; name: string }>({
               scrollbarColor: "#242220 transparent",
             }}
           >
-            {filtered.length === 0 && (
+            {loading && (
+              <div className="flex justify-center py-5">
+                <Loader2 size={14} className="animate-spin text-[#46433F]" />
+              </div>
+            )}
+            {!loading && filtered.length === 0 && (
               <p className="text-[11.5px] text-[#38352F] text-center py-4">
                 Nothing found.
               </p>
             )}
-            {filtered.map((item) => {
-              const sel = value?.id === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(sel ? null : item);
-                    setOpen(false);
-                    setQuery("");
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-2 text-[12px] text-left transition-colors duration-[100ms]"
-                  style={{ background: sel ? "#1E1E1C" : "transparent" }}
-                  onMouseEnter={(e) => {
-                    if (!sel) e.currentTarget.style.background = "#1C1C1A";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!sel) e.currentTarget.style.background = "transparent";
-                  }}
-                >
-                  {renderItem ? (
-                    renderItem(item, sel)
-                  ) : (
-                    <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
-                      {item.name}
-                    </span>
-                  )}
-                  {sel && (
-                    <Check
-                      size={10}
-                      style={{ color: "rgba(184,155,114,0.60)", flexShrink: 0 }}
-                    />
-                  )}
-                </button>
-              );
-            })}
+            {!loading &&
+              filtered.map((item) => {
+                const sel = value?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onChange(sel ? null : item);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 text-[12px] text-left transition-colors duration-[100ms]"
+                    style={{ background: sel ? "#1E1E1C" : "transparent" }}
+                    onMouseEnter={(e) => {
+                      if (!sel) e.currentTarget.style.background = "#1C1C1A";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!sel)
+                        e.currentTarget.style.background = "transparent";
+                    }}
+                  >
+                    {renderItem ? (
+                      renderItem(item, sel)
+                    ) : (
+                      <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
+                        {item.name}
+                      </span>
+                    )}
+                    {sel && (
+                      <Check
+                        size={10}
+                        style={{
+                          color: "rgba(109,178,248,0.55)",
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
           </div>
           {value && (
             <div className="border-t border-[#1E1E1C] p-1">
@@ -344,7 +351,7 @@ function SearchDropdown<T extends { id: string; name: string }>({
                   setOpen(false);
                   setQuery("");
                 }}
-                className="w-full h-[28px] rounded-[6px] text-[11px] text-[#46433F] hover:bg-[#1E1E1C] hover:text-[#7A7570] flex items-center justify-center gap-1 transition-colors duration-[120ms]"
+                className="w-full h-[28px] rounded-[6px] text-[11px] text-[#46433F] hover:bg-[#1E1E1C] hover:text-[#7A7570] flex items-center justify-center gap-1 transition-colors duration-[100ms]"
               >
                 <X size={10} /> Clear
               </button>
@@ -356,7 +363,59 @@ function SearchDropdown<T extends { id: string; name: string }>({
   );
 }
 
-/* ── Main component ── */
+/* ── Shared nav buttons ── */
+function ContinueBtn({
+  onClick,
+  disabled,
+  label = "Continue",
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex-1 h-[44px] rounded-[11px] text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-all duration-[160ms] disabled:opacity-40"
+      style={{
+        background: "rgba(109,178,248,0.08)",
+        color: "rgba(109,178,248,0.65)",
+        border: "1px solid rgba(109,178,248,0.18)",
+      }}
+      onMouseEnter={(e) => {
+        if (!disabled)
+          e.currentTarget.style.background = "rgba(109,178,248,0.13)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "rgba(109,178,248,0.08)";
+      }}
+    >
+      {label} <ChevronRight size={13} />
+    </button>
+  );
+}
+function BackBtn({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex-1 h-[44px] rounded-[11px] text-[12.5px] font-medium flex items-center justify-center gap-1.5 border border-[#242220] text-[#5A5650] hover:bg-[#1C1C1A] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms] disabled:opacity-40"
+    >
+      <ChevronLeft size={13} /> Back
+    </button>
+  );
+}
+
+/* ── Main panel ── */
 function CreateProjectPanel({ open, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("CREATE");
   const [step, setStep] = useState<Step>(1);
@@ -365,22 +424,53 @@ function CreateProjectPanel({ open, onClose }: Props) {
   /* form */
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [priority, setPriority] = useState<Priority>("MEDIUM");
-  const [head, setHead] = useState<(typeof DUMMY_HEADS)[0] | null>(null);
-  const [department, setDepartment] = useState<
-    (typeof DUMMY_DEPARTMENTS)[0] | null
-  >(null);
-  const [team, setTeam] = useState<(typeof DUMMY_TEAMS)[0] | null>(null);
+  const [head, setHead] = useState<any>(null);
+  const [department, setDepartment] = useState<any>(null);
+  const [team, setTeam] = useState<any>(null);
   const [fieldError, setFieldError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
+  /* hooks */
   const { createProject, loading: creating } = useCreateProject();
-  const { projects, approveProject, rejectProject } = useProjectApproval();
+  const {
+    projects,
+    loading: approvalLoading,
+    approveProject,
+    rejectProject,
+  } = useProjectApproval();
+  const {
+    departments: rawDepts,
+    teams: rawTeams,
+    projectHeads: rawHeads,
+    loading: dataLoading,
+  } = useProjectData();
+
+  /* normalised lists for SearchDropdown */
+  const departments = useMemo(() => normalise(rawDepts), [rawDepts]);
+  const allTeams = useMemo(() => normalise(rawTeams), [rawTeams]);
+  const projectHeads = useMemo(() => normalise(rawHeads), [rawHeads]);
+
+  /* teams filtered by selected department */
+  const filteredTeams = useMemo(
+    () =>
+      department
+        ? allTeams.filter(
+            (t: any) =>
+              t.departmentId?.toString() ===
+              (department._id ?? department.id)?.toString(),
+          )
+        : allTeams,
+    [allTeams, department],
+  );
 
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const tagRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open && step === 1 && tab === "CREATE")
@@ -397,7 +487,7 @@ function CreateProjectPanel({ open, onClose }: Props) {
   }, [open, onClose]);
 
   useEffect(() => {
-    function h(e: KeyboardEvent) {
+    function h(e: globalThis.KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     if (open) window.addEventListener("keydown", h);
@@ -411,6 +501,8 @@ function CreateProjectPanel({ open, onClose }: Props) {
       setDir(1);
       setTitle("");
       setDescription("");
+      setTags([]);
+      setTagInput("");
       setStartDate("");
       setEndDate("");
       setPriority("MEDIUM");
@@ -428,14 +520,29 @@ function CreateProjectPanel({ open, onClose }: Props) {
     setStep(next);
   }
 
+  /* tag input */
+  function handleTagKey(e: KeyboardEvent<HTMLInputElement>) {
+    if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
+      e.preventDefault();
+      const clean = tagInput.replace(",", "").trim();
+      if (clean && !tags.includes(clean)) setTags((t) => [...t, clean]);
+      setTagInput("");
+    }
+    if (e.key === "Backspace" && tagInput === "" && tags.length) {
+      setTags((t) => t.slice(0, -1));
+    }
+  }
+  function removeTag(i: number) {
+    setTags((t) => t.filter((_, idx) => idx !== i));
+  }
+
+  /* validation */
   function v1() {
     if (!title.trim()) return "Project title is required.";
     return "";
   }
-  function v2() {
-    if (!startDate) return "Start date is required.";
-    if (!endDate) return "End date is required.";
-    if (endDate < startDate) return "End date must be after start date.";
+  function v3() {
+    if (!head) return "Please assign a project head — this field is required.";
     return "";
   }
 
@@ -448,21 +555,20 @@ function CreateProjectPanel({ open, onClose }: Props) {
         priority,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
+        tags,
+        ownerId: (head?._id ?? head?.id)?.toString() || undefined,
+        departmentId: (department?._id ?? department?.id)?.toString() || null,
+        teamIds: team ? [(team._id ?? team.id)?.toString()] : [],
       });
       handleClose();
     } catch (err: any) {
-      setSubmitError(err?.response?.data?.error || "Failed to create project.");
+      setSubmitError(
+        err?.response?.data?.message || "Failed to launch project.",
+      );
     }
   }
 
   const pc = PRIORITY_CONFIG[priority];
-  const teamsFiltered = useMemo<typeof DUMMY_TEAMS>(
-    () =>
-      department
-        ? DUMMY_TEAMS.filter((t) => t.dept === department.name)
-        : DUMMY_TEAMS,
-    [department],
-  );
 
   if (!open) return null;
 
@@ -476,7 +582,7 @@ function CreateProjectPanel({ open, onClose }: Props) {
         .cproj-s::-webkit-scrollbar{width:3px;}
         .cproj-s::-webkit-scrollbar-track{background:transparent;}
         .cproj-s::-webkit-scrollbar-thumb{background:#242220;border-radius:4px;}
-        input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.3);}
+        input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.28) sepia(0.05);}
       `}</style>
 
       <div
@@ -484,24 +590,24 @@ function CreateProjectPanel({ open, onClose }: Props) {
         style={{ animation: "panelIn 0.16s ease-out" }}
         className="
           absolute top-[46px] right-0 z-[200]
-          w-[420px]
-          max-h-[calc(100vh-110px)]
-          rounded-[15px]
+          w-[460px]
+          max-h-[calc(100vh-100px)]
+          rounded-[16px]
           border border-[#242220]
           bg-[#181816]
-          shadow-[0px_12px_36px_rgba(0,0,0,0.55)]
+          shadow-[0px_14px_40px_rgba(0,0,0,0.55)]
           flex flex-col
           overflow-hidden
         "
       >
         {/* ── HEADER ── */}
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#1E1E1C] flex-shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E1E1C] flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-[28px] h-[28px] rounded-[8px] bg-[#1C1C1A] border border-[#242220] flex items-center justify-center">
-              <FolderKanban size={13} className="text-[#46433F]" />
+            <div className="w-[30px] h-[30px] rounded-[9px] bg-[#1C1C1A] border border-[#242220] flex items-center justify-center">
+              <FolderKanban size={14} className="text-[#46433F]" />
             </div>
             <div>
-              <p className="text-[13px] font-semibold text-[#D8D4CE] leading-tight">
+              <p className="text-[13.5px] font-semibold text-[#D8D4CE] leading-tight">
                 Project Workspace
               </p>
               <p className="text-[10px] text-[#38352F] mt-0.5">
@@ -512,14 +618,14 @@ function CreateProjectPanel({ open, onClose }: Props) {
           <button
             type="button"
             onClick={handleClose}
-            className="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center text-[#38352F] bg-[#1C1C1A] border border-[#242220] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms]"
+            className="w-[28px] h-[28px] rounded-[8px] flex items-center justify-center text-[#38352F] bg-[#1C1C1A] border border-[#242220] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms]"
           >
-            <X size={12} />
+            <X size={13} />
           </button>
         </div>
 
-        {/* ── TABS — outside slider ── */}
-        <div className="px-4 pt-3 pb-0 flex-shrink-0">
+        {/* ── TABS ── */}
+        <div className="px-5 pt-3.5 pb-0 flex-shrink-0">
           <div className="flex gap-1 p-1 rounded-[10px] bg-[#1C1C1A] border border-[#242220]">
             {(["CREATE", "REQUESTS"] as Tab[]).map((t) => (
               <button
@@ -538,14 +644,14 @@ function CreateProjectPanel({ open, onClose }: Props) {
                   <Plus
                     size={10}
                     style={{
-                      color: tab === t ? "rgba(184,155,114,0.60)" : "#38352F",
+                      color: tab === t ? "rgba(109,178,248,0.55)" : "#38352F",
                     }}
                   />
                 ) : (
                   <FolderKanban
                     size={10}
                     style={{
-                      color: tab === t ? "rgba(184,155,114,0.60)" : "#38352F",
+                      color: tab === t ? "rgba(109,178,248,0.55)" : "#38352F",
                     }}
                   />
                 )}
@@ -558,27 +664,26 @@ function CreateProjectPanel({ open, onClose }: Props) {
         </div>
 
         {/* ── BODY ── */}
-        <div className="flex-1 min-h-0 overflow-y-auto cproj-s px-4 py-4">
-          {/* ══════════════════════ CREATE TAB ══════════════════════ */}
+        <div className="flex-1 min-h-0 overflow-y-auto cproj-s px-5 py-4">
+          {/* ══ CREATE TAB ══ */}
           {tab === "CREATE" && (
             <div>
-              {/* step indicator top-left */}
               <div className="flex items-center justify-between mb-4">
                 <StepDots step={step} />
                 <span className="text-[10px] text-[#38352F]">{step} / 4</span>
               </div>
 
-              {/* ── STEP 1: Details ── */}
+              {/* ── STEP 1: Basics ── */}
               {step === 1 && (
                 <div
                   key="s1"
                   style={{
                     animation: `${dir === 1 ? "slideR" : "slideL"} 0.16s ease-out`,
                   }}
-                  className="flex flex-col gap-3"
+                  className="flex flex-col gap-3.5"
                 >
                   <div>
-                    <Label text="Project Title" />
+                    <Label text="Project Title" required />
                     <input
                       ref={titleRef}
                       value={title}
@@ -587,24 +692,73 @@ function CreateProjectPanel({ open, onClose }: Props) {
                         setFieldError("");
                       }}
                       placeholder="e.g. AI Workforce Expansion"
-                      className="w-full h-[40px] px-3 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12.5px] text-[#D8D4CE] placeholder:text-[#2E2C2A] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
+                      className="w-full h-[42px] px-3 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12.5px] text-[#D8D4CE] placeholder:text-[#2E2C2A] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
                     />
                   </div>
+
                   <div>
                     <Label text="Strategic Goal" optional />
                     <textarea
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      onChange={(e) =>
+                        setDescription(e.target.value.slice(0, 300))
+                      }
                       placeholder="Describe the long-term vision and execution plan…"
-                      rows={4}
+                      rows={3}
                       className="w-full px-3 py-2.5 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12.5px] text-[#D8D4CE] placeholder:text-[#2E2C2A] resize-none outline-none focus:border-[#343230] transition-colors duration-[160ms] leading-relaxed"
                     />
+                    <p className="text-[10px] text-[#38352F] text-right mt-0.5">
+                      {description.length} / 300
+                    </p>
                   </div>
+
+                  <div>
+                    <Label text="Tags" optional />
+                    <div
+                      className="flex flex-wrap gap-1.5 px-3 py-2 rounded-[10px] border border-[#242220] bg-[#1C1C1A] min-h-[42px] items-center cursor-text"
+                      onClick={() => tagRef.current?.focus()}
+                    >
+                      {tags.map((tag, i) => (
+                        <span
+                          key={i}
+                          className="flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px]"
+                          style={{
+                            background: "rgba(109,178,248,0.07)",
+                            border: "1px solid rgba(109,178,248,0.16)",
+                            color: "rgba(109,178,248,0.62)",
+                          }}
+                        >
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeTag(i);
+                            }}
+                            className="text-[12px] leading-none hover:opacity-100 opacity-60 transition-opacity"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                      <input
+                        ref={tagRef}
+                        value={tagInput}
+                        onChange={(e) => setTagInput(e.target.value)}
+                        onKeyDown={handleTagKey}
+                        placeholder={
+                          tags.length === 0 ? "mobile, ai… press Enter" : ""
+                        }
+                        className="border-none outline-none bg-transparent text-[12px] text-[#D8D4CE] placeholder:text-[#38352F] min-w-[100px]"
+                      />
+                    </div>
+                  </div>
+
                   {fieldError && (
                     <p className="text-[11px] text-[#A07060]">{fieldError}</p>
                   )}
-                  <button
-                    type="button"
+
+                  <ContinueBtn
                     onClick={() => {
                       const e = v1();
                       if (e) {
@@ -613,36 +767,19 @@ function CreateProjectPanel({ open, onClose }: Props) {
                       }
                       goTo(2);
                     }}
-                    className="w-full h-[38px] rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all duration-[160ms]"
-                    style={{
-                      background: "rgba(184,155,114,0.08)",
-                      color: "rgba(184,155,114,0.60)",
-                      border: "1px solid rgba(184,155,114,0.18)",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background =
-                        "rgba(184,155,114,0.13)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background =
-                        "rgba(184,155,114,0.08)";
-                    }}
-                  >
-                    Continue <ChevronRight size={12} />
-                  </button>
+                  />
                 </div>
               )}
 
-              {/* ── STEP 2: Timeline ── */}
+              {/* ── STEP 2: Timeline + Priority ── */}
               {step === 2 && (
                 <div
                   key="s2"
                   style={{
                     animation: `${dir === 1 ? "slideR" : "slideL"} 0.16s ease-out`,
                   }}
-                  className="flex flex-col gap-3"
+                  className="flex flex-col gap-3.5"
                 >
-                  {/* title chip */}
                   <div
                     className="flex items-center gap-2 px-2.5 py-2 rounded-[8px]"
                     style={{
@@ -656,126 +793,68 @@ function CreateProjectPanel({ open, onClose }: Props) {
                     </p>
                   </div>
 
-                  {/* start date */}
-                  <div>
-                    <Label text="Start Date" />
-                    <div className="relative">
-                      <Calendar
-                        size={12}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#46433F] pointer-events-none"
-                      />
-                      <input
-                        type="date"
-                        value={startDate}
-                        onChange={(e) => {
-                          setStartDate(e.target.value);
-                          setFieldError("");
-                        }}
-                        className="w-full h-[40px] pl-8 pr-3 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12.5px] text-[#D8D4CE] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
-                      />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label text="Start Date" optional />
+                      <div className="relative">
+                        <Calendar
+                          size={11}
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#46433F] pointer-events-none"
+                        />
+                        <input
+                          type="date"
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          style={{ colorScheme: "dark" }}
+                          className="w-full h-[42px] pl-8 pr-2 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12px] text-[#D8D4CE] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label text="Deadline" optional />
+                      <div className="relative">
+                        <Calendar
+                          size={11}
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#46433F] pointer-events-none"
+                        />
+                        <input
+                          type="date"
+                          value={endDate}
+                          min={startDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          style={{ colorScheme: "dark" }}
+                          className="w-full h-[42px] pl-8 pr-2 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12px] text-[#D8D4CE] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* end date */}
-                  <div>
-                    <Label text="End Date" />
-                    <div className="relative">
-                      <Calendar
-                        size={12}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#46433F] pointer-events-none"
-                      />
-                      <input
-                        type="date"
-                        value={endDate}
-                        min={startDate}
-                        onChange={(e) => {
-                          setEndDate(e.target.value);
-                          setFieldError("");
-                        }}
-                        className="w-full h-[40px] pl-8 pr-3 rounded-[10px] bg-[#1C1C1A] border border-[#242220] text-[12.5px] text-[#D8D4CE] outline-none focus:border-[#343230] transition-colors duration-[160ms]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* duration chip if both selected */}
                   {startDate && endDate && endDate >= startDate && (
                     <div
                       className="flex items-center gap-1.5 px-2.5 py-2 rounded-[8px]"
                       style={{
-                        background: "rgba(184,155,114,0.06)",
-                        border: "1px solid rgba(184,155,114,0.14)",
+                        background: "rgba(109,178,248,0.05)",
+                        border: "1px solid rgba(109,178,248,0.12)",
                       }}
                     >
                       <Calendar
-                        size={11}
-                        style={{ color: "rgba(184,155,114,0.50)" }}
+                        size={10}
+                        style={{ color: "rgba(109,178,248,0.42)" }}
                       />
                       <p
-                        className="text-[11px]"
-                        style={{ color: "rgba(184,155,114,0.55)" }}
+                        className="text-[10.5px]"
+                        style={{ color: "rgba(109,178,248,0.48)" }}
                       >
                         {Math.ceil(
                           (new Date(endDate).getTime() -
                             new Date(startDate).getTime()) /
-                            (1000 * 60 * 60 * 24),
+                            86400000,
                         )}{" "}
                         days duration
                       </p>
                     </div>
                   )}
 
-                  {fieldError && (
-                    <p className="text-[11px] text-[#A07060]">{fieldError}</p>
-                  )}
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => goTo(1)}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-medium flex items-center justify-center gap-1.5 border border-[#242220] text-[#5A5650] hover:bg-[#1C1C1A] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms]"
-                    >
-                      <ChevronLeft size={12} /> Back
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const e = v2();
-                        if (e) {
-                          setFieldError(e);
-                          return;
-                        }
-                        goTo(3);
-                      }}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all duration-[160ms]"
-                      style={{
-                        background: "rgba(184,155,114,0.08)",
-                        color: "rgba(184,155,114,0.60)",
-                        border: "1px solid rgba(184,155,114,0.18)",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background =
-                          "rgba(184,155,114,0.13)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background =
-                          "rgba(184,155,114,0.08)";
-                      }}
-                    >
-                      Continue <ChevronRight size={12} />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* ── STEP 3: Priority + Head ── */}
-              {step === 3 && (
-                <div
-                  key="s3"
-                  style={{
-                    animation: `${dir === 1 ? "slideR" : "slideL"} 0.16s ease-out`,
-                  }}
-                  className="flex flex-col gap-3"
-                >
                   <div>
                     <Label text="Priority" />
                     <div className="grid grid-cols-4 gap-1.5">
@@ -789,7 +868,7 @@ function CreateProjectPanel({ open, onClose }: Props) {
                           key={key}
                           type="button"
                           onClick={() => setPriority(key)}
-                          className="h-[34px] rounded-[9px] text-[11px] font-medium flex items-center justify-center gap-1 transition-all duration-[150ms]"
+                          className="h-[36px] rounded-[9px] text-[11px] font-medium flex items-center justify-center gap-1 transition-all duration-[150ms]"
                           style={{
                             background:
                               priority === key
@@ -799,112 +878,29 @@ function CreateProjectPanel({ open, onClose }: Props) {
                             color: priority === key ? cfg.color : "#5A5650",
                           }}
                         >
-                          <Flag
-                            size={9}
-                            style={{
-                              color: priority === key ? cfg.color : "#3A3835",
-                            }}
-                          />
+                          <span className="text-[9px]">{cfg.icon}</span>
                           {cfg.label}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  <div>
-                    <Label text="Head of Project" optional />
-                    <SearchDropdown
-                      items={DUMMY_HEADS}
-                      value={head}
-                      onChange={setHead as any}
-                      placeholder="Search and assign a project head"
-                      renderSelected={(item) => (
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="w-[20px] h-[20px] rounded-full flex items-center justify-center text-[8px] font-bold flex-shrink-0"
-                            style={{
-                              background: `${ac(item.name)}18`,
-                              border: `1px solid ${ac(item.name)}28`,
-                              color: `${ac(item.name)}CC`,
-                            }}
-                          >
-                            {getInitials(item.name)}
-                          </div>
-                          <span className="text-[12.5px] font-medium text-[#C8C3BC] truncate">
-                            {item.name}
-                          </span>
-                        </div>
-                      )}
-                      renderItem={(item, sel) => (
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
-                            style={{
-                              background: `${ac(item.name)}18`,
-                              border: `1px solid ${ac(item.name)}28`,
-                              color: `${ac(item.name)}CC`,
-                            }}
-                          >
-                            {getInitials(item.name)}
-                          </div>
-                          <div className="min-w-0">
-                            <p
-                              className="text-[12px] truncate"
-                              style={{ color: sel ? "#C8C3BC" : "#8A847D" }}
-                            >
-                              {item.name}
-                            </p>
-                            <p className="text-[10px] text-[#46433F] truncate">
-                              {(item as any).title}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    />
-                  </div>
-
                   <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => goTo(2)}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-medium flex items-center justify-center gap-1.5 border border-[#242220] text-[#5A5650] hover:bg-[#1C1C1A] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms]"
-                    >
-                      <ChevronLeft size={12} /> Back
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => goTo(4)}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all duration-[160ms]"
-                      style={{
-                        background: "rgba(184,155,114,0.08)",
-                        color: "rgba(184,155,114,0.60)",
-                        border: "1px solid rgba(184,155,114,0.18)",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background =
-                          "rgba(184,155,114,0.13)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background =
-                          "rgba(184,155,114,0.08)";
-                      }}
-                    >
-                      Continue <ChevronRight size={12} />
-                    </button>
+                    <BackBtn onClick={() => goTo(1)} />
+                    <ContinueBtn onClick={() => goTo(3)} />
                   </div>
                 </div>
               )}
 
-              {/* ── STEP 4: Department + Team ── */}
-              {step === 4 && (
+              {/* ── STEP 3: Project Head (required) ── */}
+              {step === 3 && (
                 <div
-                  key="s4"
+                  key="s3"
                   style={{
                     animation: `${dir === 1 ? "slideR" : "slideL"} 0.16s ease-out`,
                   }}
-                  className="flex flex-col gap-3"
+                  className="flex flex-col gap-3.5"
                 >
-                  {/* summary row */}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <div
                       className="flex items-center gap-1 px-2 py-1 rounded-[6px] text-[10px]"
@@ -920,58 +916,202 @@ function CreateProjectPanel({ open, onClose }: Props) {
                     <div
                       className="flex items-center gap-1 px-2 py-1 rounded-[6px] text-[10px]"
                       style={{
-                        background: PRIORITY_CONFIG[priority].bg,
-                        border: `1px solid ${PRIORITY_CONFIG[priority].border}`,
-                        color: PRIORITY_CONFIG[priority].color,
+                        background: pc.bg,
+                        border: `1px solid ${pc.border}`,
+                        color: pc.color,
                       }}
                     >
-                      <Flag size={9} /> {PRIORITY_CONFIG[priority].label}
+                      <span className="text-[9px]">{pc.icon}</span> {pc.label}
                     </div>
+                  </div>
+
+                  <div>
+                    <Label text="Head of Project" required />
+                    {dataLoading ? (
+                      <div className="w-full h-[42px] rounded-[10px] bg-[#1C1C1A] border border-[#242220] flex items-center gap-2 px-3">
+                        <Loader2
+                          size={12}
+                          className="animate-spin text-[#46433F]"
+                        />
+                        <span className="text-[12px] text-[#38352F]">
+                          Loading members…
+                        </span>
+                      </div>
+                    ) : (
+                      <SearchDropdown
+                        items={projectHeads}
+                        value={head}
+                        onChange={setHead}
+                        placeholder="Search and assign a project head"
+                        renderSelected={(item: any) => (
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[8.5px] font-bold flex-shrink-0"
+                              style={{
+                                background: `${avatarColor(item.name)}18`,
+                                border: `1px solid ${avatarColor(item.name)}28`,
+                                color: `${avatarColor(item.name)}CC`,
+                              }}
+                            >
+                              {getInitials(item.name)}
+                            </div>
+                            <span className="text-[12.5px] font-medium text-[#C8C3BC] truncate">
+                              {item.name}
+                            </span>
+                            <span className="text-[10.5px] text-[#46433F] truncate hidden sm:block">
+                              {item.email}
+                            </span>
+                          </div>
+                        )}
+                        renderItem={(item: any, sel: boolean) => (
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className="w-[26px] h-[26px] rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
+                              style={{
+                                background: `${avatarColor(item.name)}18`,
+                                border: `1px solid ${avatarColor(item.name)}28`,
+                                color: `${avatarColor(item.name)}CC`,
+                              }}
+                            >
+                              {getInitials(item.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <p
+                                className="text-[12px] truncate"
+                                style={{ color: sel ? "#C8C3BC" : "#8A847D" }}
+                              >
+                                {item.name}
+                              </p>
+                              <p className="text-[10px] text-[#46433F] truncate">
+                                {item.role} · {item.email}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      />
+                    )}
+
+                    {head && (
+                      <div
+                        className="flex items-center gap-1.5 mt-2 px-2.5 py-2 rounded-[8px]"
+                        style={{
+                          background: "rgba(109,178,248,0.05)",
+                          border: "1px solid rgba(109,178,248,0.12)",
+                        }}
+                      >
+                        <UserCheck
+                          size={11}
+                          style={{ color: "rgba(109,178,248,0.45)" }}
+                        />
+                        <p
+                          className="text-[11px]"
+                          style={{ color: "rgba(109,178,248,0.50)" }}
+                        >
+                          {head.name} will lead this project
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {fieldError && (
+                    <p className="text-[11px] text-[#A07060]">{fieldError}</p>
+                  )}
+
+                  <div className="flex gap-2 pt-1">
+                    <BackBtn onClick={() => goTo(2)} />
+                    <ContinueBtn
+                      onClick={() => {
+                        const e = v3();
+                        if (e) {
+                          setFieldError(e);
+                          return;
+                        }
+                        goTo(4);
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ── STEP 4: Department + Team ── */}
+              {step === 4 && (
+                <div
+                  key="s4"
+                  style={{
+                    animation: `${dir === 1 ? "slideR" : "slideL"} 0.16s ease-out`,
+                  }}
+                  className="flex flex-col gap-3.5"
+                >
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <div
+                      className="flex items-center gap-1 px-2 py-1 rounded-[6px] text-[10px]"
+                      style={{
+                        background: "#1C1C1A",
+                        border: "1px solid #242220",
+                        color: "#7A7570",
+                      }}
+                    >
+                      <FolderKanban size={9} className="text-[#46433F]" />{" "}
+                      {title}
+                    </div>
+                    <div
+                      className="flex items-center gap-1 px-2 py-1 rounded-[6px] text-[10px]"
+                      style={{
+                        background: pc.bg,
+                        border: `1px solid ${pc.border}`,
+                        color: pc.color,
+                      }}
+                    >
+                      <span className="text-[9px]">{pc.icon}</span> {pc.label}
+                    </div>
+                    {head && (
+                      <div
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-[6px] text-[10px]"
+                        style={{
+                          background: `${avatarColor(head.name)}10`,
+                          border: `1px solid ${avatarColor(head.name)}22`,
+                          color: `${avatarColor(head.name)}BB`,
+                        }}
+                      >
+                        <div
+                          className="w-[12px] h-[12px] rounded-full flex items-center justify-center text-[6px] font-bold"
+                          style={{ background: `${avatarColor(head.name)}20` }}
+                        >
+                          {getInitials(head.name)}
+                        </div>
+                        {head.name}
+                      </div>
+                    )}
                   </div>
 
                   <div>
                     <Label text="Department" optional />
                     <SearchDropdown
-                      items={DUMMY_DEPARTMENTS}
+                      items={departments}
                       value={department}
                       onChange={(d) => {
-                        setDepartment(d as any);
+                        setDepartment(d);
                         setTeam(null);
                       }}
                       placeholder="Assign to a department"
-                      renderSelected={(item) => (
+                      loading={dataLoading}
+                      renderSelected={(item: any) => (
                         <div className="flex items-center gap-2">
                           <span
-                            className="w-[18px] h-[18px] rounded-[5px] flex items-center justify-center text-[9px]"
-                            style={{
-                              background: `${(item as any).color}15`,
-                              color: (item as any).color,
-                              border: `1px solid ${(item as any).color}25`,
-                            }}
+                            className="text-[13px]"
+                            style={{ color: "#8A847D" }}
                           >
-                            {(item as any).icon}
+                            ◈
                           </span>
-                          <span className="text-[12.5px] font-medium text-[#C8C3BC]">
+                          <span className="text-[12.5px] font-medium text-[#C8C3BC] truncate">
                             {item.name}
                           </span>
                         </div>
                       )}
-                      renderItem={(item, sel) => (
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="w-[18px] h-[18px] rounded-[5px] flex items-center justify-center text-[9px]"
-                            style={{
-                              background: `${(item as any).color}15`,
-                              color: (item as any).color,
-                              border: `1px solid ${(item as any).color}22`,
-                            }}
-                          >
-                            {(item as any).icon}
-                          </span>
-                          <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
-                            {item.name}
-                          </span>
-                        </div>
+                      renderItem={(item: any, sel: boolean) => (
+                        <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
+                          {item.name}
+                        </span>
                       )}
                     />
                   </div>
@@ -979,39 +1119,37 @@ function CreateProjectPanel({ open, onClose }: Props) {
                   <div>
                     <Label text="Team" optional />
                     <SearchDropdown
-                      items={teamsFiltered}
+                      items={filteredTeams}
                       value={team}
-                      onChange={setTeam as any}
+                      onChange={setTeam}
                       placeholder={
                         department
                           ? `Teams in ${department.name}`
                           : "Select a team"
                       }
-                      renderSelected={(item) => (
+                      loading={dataLoading}
+                      renderSelected={(item: any) => (
                         <div className="flex items-center gap-2">
                           <Users
                             size={11}
                             className="text-[#46433F] flex-shrink-0"
                           />
-                          <span className="text-[12.5px] font-medium text-[#C8C3BC]">
+                          <span className="text-[12.5px] font-medium text-[#C8C3BC] truncate">
                             {item.name}
                           </span>
                         </div>
                       )}
-                      renderItem={(item, sel) => (
-                        <div className="flex flex-col">
-                          <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
-                            {item.name}
-                          </span>
-                          <span className="text-[10px] text-[#46433F]">
-                            {(item as any).dept}
-                          </span>
-                        </div>
+                      renderItem={(item: any, sel: boolean) => (
+                        <span style={{ color: sel ? "#C8C3BC" : "#8A847D" }}>
+                          {item.name}
+                        </span>
                       )}
                     />
                     {department && (
                       <p className="text-[10px] text-[#38352F] mt-1">
-                        Showing teams in {department.name}
+                        Showing {filteredTeams.length} team
+                        {filteredTeams.length !== 1 ? "s" : ""} in{" "}
+                        {department.name}
                       </p>
                     )}
                   </div>
@@ -1035,48 +1173,41 @@ function CreateProjectPanel({ open, onClose }: Props) {
                   )}
 
                   <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => goTo(3)}
-                      disabled={creating}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-medium flex items-center justify-center gap-1.5 border border-[#242220] text-[#5A5650] hover:bg-[#1C1C1A] hover:text-[#B0ABA4] hover:border-[#2C2A28] transition-all duration-[160ms] disabled:opacity-40"
-                    >
-                      <ChevronLeft size={12} /> Back
-                    </button>
+                    <BackBtn onClick={() => goTo(3)} disabled={creating} />
                     <button
                       type="button"
                       onClick={handleCreate}
                       disabled={creating}
-                      className="flex-1 h-[38px] rounded-[10px] text-[12px] font-semibold flex items-center justify-center gap-2 transition-all duration-[160ms] disabled:opacity-45"
+                      className="flex-1 h-[44px] rounded-[11px] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-all duration-[160ms] disabled:opacity-45"
                       style={{
-                        background: "rgba(184,155,114,0.10)",
-                        color: "rgba(184,155,114,0.65)",
-                        border: "1px solid rgba(184,155,114,0.20)",
+                        background: "rgba(240,158,90,0.08)",
+                        color: "rgba(240,158,90,0.68)",
+                        border: "1px solid rgba(240,158,90,0.18)",
                       }}
                       onMouseEnter={(e) => {
                         if (!creating)
                           e.currentTarget.style.background =
-                            "rgba(184,155,114,0.15)";
+                            "rgba(240,158,90,0.13)";
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background =
-                          "rgba(184,155,114,0.10)";
+                          "rgba(240,158,90,0.08)";
                       }}
                     >
                       {creating ? (
                         <>
                           <span
-                            className="w-[11px] h-[11px] rounded-full border-2 border-[#B89B7228]"
+                            className="w-[12px] h-[12px] rounded-full border-2 border-[#F09E5A22]"
                             style={{
-                              borderTopColor: "rgba(184,155,114,0.55)",
+                              borderTopColor: "rgba(240,158,90,0.55)",
                               animation: "spin 0.65s linear infinite",
                             }}
                           />
-                          Creating…
+                          Launching…
                         </>
                       ) : (
                         <>
-                          <Plus size={12} /> Launch Project
+                          <Plus size={13} /> Launch Project
                         </>
                       )}
                     </button>
@@ -1086,24 +1217,30 @@ function CreateProjectPanel({ open, onClose }: Props) {
             </div>
           )}
 
-          {/* ══════════════════════ REQUESTS TAB ══════════════════════ */}
+          {/* ══ REQUESTS TAB ══ */}
           {tab === "REQUESTS" && (
             <div className="flex flex-col gap-2.5">
-              {(!projects || projects.length === 0) && (
+              {approvalLoading && (
+                <div className="flex justify-center py-10">
+                  <Loader2 size={18} className="animate-spin text-[#46433F]" />
+                </div>
+              )}
+
+              {!approvalLoading && (!projects || projects.length === 0) && (
                 <div
-                  className="flex flex-col items-center justify-center py-12 rounded-[12px]"
+                  className="flex flex-col items-center justify-center py-14 rounded-[12px]"
                   style={{ background: "#1A1918", border: "1px solid #222020" }}
                 >
                   <div
-                    className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center mb-3"
+                    className="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center mb-3"
                     style={{
-                      background: "rgba(184,155,114,0.07)",
-                      border: "1px solid rgba(184,155,114,0.14)",
+                      background: "rgba(109,178,248,0.06)",
+                      border: "1px solid rgba(109,178,248,0.12)",
                     }}
                   >
                     <FolderKanban
-                      size={15}
-                      style={{ color: "rgba(184,155,114,0.40)" }}
+                      size={16}
+                      style={{ color: "rgba(109,178,248,0.35)" }}
                     />
                   </div>
                   <p className="text-[12.5px] font-medium text-[#3E3C38] mb-1">
@@ -1115,84 +1252,115 @@ function CreateProjectPanel({ open, onClose }: Props) {
                 </div>
               )}
 
-              {projects?.map((project: any) => (
-                <div
-                  key={project._id}
-                  className="rounded-[12px] border border-[#242220] bg-[#1C1C1A] p-3.5 hover:border-[#2C2A28] hover:bg-[#1E1E1C] transition-colors duration-[160ms]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <div
-                        className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center flex-shrink-0 mt-0.5"
-                        style={{
-                          background: "rgba(184,155,114,0.08)",
-                          border: "1px solid rgba(184,155,114,0.16)",
-                        }}
-                      >
-                        <FolderKanban
-                          size={13}
-                          style={{ color: "rgba(184,155,114,0.55)" }}
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold text-[#D0CBC4] truncate">
-                          {project.title}
-                        </p>
-                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                          <span className="text-[10.5px] text-[#46433F]">
-                            by {project.requestedBy}
-                          </span>
-                          <span className="w-[2px] h-[2px] rounded-full bg-[#38352F]" />
-                          <span className="text-[10.5px] text-[#38352F]">
-                            {project.createdAt}
-                          </span>
+              {!approvalLoading &&
+                projects?.map((project: any) => (
+                  <div
+                    key={project.id}
+                    className="rounded-[12px] border border-[#242220] bg-[#1C1C1A] p-3.5 hover:border-[#2C2A28] hover:bg-[#1E1E1C] transition-colors duration-[160ms]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div
+                          className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center flex-shrink-0 mt-0.5"
+                          style={{
+                            background: "rgba(109,178,248,0.07)",
+                            border: "1px solid rgba(109,178,248,0.14)",
+                          }}
+                        >
+                          <FolderKanban
+                            size={13}
+                            style={{ color: "rgba(109,178,248,0.50)" }}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[12.5px] font-semibold text-[#D0CBC4] truncate">
+                            {project.title}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                            {project.priority && (
+                              <span
+                                className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-[5px]"
+                                style={{
+                                  background:
+                                    PRIORITY_CONFIG[
+                                      project.priority as Priority
+                                    ]?.bg ?? "transparent",
+                                  color:
+                                    PRIORITY_CONFIG[
+                                      project.priority as Priority
+                                    ]?.color ?? "#8A847D",
+                                  border: `1px solid ${PRIORITY_CONFIG[project.priority as Priority]?.border ?? "#242220"}`,
+                                }}
+                              >
+                                {project.priority}
+                              </span>
+                            )}
+                            {project.createdByUserId?.name && (
+                              <span className="text-[10.5px] text-[#46433F]">
+                                by {project.createdByUserId.name}
+                              </span>
+                            )}
+                            {project.createdAt && (
+                              <>
+                                <span className="w-[2px] h-[2px] rounded-full bg-[#38352F]" />
+                                <span className="text-[10.5px] text-[#38352F]">
+                                  {new Date(
+                                    project.createdAt,
+                                  ).toLocaleDateString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  })}
+                                </span>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <button
-                        onClick={() => approveProject(project.id)}
-                        className="h-[30px] px-3 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all duration-[150ms]"
-                        style={{
-                          background: "rgba(115,210,159,0.07)",
-                          border: "1px solid rgba(115,210,159,0.16)",
-                          color: "rgba(115,210,159,0.65)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background =
-                            "rgba(115,210,159,0.12)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background =
-                            "rgba(115,210,159,0.07)";
-                        }}
-                      >
-                        <CheckCircle2 size={10} /> Approve
-                      </button>
-                      <button
-                        onClick={() => rejectProject(project.id)}
-                        className="h-[30px] px-3 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all duration-[150ms]"
-                        style={{
-                          background: "rgba(220,100,100,0.07)",
-                          border: "1px solid rgba(220,100,100,0.16)",
-                          color: "rgba(220,100,100,0.60)",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background =
-                            "rgba(220,100,100,0.12)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background =
-                            "rgba(220,100,100,0.07)";
-                        }}
-                      >
-                        <XCircle size={10} /> Reject
-                      </button>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <button
+                          onClick={() => approveProject(project.id)}
+                          className="h-[30px] px-3 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all duration-[150ms]"
+                          style={{
+                            background: "rgba(115,210,159,0.07)",
+                            border: "1px solid rgba(115,210,159,0.16)",
+                            color: "rgba(115,210,159,0.65)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background =
+                              "rgba(115,210,159,0.12)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background =
+                              "rgba(115,210,159,0.07)";
+                          }}
+                        >
+                          <CheckCircle2 size={10} /> Approve
+                        </button>
+                        <button
+                          onClick={() => rejectProject(project.id)}
+                          className="h-[30px] px-3 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all duration-[150ms]"
+                          style={{
+                            background: "rgba(220,100,100,0.07)",
+                            border: "1px solid rgba(220,100,100,0.16)",
+                            color: "rgba(220,100,100,0.60)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background =
+                              "rgba(220,100,100,0.12)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background =
+                              "rgba(220,100,100,0.07)";
+                          }}
+                        >
+                          <XCircle size={10} /> Reject
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           )}
         </div>

@@ -15,6 +15,8 @@ import Task from "../../../model/task.model";
 import ProjectTeam from "../../../model/projectTeam.model";
 import ProjectMember from "../../../model/projectMember.model";
 import { createProjectSchema } from "../../../lib/validator/createProjectSchema";
+import departmentModel from "../../../model/department.model";
+import Team from "../../../model/team.model";
 
 // ==========================================
 // POST /api/projects
@@ -54,18 +56,41 @@ export async function POST(req: Request) {
     const validated = createProjectSchema.safeParse(body);
 
     if (!validated.success) {
+      console.log("BODY =", body);
+
+      console.log(validated.error.format());
+
       return NextResponse.json(
         {
           message: "Validation failed",
-          errors: validated.error.errors,
+          errors: validated.error.format(),
         },
         { status: 400 },
       );
     }
 
-    const { title, description, priority, startDate, endDate, tags } =
-      validated.data;
+    const {
+      title,
+      description,
+      priority,
+      startDate,
+      endDate,
+      tags,
+      departmentId,
+      teamIds,
+      memberIds,
+      ownerId,
+    } = validated.data;
 
+    let projectOwnerId = userId;
+
+    if (role === "ADMIN") {
+      projectOwnerId = ownerId || userId;
+    }
+
+    if (role === "MANAGER") {
+      projectOwnerId = userId;
+    }
     // ==========================================
     // ROLE LOGIC
     // ==========================================
@@ -85,6 +110,75 @@ export async function POST(req: Request) {
       approvedByUserId = new mongoose.Types.ObjectId(userId);
     }
 
+    if (departmentId) {
+      const department = await departmentModel.findOne({
+        _id: departmentId,
+        companyId,
+      });
+
+      if (!department) {
+        return NextResponse.json(
+          { message: "Department not found." },
+          { status: 404 },
+        );
+      }
+    }
+
+    if (teamIds?.length) {
+      const count = await Team.countDocuments({
+        companyId,
+        _id: {
+          $in: teamIds,
+        },
+      });
+
+      if (count !== teamIds.length) {
+        return NextResponse.json(
+          { message: "Invalid team selected." },
+          { status: 400 },
+        );
+      }
+    }
+    if (memberIds?.length) {
+      const count = await Membership.countDocuments({
+        companyId,
+        userId: {
+          $in: memberIds,
+        },
+      });
+
+      if (count !== memberIds.length) {
+        return NextResponse.json(
+          {
+            message: "Invalid members selected.",
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+    }
+
+    if (role === "ADMIN") {
+      const ownerMembership = await Membership.findOne({
+        companyId,
+        userId: projectOwnerId,
+        role: {
+          $in: ["ADMIN", "MANAGER"],
+        },
+      });
+
+      if (!ownerMembership) {
+        return NextResponse.json(
+          {
+            message: "Invalid project head.",
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+    }
     // MANAGER
     if (role === "MANAGER") {
       if (priority === "HIGH" || priority === "CRITICAL") {
@@ -105,7 +199,7 @@ export async function POST(req: Request) {
     const project = await Project.create({
       companyId: new mongoose.Types.ObjectId(companyId),
 
-      ownerId: new mongoose.Types.ObjectId(userId),
+      ownerId: new mongoose.Types.ObjectId(projectOwnerId),
 
       createdByUserId: new mongoose.Types.ObjectId(userId),
 
@@ -126,8 +220,31 @@ export async function POST(req: Request) {
       endDate: endDate ? new Date(endDate) : null,
 
       tags: tags || [],
+
+      departmentId: departmentId
+        ? new mongoose.Types.ObjectId(departmentId)
+        : null,
     });
 
+    if (memberIds?.length) {
+      await ProjectMember.insertMany(
+        memberIds.map((memberId) => ({
+          projectId: project._id,
+          userId: memberId,
+          assignedByUserId: userId,
+        })),
+      );
+    }
+
+    if (teamIds?.length) {
+      await ProjectTeam.insertMany(
+        teamIds.map((teamId) => ({
+          projectId: project._id,
+          teamId,
+          assignedByUserId: userId,
+        })),
+      );
+    }
     // ==========================================
     // MANAGER -> SEND ADMIN NOTIFICATION
     // ==========================================

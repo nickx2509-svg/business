@@ -63,6 +63,7 @@ export interface ProjectI {
   department?: string;
 
   departmentId?: mongoose.Types.ObjectId | null;
+  teamIds?: mongoose.Types.ObjectId[];
 
   // timestamps
   createdAt?: Date;
@@ -160,11 +161,12 @@ const ProjectSchema = new Schema<ProjectI>(
       type: Boolean,
       default: false,
     },
-    department: {
-      type: String,
-      default: "",
-    },
-
+    teamIds: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Team",
+      },
+    ],
     budget: {
       type: Number,
       default: 0,
