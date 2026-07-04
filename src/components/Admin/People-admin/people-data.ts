@@ -1,237 +1,309 @@
-export const people = [
+export const peopleData = [
   {
-    _id: "1",
+    id: "EMP-001",
 
-    name: "Naman",
-    email: "naman@businessos.ai",
+    // Basic
+    name: "Sarah Johnson",
+    email: "sarah@workforceos.com",
+    avatar: "/avatars/avatar-1.png",
 
+    // Organization
     role: "EMPLOYEE",
+    globalJobTitle: "Senior Frontend Engineer",
+    employeeId: "EMP-001",
 
-    unit: "Engineering",
+    department: "Engineering",
 
-    status: "IN_FOCUS",
+    quality: 80,
 
-    active: true,
+    teams: ["Frontend", "AI Platform", "Design System"],
 
-    performance: "HIGH",
+    manager: "Emma Wilson",
 
-    tasksCompleted: 24,
-    tasksInProgress: 3,
-    blockedTasks: 1,
+    projects: ["Workforce OS", "Employee Mobile App", "AI Dashboard"],
 
-    productivityScore: 92,
+    // Employment
+    employmentType: "Full Time",
+    workMode: "Hybrid",
+    location: "Mumbai",
 
-    hoursTracked: 128,
-    todayFocusHours: 6.5,
-    weeklyFocusHours: 34,
+    joinedAt: "12 Jan 2025",
 
-    currentTask: "Realtime Workflow Engine",
+    // Status
+    status: "ACTIVE",
+    executionHealth: "Healthy",
 
-    joinedAt: "Jan 2026",
+    // Activity
+    lastActive: "2 min ago",
+    lastLogin: "Today 10:42 AM",
 
-    responseTime: "4 min",
+    // Metrics
+    workload: 72,
 
-    streak: 12,
+    productivity: 94,
 
-    attendance: 98,
-
-    avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Naman",
-
-    analytics: {
-      weeklyTasks: [4, 6, 3, 8, 5, 9, 4],
-
-      weeklyFocusHours: [5, 7, 4, 8, 6, 9, 5],
-
-      weeklyProductivity: [82, 85, 79, 91, 88, 95, 90],
-    },
-  },
-
-  {
-    _id: "2",
-
-    name: "Nick",
-    email: "nick@businessos.ai",
-
-    role: "ADMIN",
-
-    unit: "Operations",
-
-    status: "REVIEWING",
-
-    active: true,
-
-    performance: "HIGH",
-
-    tasksCompleted: 48,
-    tasksInProgress: 5,
-    blockedTasks: 0,
-
-    productivityScore: 97,
-
-    hoursTracked: 214,
-    todayFocusHours: 8.2,
-    weeklyFocusHours: 42,
-
-    currentTask: "Enterprise Workforce Expansion",
-
-    joinedAt: "Dec 2025",
-
-    responseTime: "2 min",
-
-    streak: 31,
-
-    attendance: 100,
-
-    avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Nick",
-
-    analytics: {
-      weeklyTasks: [8, 9, 7, 10, 8, 11, 9],
-
-      weeklyFocusHours: [8, 7, 9, 8, 8, 10, 9],
-
-      weeklyProductivity: [95, 96, 94, 97, 96, 99, 98],
-    },
-  },
-
-  {
-    _id: "3",
-
-    name: "Aarav",
-    email: "aarav@businessos.ai",
-
-    role: "MANAGER",
-
-    unit: "Design",
-
-    status: "BLOCKED",
-
-    active: false,
-
-    performance: "MEDIUM",
-
-    tasksCompleted: 18,
-    tasksInProgress: 4,
-    blockedTasks: 3,
-
-    productivityScore: 71,
-
-    hoursTracked: 96,
-    todayFocusHours: 1.2,
-    weeklyFocusHours: 14,
-
-    currentTask: "Mobile Design System",
-
-    joinedAt: "Feb 2026",
-
-    responseTime: "18 min",
-
-    streak: 4,
-
-    attendance: 84,
-
-    avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Aarav",
-
-    analytics: {
-      weeklyTasks: [2, 3, 2, 5, 1, 4, 1],
-
-      weeklyFocusHours: [2, 3, 1, 4, 2, 3, 1],
-
-      weeklyProductivity: [68, 70, 65, 75, 62, 73, 66],
-    },
-  },
-
-  {
-    _id: "4",
-
-    name: "Sophia",
-    email: "sophia@businessos.ai",
-
-    role: "EMPLOYEE",
-
-    unit: "Marketing",
-
-    status: "ONLINE",
-
-    active: true,
-
-    performance: "HIGH",
-
-    tasksCompleted: 31,
-    tasksInProgress: 2,
-    blockedTasks: 0,
-
-    productivityScore: 89,
-
-    hoursTracked: 143,
-    todayFocusHours: 5.8,
-    weeklyFocusHours: 30,
-
-    currentTask: "Campaign Automation",
-
-    joinedAt: "Nov 2025",
-
-    responseTime: "6 min",
-
-    streak: 18,
-
-    attendance: 96,
-
-    avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Sophia",
-
-    analytics: {
-      weeklyTasks: [5, 6, 4, 7, 5, 8, 6],
-
-      weeklyFocusHours: [4, 6, 5, 7, 6, 8, 5],
-
-      weeklyProductivity: [84, 87, 85, 90, 88, 91, 89],
-    },
-  },
-
-  {
-    _id: "5",
-
-    name: "Daniel",
-
-    email: "daniel@businessos.ai",
-
-    role: "EMPLOYEE",
-
-    unit: "Engineering",
-
-    status: "OFFLINE",
-
-    active: false,
-
-    performance: "LOW",
-
-    tasksCompleted: 12,
-    tasksInProgress: 5,
+    totalTasks: 148,
+    completedTasks: 129,
+    pendingTasks: 15,
     blockedTasks: 4,
 
-    productivityScore: 58,
+    pendingReview: 2,
 
-    hoursTracked: 62,
-    todayFocusHours: 0,
-    weeklyFocusHours: 8,
+    focusToday: "5h 12m",
 
-    currentTask: "Socket Infrastructure",
+    currentTask: "Build Manager Dashboard",
 
-    joinedAt: "March 2026",
+    currentProject: "Workforce OS",
+  },
 
-    responseTime: "32 min",
+  {
+    id: "EMP-002",
 
-    streak: 1,
+    name: "Michael Brown",
+    email: "michael@workforceos.com",
+    avatar: "/avatars/avatar-2.png",
 
-    attendance: 68,
+    role: "EMPLOYEE",
+    globalJobTitle: "Backend Engineer",
+    employeeId: "EMP-002",
 
-    avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Daniel",
+    department: "Engineering",
 
-    analytics: {
-      weeklyTasks: [1, 2, 0, 3, 1, 2, 1],
+    teams: ["Backend", "Infrastructure"],
 
-      weeklyFocusHours: [1, 1, 0, 2, 1, 2, 1],
+    manager: "Emma Wilson",
 
-      weeklyProductivity: [55, 60, 50, 63, 56, 61, 58],
-    },
+    quality: 40,
+
+    projects: ["AI Dashboard", "Workforce OS"],
+
+    employmentType: "Full Time",
+    workMode: "Remote",
+    location: "Pune",
+
+    joinedAt: "08 Oct 2024",
+
+    status: "ACTIVE",
+    executionHealth: "Watch",
+
+    lastActive: "6 min ago",
+    lastLogin: "Today 09:18 AM",
+
+    workload: 86,
+
+    productivity: 90,
+
+    totalTasks: 172,
+    completedTasks: 136,
+    pendingTasks: 22,
+    blockedTasks: 14,
+
+    pendingReview: 4,
+
+    focusToday: "6h 01m",
+
+    currentTask: "Realtime Socket Server",
+
+    currentProject: "AI Dashboard",
+  },
+
+  {
+    id: "EMP-003",
+
+    name: "Olivia Martin",
+    email: "olivia@workforceos.com",
+    avatar: "/avatars/avatar-3.png",
+
+    role: "EMPLOYEE",
+    globalJobTitle: "Senior UI Designer",
+    employeeId: "EMP-003",
+
+    department: "Design",
+
+    teams: ["Product Design"],
+    quality: 60,
+    manager: "Emma Wilson",
+
+    projects: ["Customer Portal", "Workforce OS"],
+
+    employmentType: "Full Time",
+    workMode: "Office",
+    location: "Mumbai",
+
+    joinedAt: "16 Feb 2025",
+
+    status: "ACTIVE",
+    executionHealth: "Healthy",
+
+    lastActive: "Now",
+    lastLogin: "Today 11:30 AM",
+
+    workload: 58,
+
+    productivity: 97,
+
+    totalTasks: 104,
+    completedTasks: 96,
+    pendingTasks: 7,
+    blockedTasks: 1,
+
+    pendingReview: 1,
+
+    focusToday: "4h 26m",
+
+    currentTask: "Dashboard UX Review",
+
+    currentProject: "Customer Portal",
+  },
+
+  {
+    id: "EMP-004",
+
+    name: "James Carter",
+    email: "james@workforceos.com",
+    avatar: "/avatars/avatar-4.png",
+
+    role: "EMPLOYEE",
+    globalJobTitle: "QA Engineer",
+    employeeId: "EMP-004",
+
+    department: "Quality Assurance",
+
+    teams: ["QA Automation", "Regression"],
+
+    quality: 100,
+
+    manager: "David Chen",
+
+    projects: ["QA Automation"],
+
+    employmentType: "Full Time",
+    workMode: "Hybrid",
+    location: "Mumbai",
+
+    joinedAt: "19 Nov 2024",
+
+    status: "ACTIVE",
+    executionHealth: "Healthy",
+
+    lastActive: "23 min ago",
+    lastLogin: "Today 08:52 AM",
+
+    workload: 64,
+
+    productivity: 89,
+
+    totalTasks: 132,
+    completedTasks: 118,
+    pendingTasks: 10,
+    blockedTasks: 4,
+
+    pendingReview: 3,
+
+    focusToday: "3h 44m",
+
+    currentTask: "Regression Testing",
+
+    currentProject: "QA Automation",
+  },
+
+  {
+    id: "EMP-005",
+
+    name: "Emma Wilson",
+    email: "emma@workforceos.com",
+    avatar: "/avatars/avatar-5.png",
+
+    role: "MANAGER",
+    globalJobTitle: "Engineering Manager",
+    employeeId: "EMP-005",
+
+    department: "Engineering",
+    quality: 80,
+
+    teams: ["Frontend", "Backend", "Infrastructure", "AI Platform"],
+
+    manager: "Admin",
+
+    projects: ["Workforce OS", "AI Dashboard"],
+
+    employmentType: "Full Time",
+    workMode: "Hybrid",
+    location: "Mumbai",
+
+    joinedAt: "01 Aug 2023",
+
+    status: "ACTIVE",
+    executionHealth: "Watch",
+
+    lastActive: "Now",
+    lastLogin: "Today 11:52 AM",
+
+    workload: 91,
+
+    productivity: 93,
+
+    totalTasks: 84,
+    completedTasks: 69,
+    pendingTasks: 12,
+    blockedTasks: 3,
+
+    pendingReview: 12,
+
+    focusToday: "2h 41m",
+
+    currentTask: "Sprint Planning",
+
+    currentProject: "Workforce OS",
+  },
+
+  {
+    id: "EMP-006",
+
+    name: "David Chen",
+    email: "david@workforceos.com",
+    avatar: "/avatars/avatar-6.png",
+
+    role: "MANAGER",
+    globalJobTitle: "Operations Manager",
+    employeeId: "EMP-006",
+
+    department: "Operations",
+
+    teams: ["Operations", "Support"],
+
+    manager: "Admin",
+    quality: 20,
+
+    projects: ["Operations Dashboard"],
+
+    employmentType: "Full Time",
+    workMode: "Office",
+    location: "Bangalore",
+
+    joinedAt: "18 Apr 2023",
+
+    status: "OFFLINE",
+    executionHealth: "Needs Attention",
+
+    lastActive: "3 hours ago",
+    lastLogin: "Yesterday",
+
+    workload: 38,
+
+    productivity: 85,
+
+    totalTasks: 92,
+    completedTasks: 81,
+    pendingTasks: 5,
+    blockedTasks: 6,
+
+    pendingReview: 0,
+
+    focusToday: "1h 18m",
+
+    currentTask: "Operations Reporting",
+
+    currentProject: "Operations Dashboard",
   },
 ];

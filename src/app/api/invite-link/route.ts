@@ -9,6 +9,8 @@ import Company from "../../../model/company.model";
 import User from "../../../model/user.model";
 import Membership from "../../../model/membership.model";
 import Invite from "../../../model/invite.model";
+import departmentModel from "../../../model/department.model";
+import Team from "../../../model/team.model";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -39,7 +41,7 @@ export const POST = async (req: NextRequest) => {
 
     console.log(body);
 
-    const { email, role, jobTitle } = body;
+    const { email, role, jobTitle, departmentId, teamId } = body;
 
     if (!email || !role || !jobTitle) {
       return NextResponse.json(
@@ -49,6 +51,48 @@ export const POST = async (req: NextRequest) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+
+    if (departmentId) {
+      const department = await departmentModel.findOne({
+        _id: departmentId,
+        companyId,
+      });
+
+      if (!department) {
+        return NextResponse.json(
+          { error: "Department not found." },
+          { status: 404 },
+        );
+      }
+    }
+
+    if (teamId) {
+      const team = await Team.findOne({
+        _id: teamId,
+        companyId,
+      });
+
+      if (!team) {
+        return NextResponse.json({ error: "Team not found." }, { status: 404 });
+      }
+    }
+
+    if (departmentId && teamId) {
+      const team = await Team.findOne({
+        _id: teamId,
+        departmentId,
+        companyId,
+      });
+
+      if (!team) {
+        return NextResponse.json(
+          {
+            error: "Selected team does not belong to the selected department.",
+          },
+          { status: 400 },
+        );
+      }
+    }
 
     const company = await Company.findById(companyId);
 
@@ -91,12 +135,16 @@ export const POST = async (req: NextRequest) => {
       token,
       companyId,
       invitedBy: inviterId,
+
       role,
       jobTitle,
+
+      departmentId: departmentId || null,
+      teamId: teamId || null,
+
       status: "PENDING",
       expiresAt,
     });
-
     // DEV LINK
 
     const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/accept-invite?token=${token}`;
@@ -132,8 +180,11 @@ export async function GET() {
 
     const invites = await Invite.find({
       companyId: session.user.companyId,
+      status: "PENDING",
     })
       .sort({ createdAt: -1 })
+      .populate("departmentId", "name")
+      .populate("teamId", "name")
       .lean();
 
     return NextResponse.json({

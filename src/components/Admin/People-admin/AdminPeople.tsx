@@ -10,6 +10,9 @@ import PeoplePanel from "./PeoplePanel";
 import { motion } from "framer-motion";
 
 import { useWorkforce } from "../../../hook/useWorkforce";
+import { Plus } from "lucide-react";
+import { PEOPLE_DEFAULTS } from "./people-filter";
+import { peopleData } from "./people-data";
 
 function AdminPeople() {
   // WORKFORCE API
@@ -19,38 +22,97 @@ function AdminPeople() {
   const [openInvite, setOpenInvite] = useState(false);
 
   // FILTERS
-  const [filter, setFilter] = useState("All");
-
-  const [search, setSearch] = useState("");
 
   // PEOPLE PANEL
   const [selectedPerson, setSelectedPerson] = useState<any>(null);
 
   const [openPanel, setOpenPanel] = useState(false);
+  // ===============================
+  // SEARCH
+  // ===============================
 
-  // FILTERED PEOPLE
-  const filteredPeople = workforce.filter((person: any) => {
-    // SEARCH
-    const searchValue = search.toLowerCase();
+  const [search, setSearch] = useState("");
 
-    const matchesSearch =
-      person.name?.toLowerCase().includes(searchValue) ||
-      person.email?.toLowerCase().includes(searchValue) ||
-      person.role?.toLowerCase().includes(searchValue);
+  // ===============================
+  // FILTERS
+  // ===============================
 
-    // FILTERS
-    const matchesFilter =
-      filter === "All" ||
-      (filter === "Employees" && person.role === "EMPLOYEE") ||
-      (filter === "Managers" && person.role === "MANAGER") ||
-      (filter === "Admin" && person.role === "ADMIN") ||
-      (filter === "Active" && person.active) ||
-      (filter === "Offline" && !person.active) ||
-      (filter === "In Focus" && person.currentTaskStatus === "IN_FOCUS") ||
-      (filter === "Blocked" && person.blockedTasks > 0);
+  const [team, setTeam] = useState(PEOPLE_DEFAULTS.team);
 
-    return matchesSearch && matchesFilter;
-  });
+  const [department, setDepartment] = useState(PEOPLE_DEFAULTS.department);
+
+  const [status, setStatus] = useState(PEOPLE_DEFAULTS.status);
+
+  const [role, setRole] = useState(PEOPLE_DEFAULTS.role);
+
+  const [jobTitle, setJobTitle] = useState(PEOPLE_DEFAULTS.jobTitle);
+
+  const [sort, setSort] = useState(PEOPLE_DEFAULTS.sort);
+
+  const filteredPeople = peopleData
+    .filter((person: any) => {
+      // Search
+      const q = search.toLowerCase();
+
+      const matchesSearch =
+        person.name.toLowerCase().includes(q) ||
+        person.email.toLowerCase().includes(q) ||
+        person.globalJobTitle.toLowerCase().includes(q);
+
+      // Team
+      const matchesTeam =
+        team === PEOPLE_DEFAULTS.team || person.teams.includes(team);
+
+      // Department
+      const matchesDepartment =
+        department === PEOPLE_DEFAULTS.department ||
+        person.department === department;
+
+      // Status
+      const matchesStatus =
+        status === PEOPLE_DEFAULTS.status || person.status === status;
+
+      // Role
+      const matchesRole =
+        role === PEOPLE_DEFAULTS.role || person.role === role.toUpperCase();
+
+      // Job Title
+      const matchesJobTitle =
+        jobTitle === PEOPLE_DEFAULTS.jobTitle ||
+        person.globalJobTitle === jobTitle;
+
+      return (
+        matchesSearch &&
+        matchesTeam &&
+        matchesDepartment &&
+        matchesStatus &&
+        matchesRole &&
+        matchesJobTitle
+      );
+    })
+    .sort((a: any, b: any) => {
+      switch (sort) {
+        case "Name (A-Z)":
+          return a.name.localeCompare(b.name);
+
+        case "Name (Z-A)":
+          return b.name.localeCompare(a.name);
+
+        case "Highest Productivity":
+          return b.productivity - a.productivity;
+
+        case "Most Active":
+          return b.workload - a.workload;
+
+        case "Recently Joined":
+          return (
+            new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime()
+          );
+
+        default:
+          return 0;
+      }
+    });
 
   return (
     <div className="p-6">
@@ -58,18 +120,19 @@ function AdminPeople() {
 
       <div className="flex items-start justify-between">
         <div>
-          <h1
-            className="
-              text-[32px]
-              font-semibold
-              text-[#F5F3EF]
-            "
-          >
-            Your Workforce
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-[6px] h-[6px] rounded-full bg-[#6DB2F8]" />
+
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5F5B56]">
+              Workforce Management
+            </span>
+          </div>
+          <h1 className="font-heading text-[28px] font-semibold text-[#F5F3EF] tracking-[-0.025em] leading-tight">
+            People Directory
           </h1>
 
           <p className="text-[#7D7871] text-[14px] mt-2">
-            Manage workforce, roles, activity and live operations.
+            Manage employees, managers, invitations and workforce structure.
           </p>
         </div>
 
@@ -80,34 +143,136 @@ function AdminPeople() {
           onClick={() => setOpenInvite(true)}
           whileTap={{ scale: 0.98 }}
           className="
-            h-[46px]
+            h-[44px]
             px-5
-            rounded-[16px]
 
-            bg-[#6DB2F8]
+            rounded-[14px]
 
-            text-[#F5F3EF]
+            border border-[rgba(109,178,248,0.18)]
+            bg-[rgba(109,178,248,0.10)]
+
+            text-[#8ABEF5]
+
+            text-[13px]
             font-medium
 
-            shadow-[0px_10px_30px_rgba(105, 181, 247, 0.28)]
+            flex items-center gap-2
 
-            hover:bg-[#4497ea]
+            hover:bg-[rgba(109,178,248,0.14)]
 
             transition-all
           "
         >
-          + Invite People
+          <Plus size={15} /> Invite People
         </motion.button>
       </div>
 
-      {/* FILTERS */}
+      <div
+        className="
+          mt-9
+          rounded-[18px]
+          border border-[#2E2E2B]
+          bg-[#232320]
+          px-5
+          py-4
 
-      <PeopleFilters
-        filter={filter}
-        setFilter={setFilter}
-        search={search}
-        setSearch={setSearch}
-      />
+          flex
+          items-center
+          gap-8
+          flex-wrap
+        "
+      >
+        {/* TOTAL PEOPLE */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#8ABEF5]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Total People
+            <span className="ml-2 text-[#F5F3EF] font-semibold">148</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* ACTIVE */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#73D29F]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Active Today
+            <span className="ml-2 text-[#F5F3EF] font-semibold">137</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* MANAGERS */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#B996FF]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Managers
+            <span className="ml-2 text-[#F5F3EF] font-semibold">12</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#E87B7B]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Pending Invites
+            <span className="ml-2 text-[#F5F3EF] font-semibold">8</span>
+          </span>
+        </div>
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+        {/* NEEDS ATTENTION */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#E87B7B]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Total Departments
+            <span className="ml-2 text-[#F5F3EF] font-semibold">6</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* ONLINE */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#F0B85A]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Total Teams
+            <span className="ml-2 text-[#F5F3EF] font-semibold">21</span>
+          </span>
+        </div>
+      </div>
+
+      {/* FILTERS */}
+      <div className="mt-9">
+        <PeopleFilters
+          search={search}
+          setSearch={setSearch}
+          team={team}
+          setTeam={setTeam}
+          department={department}
+          setDepartment={setDepartment}
+          status={status}
+          setStatus={setStatus}
+          role={role}
+          setRole={setRole}
+          jobTitle={jobTitle}
+          setJobTitle={setJobTitle}
+          sort={sort}
+          setSort={setSort}
+        />
+      </div>
 
       {/* LOADING */}
 
@@ -122,14 +287,13 @@ function AdminPeople() {
       {/* PEOPLE LIST */}
 
       {!loading && !error && (
-        <div className="mt-10 flex flex-col gap-3">
+        <div className="mt-10 flex flex-col gap-6">
           {filteredPeople.map((person: any) => (
             <PeopleRow
-              key={person._id}
+              key={person.id}
               person={person}
               onClick={() => {
                 setSelectedPerson(person);
-
                 setOpenPanel(true);
               }}
             />

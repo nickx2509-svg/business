@@ -10,18 +10,30 @@ export function useInvites() {
 
   const [invites, setInvites] = useState<any[]>([]);
 
-  // SEND INVITE
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [teams, setTeams] = useState<any[]>([]);
+  const [companyUsesDepartments, setCompanyUsesDepartments] = useState(false);
 
-  async function sendInvite(email: string, role: string, jobTitle: string) {
-    console.log({
-      email,
-      role,
-      jobTitle,
-    });
+  // SEND INVITE
+  async function sendInvite({
+    email,
+    role,
+    jobTitle,
+    departmentId,
+    teamId,
+  }: {
+    email: string;
+    role: string;
+    jobTitle: string;
+    departmentId?: string | null;
+    teamId?: string | null;
+  }) {
     const res = await axios.post("/api/invite-link", {
       email,
       role,
       jobTitle,
+      departmentId,
+      teamId,
     });
 
     await fetchInvites();
@@ -40,17 +52,42 @@ export function useInvites() {
     }
   }
 
+  async function fetchInviteCreateData() {
+    try {
+      const res = await axios.get("/api/invite-link/create-data");
+
+      setDepartments(res.data.departments || []);
+      setTeams(res.data.teams || []);
+      setCompanyUsesDepartments(res.data.companyUsesDepartments ?? false);
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.error || "Failed to load invite create data",
+      );
+    }
+  }
+
   useEffect(() => {
     fetchInvites();
+    fetchInviteCreateData();
   }, []);
 
   return {
     sendInvite,
+
     fetchInvites,
+
+    fetchInviteCreateData,
 
     invites,
 
+    departments,
+
+    teams,
+
+    companyUsesDepartments,
+
     loading,
+
     error,
   };
 }
