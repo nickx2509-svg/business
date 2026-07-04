@@ -18,14 +18,9 @@ export const peopleData = [
 
     teams: ["Frontend", "AI Platform", "Design System"],
 
-    manager: "Emma Wilson",
+    managers: "Emma Wilson",
 
     projects: ["Workforce OS", "Employee Mobile App", "AI Dashboard"],
-
-    // Employment
-    employmentType: "Full Time",
-    workMode: "Hybrid",
-    location: "Mumbai",
 
     joinedAt: "12 Jan 2025",
 
@@ -35,7 +30,6 @@ export const peopleData = [
 
     // Activity
     lastActive: "2 min ago",
-    lastLogin: "Today 10:42 AM",
 
     // Metrics
     workload: 72,

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import connectDB from "../../../lib/db";
 import Invite from "../../../model/invite.model";
 import User from "../../../model/user.model";
+import TeamMember from "../../../model/TeamMember";
 import Membership from "../../../model/membership.model";
 
 export const POST = async (req: NextRequest) => {
@@ -71,6 +72,9 @@ export const POST = async (req: NextRequest) => {
     // ===============================
     // 5️⃣ CREATE / ACTIVATE MEMBERSHIP
     // ===============================
+    console.log("INVITE TEAMID CHEACK");
+    console.log(invite.teamId);
+
     await Membership.findOneAndUpdate(
       {
         userId: user._id,
@@ -78,20 +82,37 @@ export const POST = async (req: NextRequest) => {
       },
       {
         role: invite.role,
-
         jobTitle: invite.jobTitle,
-
+        departmentId: invite.departmentId ?? null,
         status: "ACTIVE",
       },
       {
         upsert: true,
-
         new: true,
-
         setDefaultsOnInsert: true,
       },
     );
 
+    if (invite.teamId) {
+      await TeamMember.findOneAndUpdate(
+        {
+          companyId: invite.companyId,
+          teamId: invite.teamId,
+          userId: user._id,
+        },
+        {
+          companyId: invite.companyId,
+          teamId: invite.teamId,
+          userId: user._id,
+          jobTitle: invite.jobTitle,
+        },
+        {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+        },
+      );
+    }
     // ===============================
     // 6️⃣ MARK INVITE AS ACCEPTED
     // ===============================

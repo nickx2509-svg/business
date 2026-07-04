@@ -60,17 +60,7 @@ const teamSchema = new mongoose.Schema<TeamI>(
       ref: "Department",
       default: null,
     },
-    companyId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Company",
-      required: true,
-    },
-
-    managerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+   
 
     memberIds: [
       {

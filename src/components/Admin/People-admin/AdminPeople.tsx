@@ -9,10 +9,9 @@ import PeoplePanel from "./PeoplePanel";
 
 import { motion } from "framer-motion";
 
-import { useWorkforce } from "../../../hook/useWorkforce";
+import { useWorkforce, WorkforcePerson } from "../../../hook/useWorkforce";
 import { Plus } from "lucide-react";
 import { PEOPLE_DEFAULTS } from "./people-filter";
-import { peopleData } from "./people-data";
 
 function AdminPeople() {
   // WORKFORCE API
@@ -24,8 +23,9 @@ function AdminPeople() {
   // FILTERS
 
   // PEOPLE PANEL
-  const [selectedPerson, setSelectedPerson] = useState<any>(null);
-
+  const [selectedPerson, setSelectedPerson] = useState<WorkforcePerson | null>(
+    null,
+  );
   const [openPanel, setOpenPanel] = useState(false);
   // ===============================
   // SEARCH
@@ -49,19 +49,27 @@ function AdminPeople() {
 
   const [sort, setSort] = useState(PEOPLE_DEFAULTS.sort);
 
-  const filteredPeople = peopleData
-    .filter((person: any) => {
+  const filteredPeople = workforce
+    .filter((person: WorkforcePerson) => {
       // Search
       const q = search.toLowerCase();
 
-      const matchesSearch =
-        person.name.toLowerCase().includes(q) ||
-        person.email.toLowerCase().includes(q) ||
-        person.globalJobTitle.toLowerCase().includes(q);
+     const matchesSearch =
+  person.name.toLowerCase().includes(q) ||
+  person.email.toLowerCase().includes(q) ||
+  (person.globalJobTitle ?? "").toLowerCase().includes(q) ||
+  (person.department ?? "").toLowerCase().includes(q) ||
+  person.teams.some(t =>
+    t.name.toLowerCase().includes(q)
+  ) ||
+  person.projects.some(p =>
+    p.title.toLowerCase().includes(q)
+  );
 
       // Team
       const matchesTeam =
-        team === PEOPLE_DEFAULTS.team || person.teams.includes(team);
+        team === PEOPLE_DEFAULTS.team ||
+        person.teams.some((t) => t.name === team);
 
       // Department
       const matchesDepartment =
@@ -90,7 +98,7 @@ function AdminPeople() {
         matchesJobTitle
       );
     })
-    .sort((a: any, b: any) => {
+    .sort((a: WorkforcePerson, b: WorkforcePerson) => {
       switch (sort) {
         case "Name (A-Z)":
           return a.name.localeCompare(b.name);
@@ -288,7 +296,7 @@ function AdminPeople() {
 
       {!loading && !error && (
         <div className="mt-10 flex flex-col gap-6">
-          {filteredPeople.map((person: any) => (
+          {filteredPeople.map((person: WorkforcePerson) => (
             <PeopleRow
               key={person.id}
               person={person}

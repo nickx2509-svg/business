@@ -14,11 +14,12 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { WorkforcePerson } from "../../../hook/useWorkforce";
+
 interface Props {
-  person: any;
+  person: WorkforcePerson;
   onClick?: () => void;
 }
-
 /* ── colour helpers ── */
 function pctColor(v: number) {
   if (v >= 75)
@@ -110,11 +111,11 @@ function healthConfig(h: string) {
 
 function statusConfig(s: string) {
   switch (s) {
-    case "Active":
+    case "ACTIVE":
       return { dot: "rgba(115,210,159,0.70)", color: "rgba(115,210,159,0.55)" };
-    case "Busy":
+    case "BUSY":
       return { dot: "rgba(240,184,90,0.70)", color: "rgba(240,184,90,0.55)" };
-    case "Away":
+    case "AWAY":
       return { dot: "rgba(232,180,120,0.65)", color: "rgba(232,180,120,0.50)" };
     default:
       return { dot: "#3A3835", color: "#3A3835" };
@@ -363,9 +364,9 @@ export default function PeopleRow({ person, onClick }: Props) {
                 </span>
               )}
               <p className="text-[#363632] text-[14px] font-mono">Teams,</p>
-              {person.teams?.slice(0, 2).map((team: string) => (
+              {person.teams?.slice(0, 2).map((team) => (
                 <span
-                  key={team}
+                  key={team.id}
                   className="flex items-center gap-1 px-2 py-0.5 rounded-[5px] font-sans text-[9.5px] font-medium"
                   style={{
                     background: "rgba(255,255,255,0.03)",
@@ -374,7 +375,7 @@ export default function PeopleRow({ person, onClick }: Props) {
                   }}
                 >
                   <Users size={7} />
-                  {team}
+                  {team.name}
                 </span>
               ))}
 
@@ -388,6 +389,36 @@ export default function PeopleRow({ person, onClick }: Props) {
                   }}
                 >
                   +{person.teams.length - 2}
+                </span>
+              )}
+
+              <p className="text-[#363632] text-[14px] font-mono">Projects,</p>
+
+              {person.projects.slice(0, 2).map((project) => (
+                <span
+                  key={project.id}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded-[5px]"
+                  style={{
+                    background: "rgba(255,255,255,0.03)",
+                    border: "1px solid rgba(255,255,255,0.07)",
+                    color: "#52504C",
+                  }}
+                >
+                  <Briefcase size={7} />
+                  {project.title}
+                </span>
+              ))}
+
+              {person.projects.length > 2 && (
+                <span
+                  className="px-1.5 py-0.5 rounded-[5px]"
+                  style={{
+                    background: "rgba(255,255,255,0.025)",
+                    border: "1px solid rgba(255,255,255,0.06)",
+                    color: "#46433F",
+                  }}
+                >
+                  +{person.projects.length - 2}
                 </span>
               )}
             </div>
@@ -428,9 +459,6 @@ export default function PeopleRow({ person, onClick }: Props) {
               {person.executionHealth}
             </span>
           </div>
-          <span className="font-sans text-[10px] text-[#42403C]">
-            {person.activity}
-          </span>
         </div>
       </div>
 
@@ -508,15 +536,35 @@ export default function PeopleRow({ person, onClick }: Props) {
           <p className="font-sans text-[9px] font-semibold uppercase tracking-[0.07em] text-[#36332F] mb-1.5">
             Current Task
           </p>
-          <p className="font-sans text-[12.5px] font-medium text-[#B0AAA3] truncate leading-snug">
+          <p className="font-sans text-[10px] text-[#59544E] mt-1">
             {person.currentTask || "—"}
+          </p>
+          <p className="font-sans text-[10px] text-[#59544E] mt-1">
+            {person.currentProject}
           </p>
         </div>
 
         <div className="flex items-start gap-7 flex-shrink-0">
-          <StatItem label="Manager" value={person.manager} />
-          <StatItem label="Last Active" value={person.lastActive} />
-          <StatItem label="Joined" value={person.joinedAt} />
+          <StatItem
+            label="Manager"
+            value={
+              person.managers.length
+                ? person.managers.map((m) => m.name).join(", ")
+                : "-"
+            }
+          />{" "}
+          <StatItem
+            label="Last Active"
+            value={
+              person.lastActive
+                ? new Date(person.lastActive).toLocaleString()
+                : "-"
+            }
+          />
+          <StatItem
+            label="Joined"
+            value={new Date(person.joinedAt).toLocaleDateString()}
+          />
         </div>
       </div>
     </div>
