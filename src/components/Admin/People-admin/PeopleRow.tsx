@@ -180,7 +180,7 @@ function avatarPalette(name: string) {
   return AVATAR_PALETTE[n % AVATAR_PALETTE.length];
 }
 
-const DEPT_COLORS: Record<
+export const DEPT_COLORS: Record<
   string,
   { bg: string; border: string; text: string }
 > = {

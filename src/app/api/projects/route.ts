@@ -19,6 +19,137 @@ import departmentModel from "../../../model/department.model";
 import Team from "../../../model/team.model";
 
 // ==========================================
+// GET /api/projects
+// ==========================================
+export const GET = async () => {
+  try {
+    await connectDB();
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "UNATHURSED" }, { status: 404 });
+    }
+    const companyId = session.user.companyId;
+
+    const projects = await Project.find({
+      companyId,
+      approvalStatus: "APPROVED",
+      isArchived: false,
+    })
+      .select(
+        `
+  title
+  description
+  status
+  health
+  priority
+  tags
+  startDate
+  endDate
+  createdAt
+  updatedAt
+  departmentId
+  teamIds
+  `,
+      )
+      .populate({
+        path: "departmentId",
+        select: "name",
+      })
+      .populate({
+        path: "teamIds",
+        select: "name",
+      })
+      .populate({
+        path: "ownerId",
+        select: "name",
+      });
+
+    const data = await Promise.all(
+      projects.map(async (project) => {
+        const members = await ProjectMember.countDocuments({
+          projectId: project._id,
+        });
+
+        const totalTasks = await Task.countDocuments({
+          companyId,
+          projectId: project._id,
+        });
+
+        const completedTasks = await Task.countDocuments({
+          companyId,
+          projectId: project._id,
+          status: {
+            $in: ["VERIFIED", "CLOSED"],
+          },
+        });
+
+        const progress =
+          totalTasks === 0
+            ? 0
+            : Math.round((completedTasks / totalTasks) * 100);
+
+        return {
+          id: project._id,
+
+          title: project.title,
+
+          description: project.description,
+
+          tags: project.tags,
+
+          status: project.status,
+
+          health: project.health,
+
+          priority: project.priority,
+
+          department: (project.departmentId as any)?.name ?? null,
+
+          teams: (project.teamIds as any[]).map((team) => team.name),
+
+          manager: (project.ownerId as any)?.name ?? null,
+
+          members,
+
+          progress,
+
+          completedTasks,
+
+          totalTasks,
+
+          dueDate: project.endDate,
+
+          createdAt: project.createdAt,
+
+          updatedAt: project.updatedAt,
+        };
+      }),
+    );
+
+    return NextResponse.json(
+      {
+        success: true,
+        projects: data,
+      },
+      {
+        status: 200,
+      },
+    );
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Internal Server Error",
+      },
+      {
+        status: 500,
+      },
+    );
+  }
+};
+// ==========================================
 // POST /api/projects
 // ==========================================
 export async function POST(req: Request) {
@@ -299,165 +430,6 @@ export async function POST(req: Request) {
     );
   } catch (error: any) {
     console.log("POST /api/projects ERROR:", error);
-
-    return NextResponse.json(
-      {
-        message: "Internal server error",
-      },
-      { status: 500 },
-    );
-  }
-}
-
-// ==========================================
-// GET /api/projects
-// ==========================================
-export async function GET() {
-  try {
-    await connectDB();
-
-    const session = await auth();
-
-    // AUTH
-    if (!session?.user?.id) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const companyId = session.user.companyId;
-
-    if (!companyId) {
-      return NextResponse.json(
-        { message: "No company found" },
-        { status: 400 },
-      );
-    }
-
-    // ==========================================
-    // GET PROJECTS
-    // ==========================================
-
-    const projects = await Project.find({
-      companyId: new mongoose.Types.ObjectId(companyId),
-
-      approvalStatus: "APPROVED",
-
-      isArchived: false,
-    })
-      .sort({ createdAt: -1 })
-      .lean();
-
-    // ==========================================
-    // FORMAT PROJECTS
-    // ==========================================
-
-    const formattedProjects = await Promise.all(
-      projects.map(async (project: any) => {
-        // ==========================================
-        // TASK COUNTS
-        // ==========================================
-
-        const totalTasks = await Task.countDocuments({
-          projectId: project._id,
-        });
-
-        // VERIFIED = completed
-
-        const completedTasks = await Task.countDocuments({
-          projectId: project._id,
-
-          status: "VERIFIED",
-        });
-
-        // ==========================================
-        // TEAM COUNTS
-        // ==========================================
-
-        const teamCount = await ProjectTeam.countDocuments({
-          projectId: project._id,
-        });
-
-        // ==========================================
-        // MEMBER COUNTS
-        // ==========================================
-
-        const memberCount = await ProjectMember.countDocuments({
-          projectId: new mongoose.Types.ObjectId(project._id),
-        });
-
-        // ==========================================
-        // PROGRESS
-        // ==========================================
-
-        let progress = 0;
-
-        if (totalTasks > 0) {
-          progress = Math.floor((completedTasks / totalTasks) * 100);
-        }
-
-        // ==========================================
-        // HEALTH LOGIC
-        // ==========================================
-
-        let health: "HEALTHY" | "AT_RISK" | "CRITICAL" = "HEALTHY";
-
-        if (progress < 30) {
-          health = "CRITICAL";
-        } else if (progress < 70) {
-          health = "AT_RISK";
-        }
-
-        // ==========================================
-        // RETURN
-        // ==========================================
-
-        return {
-          _id: project._id,
-
-          title: project.title || "Untitled Project",
-
-          description: project.description || "",
-
-          priority: project.priority || "MEDIUM",
-
-          status: project.status || "DRAFT",
-
-          health,
-
-          progress,
-
-          totalTasks,
-
-          completedTasks,
-
-          teamCount,
-
-          memberCount,
-
-          startDate: project.startDate,
-
-          endDate: project.endDate,
-
-          dueDate: project.endDate
-            ? new Date(project.endDate).toLocaleDateString()
-            : "No Deadline",
-
-          createdAt: project.createdAt,
-        };
-      }),
-    );
-
-    // ==========================================
-    // RESPONSE
-    // ==========================================
-
-    return NextResponse.json(
-      {
-        projects: formattedProjects,
-      },
-      { status: 200 },
-    );
-  } catch (error) {
-    console.log("GET /api/projects ERROR:", error);
 
     return NextResponse.json(
       {

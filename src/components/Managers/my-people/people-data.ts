@@ -1,285 +1,293 @@
-// people-data.ts
-
 export const people = [
   {
     id: "EMP-001",
 
+    // Basic
     name: "Sarah Johnson",
-    designation: "Senior Frontend Engineer",
+    email: "sarah@workforceos.com",
     avatar: "/avatars/avatar-1.png",
 
-    email: "sarah@workforceos.com",
-
+    // Organization
+    role: "EMPLOYEE",
+    globalJobTitle: "Senior Frontend Engineer",
     employeeId: "EMP-001",
 
-    status: "Active",
-    activity: "In Focus",
-
-    team: "Engineering",
     department: "Engineering",
 
-    manager: "Emma Wilson",
+    quality: 80,
 
-    projects: ["Workforce OS", "Employee Mobile App"],
+    teams: ["Frontend", "AI Platform", "Design System"],
 
-    workload: 72,
-
-    productivity: 94,
-    quality: 98,
-    onTime: 96,
-
-    totalTasks: 148,
-    completedTasks: 129,
-    inProgressTasks: 15,
-    blockedTasks: 4,
-
-    currentTask: "Build Manager Dashboard",
-
-    focusToday: "5h 12m",
-
-    lastActive: "2 min ago",
-
-    lastProof: "18 min ago",
-
-    pendingReview: 2,
+    projects: ["Workforce OS", "Employee Mobile App", "AI Dashboard"],
 
     joinedAt: "12 Jan 2025",
 
+    // Status
+    status: "ACTIVE",
     executionHealth: "Healthy",
+
+    // Activity
+    lastActive: "2 min ago",
+
+    // Metrics
+    workload: 72,
+
+    productivity: 94,
+
+    totalTasks: 148,
+    completedTasks: 129,
+    pendingTasks: 15,
+    blockedTasks: 4,
+
+    pendingReview: 2,
+
+    focusToday: "5h 12m",
+
+    currentTask: "Build Manager Dashboard",
+
+    currentProject: "Workforce OS",
   },
 
   {
     id: "EMP-002",
 
     name: "Michael Brown",
-    designation: "Backend Engineer",
+    email: "michael@workforceos.com",
     avatar: "/avatars/avatar-2.png",
 
-    email: "michael@workforceos.com",
-
+    role: "EMPLOYEE",
+    globalJobTitle: "Backend Engineer",
     employeeId: "EMP-002",
 
-    status: "Busy",
-    activity: "Working",
-
-    team: "Engineering",
     department: "Engineering",
 
-    manager: "Emma Wilson",
+    teams: ["Backend", "Infrastructure"],
 
-    projects: ["AI Dashboard"],
+    quality: 40,
+
+    projects: ["AI Dashboard", "Workforce OS"],
+
+    employmentType: "Full Time",
+    workMode: "Remote",
+    location: "Pune",
+
+    joinedAt: "08 Oct 2024",
+
+    status: "ACTIVE",
+    executionHealth: "Watch",
+
+    lastActive: "6 min ago",
+    lastLogin: "Today 09:18 AM",
 
     workload: 86,
 
     productivity: 90,
-    quality: 94,
-    onTime: 91,
 
     totalTasks: 172,
     completedTasks: 136,
-    inProgressTasks: 22,
+    pendingTasks: 22,
     blockedTasks: 14,
-
-    currentTask: "Realtime Socket Server",
-
-    focusToday: "6h 01m",
-
-    lastActive: "6 min ago",
-
-    lastProof: "35 min ago",
 
     pendingReview: 4,
 
-    joinedAt: "08 Oct 2024",
+    focusToday: "6h 01m",
 
-    executionHealth: "Watch",
+    currentTask: "Realtime Socket Server",
+
+    currentProject: "AI Dashboard",
   },
 
   {
     id: "EMP-003",
 
     name: "Olivia Martin",
-    designation: "UI Designer",
+    email: "olivia@workforceos.com",
     avatar: "/avatars/avatar-3.png",
 
-    email: "olivia@workforceos.com",
-
+    role: "EMPLOYEE",
+    globalJobTitle: "Senior UI Designer",
     employeeId: "EMP-003",
 
-    status: "Active",
-    activity: "Reviewing Tasks",
-
-    team: "Design",
     department: "Design",
 
-    manager: "Emma Wilson",
+    teams: ["Product Design"],
+    quality: 60,
 
     projects: ["Customer Portal", "Workforce OS"],
+
+    employmentType: "Full Time",
+    workMode: "Office",
+    location: "Mumbai",
+
+    joinedAt: "16 Feb 2025",
+
+    status: "ACTIVE",
+    executionHealth: "Healthy",
+
+    lastActive: "Now",
+    lastLogin: "Today 11:30 AM",
 
     workload: 58,
 
     productivity: 97,
-    quality: 99,
-    onTime: 98,
 
     totalTasks: 104,
     completedTasks: 96,
-    inProgressTasks: 7,
+    pendingTasks: 7,
     blockedTasks: 1,
-
-    currentTask: "Dashboard UX Review",
-
-    focusToday: "4h 26m",
-
-    lastActive: "Now",
-
-    lastProof: "8 min ago",
 
     pendingReview: 1,
 
-    joinedAt: "16 Feb 2025",
+    focusToday: "4h 26m",
 
-    executionHealth: "Healthy",
+    currentTask: "Dashboard UX Review",
+
+    currentProject: "Customer Portal",
   },
 
   {
     id: "EMP-004",
 
     name: "James Carter",
-    designation: "QA Engineer",
+    email: "james@workforceos.com",
     avatar: "/avatars/avatar-4.png",
 
-    email: "james@workforceos.com",
-
+    role: "EMPLOYEE",
+    globalJobTitle: "QA Engineer",
     employeeId: "EMP-004",
 
-    status: "Away",
-    activity: "Meeting",
-
-    team: "QA",
     department: "Quality Assurance",
 
-    manager: "David Chen",
+    teams: ["QA Automation", "Regression"],
+
+    quality: 100,
 
     projects: ["QA Automation"],
+
+    employmentType: "Full Time",
+    workMode: "Hybrid",
+    location: "Mumbai",
+
+    joinedAt: "19 Nov 2024",
+
+    status: "ACTIVE",
+    executionHealth: "Healthy",
+
+    lastActive: "23 min ago",
+    lastLogin: "Today 08:52 AM",
 
     workload: 64,
 
     productivity: 89,
-    quality: 97,
-    onTime: 93,
 
     totalTasks: 132,
     completedTasks: 118,
-    inProgressTasks: 10,
+    pendingTasks: 10,
     blockedTasks: 4,
-
-    currentTask: "Regression Testing",
-
-    focusToday: "3h 44m",
-
-    lastActive: "23 min ago",
-
-    lastProof: "1 hour ago",
 
     pendingReview: 3,
 
-    joinedAt: "19 Nov 2024",
+    focusToday: "3h 44m",
 
-    executionHealth: "Healthy",
+    currentTask: "Regression Testing",
+
+    currentProject: "QA Automation",
   },
 
   {
     id: "EMP-005",
 
     name: "Emma Wilson",
-    designation: "Engineering Manager",
+    email: "emma@workforceos.com",
     avatar: "/avatars/avatar-5.png",
 
-    email: "emma@workforceos.com",
-
+    role: "EMPLOYEE",
+    globalJobTitle: "Engineering Manager",
     employeeId: "EMP-005",
 
-    status: "Busy",
-    activity: "Meeting",
-
-    team: "Engineering",
     department: "Engineering",
+    quality: 80,
 
-    manager: "Admin",
+    teams: ["Frontend", "Backend", "Infrastructure", "AI Platform"],
 
     projects: ["Workforce OS", "AI Dashboard"],
+
+    employmentType: "Full Time",
+    workMode: "Hybrid",
+    location: "Mumbai",
+
+    joinedAt: "01 Aug 2023",
+
+    status: "ACTIVE",
+    executionHealth: "Watch",
+
+    lastActive: "Now",
+    lastLogin: "Today 11:52 AM",
 
     workload: 91,
 
     productivity: 93,
-    quality: 95,
-    onTime: 94,
 
     totalTasks: 84,
     completedTasks: 69,
-    inProgressTasks: 12,
+    pendingTasks: 12,
     blockedTasks: 3,
-
-    currentTask: "Sprint Planning",
-
-    focusToday: "2h 41m",
-
-    lastActive: "Now",
-
-    lastProof: "Today",
 
     pendingReview: 12,
 
-    joinedAt: "01 Aug 2023",
+    focusToday: "2h 41m",
 
-    executionHealth: "Watch",
+    currentTask: "Sprint Planning",
+
+    currentProject: "Workforce OS",
   },
 
   {
     id: "EMP-006",
 
     name: "David Chen",
-    designation: "Operations Manager",
+    email: "david@workforceos.com",
     avatar: "/avatars/avatar-6.png",
 
-    email: "david@workforceos.com",
-
+    role: "MANAGER",
+    globalJobTitle: "Operations Manager",
     employeeId: "EMP-006",
 
-    status: "Offline",
-    activity: "Idle",
-
-    team: "Operations",
     department: "Operations",
 
-    manager: "Admin",
+    teams: ["Operations", "Support"],
+
+    quality: 20,
 
     projects: ["Operations Dashboard"],
+
+    employmentType: "Full Time",
+    workMode: "Office",
+    location: "Bangalore",
+
+    joinedAt: "18 Apr 2023",
+
+    status: "OFFLINE",
+    executionHealth: "Needs Attention",
+
+    lastActive: "3 hours ago",
+    lastLogin: "Yesterday",
 
     workload: 38,
 
     productivity: 85,
-    quality: 91,
-    onTime: 90,
 
     totalTasks: 92,
     completedTasks: 81,
-    inProgressTasks: 5,
+    pendingTasks: 5,
     blockedTasks: 6,
-
-    currentTask: "Operations Reporting",
-
-    focusToday: "1h 18m",
-
-    lastActive: "3 hours ago",
-
-    lastProof: "Yesterday",
 
     pendingReview: 0,
 
-    joinedAt: "18 Apr 2023",
+    focusToday: "1h 18m",
 
-    executionHealth: "Needs Attention",
+    currentTask: "Operations Reporting",
+
+    currentProject: "Operations Dashboard",
   },
 ];

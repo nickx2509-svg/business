@@ -23,7 +23,7 @@ export function useTeams() {
 
       const res = await axios.get("/api/teams");
 
-      setTeams(res.data);
+      setTeams(res.data.teams ?? []);
     } catch (err: any) {
       setError(err?.response?.data?.error || "Failed");
     } finally {
@@ -45,7 +45,6 @@ export function useTeams() {
       const res = await axios.post("/api/teams", data);
 
       await fetchTeams();
-
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.error || "Create failed");

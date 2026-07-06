@@ -7,6 +7,198 @@ import { createTeamSchema } from "../../../lib/validator/team_schema";
 import Team from "../../../model/team.model";
 import departmentModel from "../../../model/department.model";
 import Membership from "../../../model/membership.model";
+import Project from "../../../model/project.model";
+import Task from "../../../model/task.model";
+import TeamMember from "../../../model/TeamMember";
+import ProjectMember from "../../../model/projectMember.model";
+import ProjectTeam from "../../../model/projectTeam.model";
+
+export const GET = async () => {
+  try {
+    await connectDB();
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "UNAUTHORISED" }, { status: 404 });
+    }
+    const companyId = session.user.companyId;
+    const teams = await Team.find({
+      companyId,
+      status: "ACTIVE",
+    })
+      .select(
+        "name description status managerId departmentId memberIds createdAt updatedAt",
+      )
+      .populate({
+        path: "departmentId",
+        select: "name",
+      })
+      .populate({
+        path: "managerId",
+        select: "name",
+      });
+
+    const data = await Promise.all(
+      teams.map(async (team) => {
+        const employeeCount = await TeamMember.countDocuments({
+          companyId,
+          teamId: team._id,
+        });
+
+        const projectCount = await ProjectTeam.countDocuments({
+          teamId: team._id,
+        });
+
+        const totalTasks = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+        });
+
+        const completedTasks = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+          status: {
+            $in: ["VERIFIED", "CLOSED"],
+          },
+        });
+
+        const pendingTasks = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+          status: {
+            $nin: ["VERIFIED", "CLOSED"],
+          },
+        });
+
+        const activeTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          status: {
+            $nin: ["VERIFIED", "CLOSED"],
+          },
+        }).select("expectedMinutes");
+
+        const workloadMinutes = activeTasks.reduce(
+          (sum, task) => sum + (task.expectedMinutes || 0),
+          0,
+        );
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const todayTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          lastActivityAt: {
+            $gte: today,
+          },
+        }).select("actualMinutes");
+
+        const minutes = todayTasks.reduce(
+          (sum, task) => sum + (task.actualMinutes || 0),
+          0,
+        );
+
+        const focusToday = `${Math.round(minutes / 60)}h`;
+
+        const reviewedTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          qualityRating: {
+            $ne: null,
+          },
+        }).select("qualityRating");
+
+        const quality =
+          reviewedTasks.length === 0
+            ? 0
+            : Math.round(
+                reviewedTasks.reduce(
+                  (sum, task) => sum + (task.qualityRating || 0),
+                  0,
+                ) / reviewedTasks.length,
+              );
+
+        const productivity =
+          totalTasks === 0
+            ? 0
+            : Math.round((completedTasks / totalTasks) * 100);
+
+        const utilization =
+          employeeCount === 0
+            ? 0
+            : Math.min(
+                100,
+                Math.round((workloadMinutes / (employeeCount * 8 * 60)) * 100),
+              );
+
+        return {
+          id: team._id,
+
+          name: team.name,
+
+          description: team.description,
+
+          department: (team.departmentId as any)?.name ?? null,
+
+          manager: (team.managerId as any)?.name ?? null,
+
+          status: team.status,
+
+          employees: employeeCount,
+
+          projects: projectCount,
+
+          tasks: totalTasks,
+
+          completedTasks,
+
+          pendingTasks,
+
+          productivity,
+
+          quality,
+
+          workload: workloadMinutes,
+
+          utilization,
+
+          focusToday,
+
+          createdAt: team.createdAt || null,
+
+          updatedAt: team.updatedAt || null,
+
+          id: team._id,
+
+          departmentId: (team.departmentId as any)?._id ?? null,
+
+          managerId: (team.managerId as any)?._id ?? null,
+        };
+      }),
+    );
+    return NextResponse.json(
+      {
+        success: true,
+        teams: data,
+      },
+      {
+        status: 200,
+      },
+    );
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Internal Server Error",
+      },
+      {
+        status: 500,
+      },
+    );
+  }
+};
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -142,50 +334,3 @@ export const POST = async (req: NextRequest) => {
     );
   }
 };
-export async function GET() {
-  await connectDB();
-
-  const session = await auth();
-
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  let teams;
-
-  if (session.user.role === "ADMIN") {
-    teams = await Team.find({
-      companyId: session.user.companyId,
-    }).populate("managerId", "name email");
-  } else if (session.user.role === "MANAGER") {
-    teams = await Team.find({
-      companyId: session.user.companyId,
-    })
-      .populate("managerId", "name email")
-      .populate("departmentId", "name");
-  } else {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const formattedTeams = teams.map((team: any) => ({
-    _id: team._id,
-
-    name: team.name,
-
-    description: team.description || "No description",
-
-    manager: team.managerId?.name || "Unknown Manager",
-
-    department: team.departmentId?.name ?? null,
-
-    members: 0,
-
-    activeTasks: 0,
-
-    productivity: 0,
-
-    status: team.status || "Stable",
-  }));
-
-  return NextResponse.json(formattedTeams);
-}

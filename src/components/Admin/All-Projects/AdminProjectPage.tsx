@@ -9,109 +9,212 @@ import ProjectFilters from "./ProjectFilters";
 import ProjectPanel from "./ProjectPanel";
 import CreateProjectPanel from "./CreateProjectPanel";
 import { useProjects } from "../../../hook/projects/useProjects";
+import { Plus } from "lucide-react";
+import { PROJECT_DEFAULTS, projectDummyData } from "./filter-project.data";
 
 export default function AdminProjectPage() {
-  const { projects, error, loading } = useProjects();
+  const { projects } = useProjects();
   const [openCreate, setOpenCreate] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
 
   const [openProjectPanel, setOpenProjectPanel] = useState(false);
 
-  const [filter, setFilter] = useState("All");
+  const [status, setStatus] = useState(PROJECT_DEFAULTS.status);
+
+  const [department, setDepartment] = useState(PROJECT_DEFAULTS.department);
+
+  const [team, setTeam] = useState(PROJECT_DEFAULTS.team);
+
+  const [manager, setManager] = useState(PROJECT_DEFAULTS.manager);
+
+  const [priority, setPriority] = useState(PROJECT_DEFAULTS.priority);
+
+  const [sort, setSort] = useState(PROJECT_DEFAULTS.sort);
 
   const [search, setSearch] = useState("");
 
   // FILTERED PROJECTS
 
   const filteredProjects = useMemo(() => {
-    return projects.filter((project) => {
+    let result = [...projects];
+
+    // Search
+    if (search.trim()) {
       const value = search.toLowerCase();
 
-      const matchesSearch =
-        project.title.toLowerCase().includes(value) ||
-        project.description.toLowerCase().includes(value);
+      result = result.filter(
+        (project) =>
+          project.title.toLowerCase().includes(value) ||
+          project.description.toLowerCase().includes(value),
+      );
+    }
 
-      const matchesFilter =
-        filter === "All" ||
-        (filter === "Active" && project.status === "ACTIVE") ||
-        (filter === "Healthy" && project.health === "HEALTHY") ||
-        (filter === "Critical" && project.health === "CRITICAL") ||
-        (filter === "Paused" && project.status === "PAUSED") ||
-        (filter === "Completed" && project.status === "COMPLETED");
+    // TODO:
+    // Status filter
+    // Department filter
+    // Team filter
+    // Manager filter
+    // Priority filter
+    // Sort
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [projects, filter, search]);
-
+    return result;
+  }, [projects, search, status, department, team, manager, priority, sort]);
   return (
     <div className="p-6">
       {/* HEADER */}
 
-      <div className="flex items-start justify-between">
-        {/* LEFT */}
-
+      <div className="flex items-start justify-between mb-8">
         <div>
-          <h1
-            className="
-          text-[32px]
-          font-semibold
-          text-[#F5F3EF]
-        "
-          >
-            Strategic Projects
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-[6px] h-[6px] rounded-full bg-[#6DB2F8]" />
+
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#504E4A]">
+              WORKFORCE MANAGEMENT
+            </span>
+          </div>
+
+          <h1 className="font-heading text-[28px] font-semibold text-[#F5F3EF] tracking-[-0.025em] leading-tight">
+            Project Workforce
           </h1>
 
-          <p
-            className="
-          text-[#7D7871]
-          text-[14px]
-          mt-2
-        "
-          >
-            Manage company-wide initiatives and execution operations.
+          <p className="text-[13px] text-[#504E4A] mt-2 font-sans">
+            Plan, track and manage projects across teams, departments and
+            managers. Monitor execution, progress and delivery from one
+            workspace.
           </p>
         </div>
 
-        {/* BUTTON */}
-
-        <motion.button
-          layoutId="create-project-workspace"
+        <button
           onClick={() => setOpenCreate(true)}
-          whileTap={{ scale: 0.98 }}
           className="
-    h-[48px]
-    px-5
+h-[42px]
+px-5
 
-    rounded-[18px]
+rounded-[14px]
 
-    bg-[rgba(124,141,255,0.12)]
+bg-[rgba(109,178,248,0.10)]
+border border-[rgba(109,178,248,0.18)]
 
-    border border-[rgba(124,141,255,0.24)]
+text-[#8ABEF5]
 
-    text-[#AEB8FF]
-    text-[14px]
-    font-semibold
+text-[13px]
+font-medium
 
-    hover:bg-[rgba(124,141,255,0.18)]
+flex items-center gap-2
 
-    transition-all
-  "
+hover:bg-[rgba(109,178,248,0.14)]
+hover:border-[rgba(109,178,248,0.26)]
+
+transition-all
+"
         >
-          + Create Project
-        </motion.button>
+          <Plus size={15} />
+          New Project
+        </button>
+      </div>
+
+      <div
+        className="
+    mt-8
+    rounded-[18px]
+    border border-[#2E2E2B]
+    bg-[#232320]
+    px-5
+    py-4
+
+    flex
+    items-center
+    gap-8
+    flex-wrap
+  "
+      >
+        {/* DEPARTMENTS */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#C8A977]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Total Projects
+            <span className="ml-2 text-[#F5F3EF] font-semibold">9</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* EMPLOYEES */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#73D29F]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Total Completed
+            <span className="ml-2 text-[#F5F3EF] font-semibold">3</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* TEAMS */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#8ABEF5]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            On Hold
+            <span className="ml-2 text-[#F5F3EF] font-semibold">4</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* MANAGERS */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#B996FF]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Overdue
+            <span className="ml-2 text-[#F5F3EF] font-semibold">2</span>
+          </span>
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[#343431]" />
+
+        {/* ARCHIVED */}
+
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#F0B85A]" />
+
+          <span className="text-[13px] text-[#77726B]">
+            Team Members
+            <span className="ml-2 text-[#F5F3EF] font-semibold">34</span>
+          </span>
+        </div>
       </div>
       {/* FILTERS */}
-      <ProjectFilters
-        filter={filter}
-        setFilter={setFilter}
-        search={search}
-        setSearch={setSearch}
-      />
+      <div className="mt-7">
+        <ProjectFilters
+          search={search}
+          setSearch={setSearch}
+          status={status}
+          setStatus={setStatus}
+          department={department}
+          setDepartment={setDepartment}
+          team={team}
+          setTeam={setTeam}
+          manager={manager}
+          setManager={setManager}
+          priority={priority}
+          setPriority={setPriority}
+          sort={sort}
+          setSort={setSort}
+        />
+      </div>
       {/* ROWS */}
       <div className="mt-8 flex flex-col gap-4">
         {filteredProjects.map((project) => (
           <ProjectRow
-            key={project._id}
+            key={project.id}
             project={project}
             onClick={() => {
               setSelectedProject(project);

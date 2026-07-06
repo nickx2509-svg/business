@@ -15,6 +15,7 @@ interface TeamI {
   approvedAt: Date;
   createdAt?: Date;
   description?: string;
+  updatedAt?: Date;
 }
 
 const teamSchema = new mongoose.Schema<TeamI>(
@@ -60,7 +61,6 @@ const teamSchema = new mongoose.Schema<TeamI>(
       ref: "Department",
       default: null,
     },
-   
 
     memberIds: [
       {
