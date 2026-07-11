@@ -6,6 +6,7 @@ import ProjectList from "./ProjectList";
 import ProjectDrawer from "./ProjectDrawer";
 import CreateProjectPanel from "./CreateProjectPanel";
 import { useManagerProjects } from "../../../hook/manager/projects/useManagerProjects";
+import { projects } from "./project-filter-data";
 
 function ManagerProjectPage() {
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -16,8 +17,6 @@ function ManagerProjectPage() {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-
-  const { projects } = useManagerProjects();
 
   return (
     <div className="p-3">

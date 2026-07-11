@@ -1,215 +1,246 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
-  ChevronRight,
-  Users,
+  Layers,
+  Users2,
+  ListChecks,
   Activity,
-  AlertTriangle,
+  FolderKanban,
+  Building2,
+  Wallet,
+  CalendarPlus,
   CheckCircle2,
+  Hourglass,
+  AlertTriangle,
+  ClipboardCheck,
+  FileSearch,
+  Trophy,
+  HeartPulse,
+  Timer,
+  Eye,
+  Pencil,
+  Archive,
+  MoreHorizontal,
   Clock,
-  TrendingUp,
-  TrendingDown,
-  Minus,
+  Hash,
+  Crown,
 } from "lucide-react";
 
-interface Team {
+/* ─────────────────────────────────────────────────────────
+   PALETTE — copied 1:1 from EmployeeTeamList. Flat, calm, muted.
+   No shadows, no gradients, no 3D, no scale/translate on hover.
+
+   card bg          #1C1A19
+   card bg hover    #201E1D
+   panel bg         #201E1D
+   border           #323230
+   border hover     #3A3A39
+   inner border     #2C2C2B
+   text primary     #EDEBE6
+   text muted       #8A8780
+   text faint       #56534D
+   accent blue      #9EC4F2
+   accent clay      #CE7253
+   status green     #6FA383  (Active / Healthy / Completed)
+   status amber     #D3A566  (On Hold / At Watch / In progress)
+   status red       #C97B76  (At Risk / Overdue)
+───────────────────────────────────────────────────────── */
+
+interface TopPerformer {
+  name: string;
+  role: string;
+  completedTasks: number;
+  completionRate: number;
+}
+
+interface TeamHealth {
+  status: string;
+  message: string;
+}
+
+interface MemberPreview {
+  name: string;
+  role: string;
+}
+
+export interface Team {
   id: string;
   name: string;
-  manager: string;
-  department: string;
+  description: string;
   status: string;
-  health: string;
-  members: number;
+
+  // metric cards
+  totalTasks: number;
+  completedTasks: number;
   activeTasks: number;
   overdueTasks: number;
-  completedTasks: number;
-  totalTasks: number;
-  completionRate: number;
-  lastActivity: string;
+
+  // bottom row
+  members: number;
+  activeProjects: number;
+  myRole: string;
+  pendingApprovals: number;
+  pendingReviews: number;
+
+  connectedProjects: string[];
+
+  department: string;
+  budget: string;
+  currentSprint: string;
   createdAt: string;
-  trend?: "up" | "down" | "stable";
-  focusCount?: number;
-  blockedCount?: number;
-  avatarColors?: string[];
+
+  // right panel
+  topPerformer: TopPerformer;
+  membersPreview: MemberPreview[];
+  teamHealth: TeamHealth;
+  focusToday: string;
+
+  updatedAt?: string;
 }
 
 interface Props {
-  teams: Team[];
-  search: string;
-  statusFilter: string;
-  healthFilter: string;
-  sizeFilter: string;
-  sortFilter: string;
-  onSelectTeam: (team: Team) => void;
+  teams?: Team[];
+  search?: string;
+  statusFilter?: string;
+  projectFilter?: string;
+  sortFilter?: string;
+  onSelectTeam?: (team: Team) => void;
+  onEditTeam?: (team: Team) => void;
 }
 
-/* ── dummy data ── */
-const DUMMY_TEAMS: Team[] = [
+/* ── dummy data — manager-facing shape, wired in directly ── */
+export const managerTeams: Team[] = [
   {
-    id: "team_001",
-    name: "Engineering",
-    manager: "Sara Khan",
-    department: "Product & Tech",
+    id: "TEAM-001",
+    name: "Backend Engineering",
+    description: "Responsible for APIs, infrastructure and backend services.",
     status: "ACTIVE",
-    health: "Healthy",
-    members: 12,
-    activeTasks: 9,
-    overdueTasks: 1,
-    completedTasks: 41,
-    totalTasks: 50,
-    completionRate: 82,
-    lastActivity: "10m ago",
-    createdAt: "Jan 2026",
-    trend: "up",
-    focusCount: 4,
-    blockedCount: 1,
-    avatarColors: ["#6DB2F8", "#73D29F", "#B996FF"],
-  },
-  {
-    id: "team_002",
-    name: "Design Team",
-    manager: "Riya Sharma",
-    department: "Product & Design",
-    status: "ACTIVE",
-    health: "Stable",
-    members: 6,
-    activeTasks: 5,
-    overdueTasks: 2,
-    completedTasks: 18,
-    totalTasks: 24,
-    completionRate: 65,
-    lastActivity: "1h ago",
-    createdAt: "Feb 2026",
-    trend: "stable",
-    focusCount: 2,
-    blockedCount: 2,
-    avatarColors: ["#B996FF", "#F0B85A", "#73D29F"],
-  },
-  {
-    id: "team_003",
-    name: "Marketing",
-    manager: "James Park",
-    department: "Growth",
-    status: "ACTIVE",
-    health: "Needs Attention",
-    members: 5,
-    activeTasks: 2,
+
+    totalTasks: 182,
+    completedTasks: 161,
+    activeTasks: 17,
     overdueTasks: 4,
-    completedTasks: 9,
-    totalTasks: 18,
-    completionRate: 38,
-    lastActivity: "3h ago",
-    createdAt: "Mar 2026",
-    trend: "down",
-    focusCount: 1,
-    blockedCount: 3,
-    avatarColors: ["#F0B85A", "#E87B7B"],
+
+    members: 14,
+    activeProjects: 5,
+    myRole: "Engineering Manager",
+    pendingApprovals: 8,
+    pendingReviews: 11,
+
+    connectedProjects: [
+      "Workforce OS",
+      "Business Dashboard",
+      "Authentication Service",
+    ],
+
+    department: "Engineering",
+    budget: "$245,000",
+    currentSprint: "Sprint 18",
+    createdAt: "2025-01-12",
+    updatedAt: "2026-07-02",
+
+    topPerformer: {
+      name: "Meet Jain",
+      role: "Backend Engineer",
+      completedTasks: 26,
+      completionRate: 97,
+    },
+
+    membersPreview: [
+      { name: "Meet Jain", role: "Backend Engineer" },
+      { name: "James Walker", role: "Backend Engineer" },
+      { name: "Sophia Lee", role: "DevOps Engineer" },
+      { name: "Daniel Kim", role: "Backend Engineer" },
+    ],
+
+    teamHealth: {
+      status: "Healthy",
+      message: "Project delivery is on schedule with no major blockers.",
+    },
+
+    focusToday: "38h",
   },
   {
-    id: "team_004",
-    name: "Operations",
-    manager: "Meera Iyer",
-    department: "Ops & Infra",
-    status: "PENDING",
-    health: "Stable",
-    members: 8,
-    activeTasks: 4,
-    overdueTasks: 0,
-    completedTasks: 22,
-    totalTasks: 28,
-    completionRate: 71,
-    lastActivity: "5h ago",
-    createdAt: "Apr 2026",
-    trend: "up",
-    focusCount: 3,
-    blockedCount: 0,
-    avatarColors: ["#73D29F", "#6DB2F8", "#F0B85A"],
-  },
-  {
-    id: "team_005",
-    name: "Finance",
-    manager: "Carlos Reyes",
-    department: "Finance & Legal",
-    status: "INACTIVE",
-    health: "Needs Attention",
-    members: 4,
-    activeTasks: 1,
-    overdueTasks: 3,
-    completedTasks: 6,
-    totalTasks: 14,
-    completionRate: 28,
-    lastActivity: "2 days ago",
-    createdAt: "May 2026",
-    trend: "down",
-    focusCount: 0,
-    blockedCount: 2,
-    avatarColors: ["#E87B7B", "#B996FF"],
+    id: "TEAM-002",
+    name: "Product Design",
+    description: "Owns product experience, design systems and research.",
+    status: "ON_HOLD",
+
+    totalTasks: 96,
+    completedTasks: 58,
+    activeTasks: 21,
+    overdueTasks: 9,
+
+    members: 9,
+    activeProjects: 3,
+    myRole: "Design Manager",
+    pendingApprovals: 4,
+    pendingReviews: 6,
+
+    connectedProjects: ["Workforce OS", "Mobile App"],
+
+    department: "Design",
+    budget: "$132,000",
+    currentSprint: "Sprint 11",
+    createdAt: "2025-03-04",
+    updatedAt: "2026-06-28",
+
+    topPerformer: {
+      name: "Aria Kapoor",
+      role: "Product Designer",
+      completedTasks: 19,
+      completionRate: 91,
+    },
+
+    membersPreview: [
+      { name: "Aria Kapoor", role: "Product Designer" },
+      { name: "Grace Hall", role: "Product Designer" },
+      { name: "Ryan Cooper", role: "UX Researcher" },
+      { name: "Henry Adams", role: "Design Systems Lead" },
+    ],
+
+    teamHealth: {
+      status: "At Risk",
+      message: "Two workstreams are blocked on pending stakeholder review.",
+    },
+
+    focusToday: "22h",
   },
 ];
 
-/* ── helpers ── */
+/* ── status → flat muted tone (same categorical logic as Employee page) ── */
 function getStatusStyle(status: string) {
-  if (status === "ACTIVE")
-    return {
-      bg: "rgba(115,210,159,0.08)",
-      text: "#73D29F",
-      border: "rgba(115,210,159,0.20)",
-      dot: "#73D29F",
-      label: "Active",
-    };
-  if (status === "PENDING")
-    return {
-      bg: "rgba(240,184,90,0.08)",
-      text: "#F0B85A",
-      border: "rgba(240,184,90,0.20)",
-      dot: "#F0B85A",
-      label: "Pending",
-    };
-  return {
-    bg: "rgba(232,123,123,0.08)",
-    text: "#E87B7B",
-    border: "rgba(232,123,123,0.20)",
-    dot: "#E87B7B",
-    label: "Inactive",
-  };
+  switch (status?.toUpperCase()) {
+    case "ACTIVE":
+      return { bg: "rgba(111,163,131,0.12)", text: "#6FA383", label: "Active" };
+    case "ON_HOLD":
+      return {
+        bg: "rgba(211,165,102,0.12)",
+        text: "#D3A566",
+        label: "On Hold",
+      };
+    case "AT_RISK":
+      return {
+        bg: "rgba(201,123,118,0.12)",
+        text: "#C97B76",
+        label: "At Risk",
+      };
+    default:
+      return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", label: status };
+  }
 }
 
-function getHealthStyle(health: string) {
-  if (health === "Healthy")
-    return {
-      bg: "rgba(115,210,159,0.08)",
-      text: "#73D29F",
-      border: "rgba(115,210,159,0.20)",
-      icon: CheckCircle2,
-    };
-  if (health === "Stable")
-    return {
-      bg: "rgba(240,184,90,0.08)",
-      text: "#F0B85A",
-      border: "rgba(240,184,90,0.20)",
-      icon: Activity,
-    };
-  return {
-    bg: "rgba(232,123,123,0.08)",
-    text: "#E87B7B",
-    border: "rgba(232,123,123,0.20)",
-    icon: AlertTriangle,
-  };
-}
-
-function getBarColor(rate: number) {
-  if (rate >= 75) return "#73D29F";
-  if (rate >= 50) return "#F0B85A";
-  return "#E87B7B";
-}
-
-function TrendIcon({ trend }: { trend?: "up" | "down" | "stable" }) {
-  if (trend === "up")
-    return <TrendingUp size={12} className="text-[#73D29F]" />;
-  if (trend === "down")
-    return <TrendingDown size={12} className="text-[#E87B7B]" />;
-  return <Minus size={12} className="text-[#8A847D]" />;
+/* health status → same flat tone system */
+function getHealthStyle(status: string) {
+  const s = status?.toLowerCase();
+  if (s === "healthy")
+    return { bg: "rgba(111,163,131,0.12)", text: "#6FA383", dot: "#6FA383" };
+  if (s === "at watch" || s === "watch")
+    return { bg: "rgba(211,165,102,0.12)", text: "#D3A566", dot: "#D3A566" };
+  if (s === "at risk")
+    return { bg: "rgba(201,123,118,0.12)", text: "#C97B76", dot: "#C97B76" };
+  return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", dot: "#8A8780" };
 }
 
 function getInitials(name: string) {
@@ -221,78 +252,218 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-function StatPill({
-  value,
+function formatDate(iso: string) {
+  try {
+    return new Date(iso).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+const AVATAR_TONES = ["#9EC4F2", "#CE7253", "#6FA383", "#8A8780", "#D3A566"];
+
+/* ── label (the "question") + muted highlighted value ── */
+function InfoRow({
+  icon,
   label,
-  warn,
+  value,
+  tone,
 }: {
-  value: number;
+  icon: React.ReactNode;
   label: string;
-  warn?: boolean;
+  value: string;
+  tone: { bg: string; border: string; text: string };
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div>
+      <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-1 flex items-center gap-1.5">
+        {icon}
+        {label}
+      </p>
       <span
-        className="text-[15px] font-semibold"
-        style={{ color: warn && value > 0 ? "#E87B7B" : "#D5D1CB" }}
+        className="inline-flex items-center px-2.5 h-[24px] rounded-[7px] text-[12px] font-medium max-w-full truncate"
+        style={{
+          background: tone.bg,
+          border: `1px solid ${tone.border}`,
+          color: tone.text,
+        }}
       >
         {value}
-      </span>
-      <span className="text-[10px] uppercase tracking-[0.06em] text-[#56524C] font-medium">
-        {label}
       </span>
     </div>
   );
 }
 
+function MetricChip({
+  icon,
+  value,
+  label,
+  color,
+}: {
+  icon: React.ReactNode;
+  value: string | number;
+  label: string;
+  color: string;
+}) {
+  return (
+    <div
+      className="flex-1 min-w-[92px] flex flex-col gap-1.5 px-3.5 py-2.5 rounded-[10px] transition-colors duration-150"
+      style={{ background: "#201E1D", border: "1px solid #2C2C2B" }}
+    >
+      <span style={{ color }}>{icon}</span>
+      <div>
+        <p className="text-[19px] font-bold leading-none text-[#EDEBE6] tracking-[-0.01em]">
+          {value}
+        </p>
+        <p className="text-[10px] text-[#56534D] mt-1 uppercase tracking-[0.07em] font-semibold">
+          {label}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── bottom-right action buttons — behavior/markup preserved as-is,
+   only recolored to the flat muted palette on hover ── */
+function ActionBtn({
+  icon,
+  label,
+  visible,
+  danger,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  visible: boolean;
+  danger?: boolean;
+  onClick?: (e: React.MouseEvent) => void;
+}) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      title={label}
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center transition-colors duration-150"
+      style={{
+        opacity: visible ? 1 : 0,
+        pointerEvents: visible ? "auto" : "none",
+        background: hov
+          ? danger
+            ? "rgba(201,123,118,0.12)"
+            : "rgba(158,196,242,0.10)"
+          : "#201E1D",
+        border: `1px solid ${hov ? (danger ? "rgba(201,123,118,0.30)" : "rgba(158,196,242,0.25)") : "#2C2C2B"}`,
+        color: hov ? (danger ? "#C97B76" : "#9EC4F2") : "#56534D",
+      }}
+    >
+      {icon}
+    </button>
+  );
+}
+
+function MetaChip({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-[#56534D]">{icon}</span>
+      <span className="text-[11px] text-[#56534D]">{label}</span>
+      <span className="text-[11px] text-[#8A8780] font-medium">{value}</span>
+    </div>
+  );
+}
+
+function MetaDot() {
+  return (
+    <span className="w-[3px] h-[3px] rounded-full bg-[#2C2C2B] flex-shrink-0" />
+  );
+}
+
 function ManagerTeamList({
   teams,
-  search,
-  statusFilter,
-  healthFilter,
-  sizeFilter,
-  sortFilter,
+  search = "",
+  statusFilter = "All Status",
+  projectFilter = "All Projects",
+  sortFilter = "",
   onSelectTeam,
+  onEditTeam,
 }: Props) {
-  const source = teams && teams.length > 0 ? teams : DUMMY_TEAMS;
-  let filtered = [...source];
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  if (search) {
-    filtered = filtered.filter(
+  const sourceTeams = teams && teams.length > 0 ? teams : managerTeams;
+
+  let filteredTeams = [...sourceTeams];
+
+  if (search.trim()) {
+    const q = search.toLowerCase();
+    filteredTeams = filteredTeams.filter(
       (t) =>
-        t.name.toLowerCase().includes(search.toLowerCase()) ||
-        t.manager.toLowerCase().includes(search.toLowerCase()),
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q),
     );
   }
-  if (statusFilter !== "All Status")
-    filtered = filtered.filter((t) => t.status === statusFilter);
-  if (healthFilter !== "All Health")
-    filtered = filtered.filter((t) => t.health === healthFilter);
-  if (sizeFilter !== "All Sizes") {
-    filtered = filtered.filter((t) => {
-      if (sizeFilter === "Small") return t.members <= 5;
-      if (sizeFilter === "Medium") return t.members >= 6 && t.members <= 10;
-      if (sizeFilter === "Large") return t.members >= 11;
-      return true;
-    });
-  }
-  if (sortFilter === "Most Members")
-    filtered.sort((a, b) => b.members - a.members);
-  if (sortFilter === "Most Active")
-    filtered.sort((a, b) => b.activeTasks - a.activeTasks);
-  if (sortFilter === "Highest Completion")
-    filtered.sort((a, b) => b.completionRate - a.completionRate);
-  if (sortFilter === "Needs Attention")
-    filtered.sort((a) => (a.health === "Needs Attention" ? -1 : 1));
 
-  if (filtered.length === 0) {
+  if (statusFilter && statusFilter !== "All Status") {
+    filteredTeams = filteredTeams.filter((t) => t.status === statusFilter);
+  }
+
+  if (projectFilter && projectFilter !== "All Projects") {
+    switch (projectFilter) {
+      case "1-2 Projects":
+        filteredTeams = filteredTeams.filter((t) => t.activeProjects <= 2);
+        break;
+      case "3-5 Projects":
+        filteredTeams = filteredTeams.filter(
+          (t) => t.activeProjects >= 3 && t.activeProjects <= 5,
+        );
+        break;
+      case "6+ Projects":
+        filteredTeams = filteredTeams.filter((t) => t.activeProjects >= 6);
+        break;
+    }
+  }
+
+  switch (sortFilter) {
+    case "Newest First":
+      filteredTeams.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+      break;
+    case "Most Members":
+      filteredTeams.sort((a, b) => b.members - a.members);
+      break;
+    case "Most Active":
+      filteredTeams.sort((a, b) => b.activeTasks - a.activeTasks);
+      break;
+    case "Highest Completion":
+      filteredTeams.sort(
+        (a, b) =>
+          b.completedTasks / b.totalTasks - a.completedTasks / a.totalTasks,
+      );
+      break;
+  }
+
+  if (filteredTeams.length === 0) {
     return (
-      <div className="mt-16 flex flex-col items-center justify-center text-center">
-        <div className="w-12 h-12 rounded-full bg-[#242421] border border-[#2E2E2B] flex items-center justify-center mb-4">
-          <Users size={18} className="text-[#504E4A]" />
+      <div className="mt-20 flex flex-col items-center justify-center text-center">
+        <div className="w-14 h-14 rounded-full bg-[#201E1D] border border-[#2C2C2B] flex items-center justify-center mb-4">
+          <Crown size={20} className="text-[#56534D]" />
         </div>
-        <p className="text-[14px] font-medium text-[#8A847D]">No teams found</p>
-        <p className="text-[12px] text-[#56524C] mt-1">
+        <p className="text-[15px] font-medium text-[#8A8780]">No teams found</p>
+        <p className="text-[13px] text-[#56534D] mt-1">
           Try adjusting your filters
         </p>
       </div>
@@ -300,168 +471,460 @@ function ManagerTeamList({
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-3">
-      {filtered.map((team) => {
+    <div className="mt-6 flex flex-col gap-4">
+      {filteredTeams.map((team) => {
         const statusStyle = getStatusStyle(team.status);
-        const healthStyle = getHealthStyle(team.health);
-        const HealthIcon = healthStyle.icon;
-        const barColor = getBarColor(team.completionRate);
+        const healthStyle = getHealthStyle(team.teamHealth.status);
+        const isHovered = hoveredId === team.id;
+
+        const visibleMembers = team.membersPreview.slice(0, 4);
+        const extraMembers = team.membersPreview.length - visibleMembers.length;
 
         return (
           <div
             key={team.id}
-            onClick={() => onSelectTeam(team)}
+            onClick={() => onSelectTeam?.(team)}
+            onMouseEnter={() => setHoveredId(team.id)}
+            onMouseLeave={() => setHoveredId(null)}
             className="
-              group cursor-pointer
-              rounded-[20px]
-              border border-[#2A2A27]
-              bg-[#1E1E1C]
-              px-5 py-5
-              hover:border-[#363632]
-              hover:bg-[#222220]
-              transition-all duration-200
+              group
+              rounded-[18px]
+              border border-[#323230]
+              bg-[#1C1A19]
+              hover:bg-[#201E1D]
+              hover:border-[#3A3A39]
+              px-8 py-6
+              cursor-pointer
+              transition-colors duration-150
             "
           >
-            {/* ── row 1: name + status badge ── */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                {/* team initial badge */}
-                <div className="w-[38px] h-[38px] rounded-[10px] bg-[#252522] border border-[#2E2E2B] flex items-center justify-center text-[13px] font-bold text-[#D5D1CB] flex-shrink-0 group-hover:border-[#3A3A37] transition-colors">
-                  {team.name.charAt(0)}
+            <div className="flex items-start gap-7 flex-wrap lg:flex-nowrap">
+              {/* ── LEFT: team overview ── */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-3.5">
+                  <div
+                    className="w-[44px] h-[44px] rounded-[12px] flex items-center justify-center shrink-0"
+                    style={{
+                      background: "rgba(158,196,242,0.10)",
+                      border: "1px solid rgba(158,196,242,0.25)",
+                    }}
+                  >
+                    <Layers size={19} style={{ color: "#9EC4F2" }} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 flex-wrap mb-1">
+                      <h3 className="text-[18px] font-semibold text-[#EDEBE6] tracking-[-0.01em] truncate">
+                        {team.name}
+                      </h3>
+                      <span
+                        className="px-2.5 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium tracking-wide shrink-0"
+                        style={{
+                          background: statusStyle.bg,
+                          color: statusStyle.text,
+                        }}
+                      >
+                        {statusStyle.label}
+                      </span>
+                    </div>
+
+                    <p className="text-[13px] text-[#6B6560] leading-relaxed max-w-[520px]">
+                      {team.description}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="min-w-0">
-                  <h3 className="text-[15px] font-semibold text-[#F5F3EF] truncate leading-tight">
-                    {team.name}
-                  </h3>
-                  <p className="text-[12px] text-[#66625D] mt-0.5">
-                    <span className="text-[#8A847D]">{team.manager}</span>
-                    <span className="mx-1.5 text-[#34342F]">·</span>
-                    {team.department}
+                {/* task metrics — 6 cards: original 4 + pending approvals/reviews */}
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <MetricChip
+                    icon={<ListChecks size={13} />}
+                    value={team.totalTasks}
+                    label="Total"
+                    color="#9EC4F2"
+                  />
+                  <MetricChip
+                    icon={<CheckCircle2 size={13} />}
+                    value={team.completedTasks}
+                    label="Completed"
+                    color="#6FA383"
+                  />
+                  <MetricChip
+                    icon={<Hourglass size={13} />}
+                    value={team.activeTasks}
+                    label="Active"
+                    color="#D3A566"
+                  />
+                  <MetricChip
+                    icon={<AlertTriangle size={13} />}
+                    value={team.overdueTasks}
+                    label="Overdue"
+                    color="#CE7253"
+                  />
+                  <MetricChip
+                    icon={<ClipboardCheck size={13} />}
+                    value={team.pendingApprovals}
+                    label="Pending Approvals"
+                    color="#C97B76"
+                  />
+                  <MetricChip
+                    icon={<FileSearch size={13} />}
+                    value={team.pendingReviews}
+                    label="Pending Reviews"
+                    color="#8A8780"
+                  />
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B] my-4" />
+
+                {/* bottom stats — spread across the full width so the
+                    left column doesn't sit half-empty next to the panel */}
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <span className="text-[12px] text-[#8A8780] flex items-center gap-1.5">
+                    <Users2 size={13} className="text-[#56534D]" />
+                    {team.members} members
+                  </span>
+
+                  <span
+                    className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
+                    style={{
+                      background: "rgba(158,196,242,0.10)",
+                      color: "#9EC4F2",
+                    }}
+                  >
+                    <FolderKanban size={13} />
+                    {team.activeProjects} active projects
+                  </span>
+
+                  <span
+                    className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
+                    style={{
+                      background: "rgba(201,123,118,0.10)",
+                      color: "#C97B76",
+                    }}
+                  >
+                    <ClipboardCheck size={13} />
+                    {team.pendingApprovals} approvals due
+                  </span>
+
+                  <span
+                    className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
+                    style={{
+                      background: "rgba(138,135,128,0.10)",
+                      color: "#C2BDB6",
+                    }}
+                  >
+                    <FileSearch size={13} />
+                    {team.pendingReviews} reviews due
+                  </span>
+
+                  <div className="flex gap-x-2 items-center">
+                    <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold">
+                      My Role
+                    </p>
+                    <span
+                      className="inline-flex items-center gap-2 px-3 h-[24px] rounded-[7px] text-[12px] font-medium"
+                      style={{
+                        background: "rgba(158,196,242,0.10)",
+                        border: "1px solid rgba(158,196,242,0.22)",
+                        color: "#9EC4F2",
+                      }}
+                    >
+                      <FolderKanban size={13} />
+                      {team.myRole}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B] my-4" />
+
+                {/* connected projects */}
+                <div className="mb-4">
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-1.5 flex items-center gap-1.5">
+                    <FolderKanban size={12} />
+                    Connected Projects
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {team.connectedProjects.map((p, i) => (
+                      <span
+                        key={i}
+                        className="px-3 h-[24px] rounded-[7px] inline-flex items-center text-[12px] font-medium"
+                        style={{
+                          background: "rgba(138,135,128,0.10)",
+                          border: "1px solid rgba(138,135,128,0.22)",
+                          color: "#C2BDB6",
+                        }}
+                      >
+                        {p}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* info grid — spread to 3 columns so the bottom-left
+                    area fills out instead of leaving a bare 2-col grid */}
+                <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                  <InfoRow
+                    icon={<Building2 size={12} />}
+                    label="Department"
+                    value={team.department}
+                    tone={{
+                      bg: "rgba(138,135,128,0.10)",
+                      border: "rgba(138,135,128,0.22)",
+                      text: "#C2BDB6",
+                    }}
+                  />
+                  <InfoRow
+                    icon={<Wallet size={12} />}
+                    label="Team Budget"
+                    value={team.budget ?? "No Budget Provided"}
+                    tone={{
+                      bg: "rgba(206,114,83,0.10)",
+                      border: "rgba(206,114,83,0.25)",
+                      text: "#CE7253",
+                    }}
+                  />
+                  <InfoRow
+                    icon={<Timer size={12} />}
+                    label="Current Sprint"
+                    value={team.currentSprint ?? "No active sprint"}
+                    tone={{
+                      bg: "rgba(158,196,242,0.10)",
+                      border: "rgba(158,196,242,0.25)",
+                      text: "#9EC4F2",
+                    }}
+                  />
+                  <InfoRow
+                    icon={<CalendarPlus size={12} />}
+                    label="Team Created"
+                    value={formatDate(team.createdAt)}
+                    tone={{
+                      bg: "rgba(111,163,131,0.10)",
+                      border: "rgba(111,163,131,0.22)",
+                      text: "#6FA383",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* ── RIGHT: top performer / member preview / team health / focus today ── */}
+              <div
+                className="
+                  w-full lg:w-[300px] shrink-0
+                  rounded-[14px]
+                  border border-[#2C2C2B]
+                  bg-[#201E1D]
+                  px-5 py-4
+                  flex flex-col gap-3.5
+                "
+              >
+                {/* top performer */}
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                    <Trophy size={12} />
+                    Top Performer
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-[36px] h-[36px] rounded-full border flex items-center justify-center shrink-0"
+                      style={{
+                        background: "rgba(206,114,83,0.12)",
+                        borderColor: "rgba(206,114,83,0.30)",
+                      }}
+                    >
+                      <span
+                        className="text-[11px] font-bold"
+                        style={{ color: "#CE7253" }}
+                      >
+                        {getInitials(team.topPerformer.name)}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-medium text-[#EDEBE6] truncate">
+                        {team.topPerformer.name}
+                      </p>
+                      <p className="text-[11px] text-[#56534D] truncate">
+                        {team.topPerformer.role}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 mt-2.5 flex-wrap">
+                    <span
+                      className="px-2 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium"
+                      style={{
+                        background: "rgba(111,163,131,0.12)",
+                        color: "#6FA383",
+                      }}
+                    >
+                      {team.topPerformer.completedTasks} tasks done
+                    </span>
+                    <span
+                      className="px-2 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium"
+                      style={{
+                        background: "rgba(158,196,242,0.12)",
+                        color: "#9EC4F2",
+                      }}
+                    >
+                      {team.topPerformer.completionRate}% completion
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B]" />
+
+                {/* member preview — first 4, then a +N badge */}
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                    <Users2 size={12} />
+                    Member Preview
+                  </p>
+                  <div className="flex flex-col gap-2.5">
+                    {visibleMembers.map((mate, i) => {
+                      const tone = AVATAR_TONES[i % AVATAR_TONES.length];
+                      return (
+                        <div key={i} className="flex items-center gap-2.5">
+                          <div
+                            className="w-[26px] h-[26px] rounded-full border flex items-center justify-center shrink-0"
+                            style={{
+                              background: `${tone}1F`,
+                              borderColor: `${tone}45`,
+                            }}
+                          >
+                            <span
+                              className="text-[9px] font-bold"
+                              style={{ color: tone }}
+                            >
+                              {getInitials(mate.name)}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[12px] font-medium text-[#EDEBE6] truncate">
+                              {mate.name}
+                            </p>
+                            <p className="text-[10.5px] text-[#56534D] truncate">
+                              {mate.role}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {extraMembers > 0 && (
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-[26px] h-[26px] rounded-full border border-[#2C2C2B] bg-[#242220] flex items-center justify-center shrink-0">
+                          <span className="text-[9px] font-semibold text-[#8A8780]">
+                            +{extraMembers}
+                          </span>
+                        </div>
+                        <span className="text-[11.5px] text-[#56534D]">
+                          {extraMembers} more{" "}
+                          {extraMembers === 1 ? "member" : "members"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B]" />
+
+                {/* team health */}
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                    <HeartPulse size={12} />
+                    Team Health
+                  </p>
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-[6px] text-[11px] font-medium mb-2"
+                    style={{
+                      background: healthStyle.bg,
+                      color: healthStyle.text,
+                    }}
+                  >
+                    <span
+                      className="w-[6px] h-[6px] rounded-full"
+                      style={{ background: healthStyle.dot }}
+                    />
+                    {team.teamHealth.status}
+                  </span>
+                  <p className="text-[12px] text-[#8A8780] leading-relaxed">
+                    {team.teamHealth.message}
+                  </p>
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B]" />
+
+                {/* focus today */}
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                    <Activity size={12} />
+                    Focus Today
+                  </p>
+                  <p className="text-[12px] text-[#C2BDB6] leading-relaxed">
+                    Team logged{" "}
+                    <span className="text-[#9EC4F2] font-medium">
+                      {team.focusToday}
+                    </span>{" "}
+                    of combined focus time today.
                   </p>
                 </div>
               </div>
-
-              {/* status badge */}
-              <div
-                className="flex items-center gap-1.5 px-2.5 h-[26px] rounded-full flex-shrink-0 text-[10.5px] font-semibold border"
-                style={{
-                  background: statusStyle.bg,
-                  color: statusStyle.text,
-                  borderColor: statusStyle.border,
-                }}
-              >
-                <span
-                  className="w-[5px] h-[5px] rounded-full"
-                  style={{ background: statusStyle.dot }}
-                />
-                {statusStyle.label}
-              </div>
             </div>
 
-            {/* ── row 2: progress bar ── */}
-            <div className="mt-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] uppercase tracking-[0.07em] text-[#56524C] font-semibold flex items-center gap-1.5">
-                  Completion
-                  <TrendIcon trend={team.trend} />
-                </span>
-                <span
-                  className="text-[12px] font-semibold"
-                  style={{ color: barColor }}
-                >
-                  {team.completionRate}%
-                </span>
-              </div>
-              <div className="h-[4px] rounded-full bg-[#262624] overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${team.completionRate}%`,
-                    background: barColor,
-                  }}
+            {/* ── FOOTER: meta + action buttons — markup/behavior preserved
+                 exactly, buttons keep a fixed 30x30 hit area so nothing
+                 shifts on hover ── */}
+            <div className="h-[1px] bg-[#2C2C2B] my-4" />
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <MetaChip
+                  icon={<Clock size={10} />}
+                  label="Updated"
+                  value={formatDate(team.updatedAt ?? team.createdAt)}
+                />
+                <MetaDot />
+                <MetaChip
+                  icon={<Hash size={10} />}
+                  label="ID"
+                  value={team.id.split("-").slice(-1)[0]}
+                />
+                <MetaDot />
+                <MetaChip
+                  icon={<Users2 size={10} />}
+                  label="Members"
+                  value={`${team.members} people`}
                 />
               </div>
-            </div>
 
-            {/* ── row 3: stats ── */}
-            <div className="mt-4 h-[1px] bg-[#252522]" />
-            <div className="mt-4 flex items-center gap-6">
-              <StatPill value={team.members} label="Members" />
-              <StatPill value={team.activeTasks} label="Active" />
-              <StatPill value={team.overdueTasks} label="Overdue" warn />
-              <StatPill value={team.blockedCount ?? 0} label="Blocked" warn />
-              <StatPill value={team.completedTasks} label="Done" />
-
-              {/* avatar stack */}
-              <div className="ml-auto flex items-center gap-0">
-                {(team.avatarColors ?? []).slice(0, 3).map((color, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      background: `${color}22`,
-                      borderColor: `${color}40`,
-                      color,
-                      zIndex: 3 - i,
-                    }}
-                    className="w-[24px] h-[24px] rounded-full border-[1.5px] flex items-center justify-center text-[9px] font-bold -ml-2 first:ml-0"
-                  >
-                    {getInitials(team.manager)[i] ?? team.name[i] ?? "?"}
-                  </div>
-                ))}
-                {team.members > 3 && (
-                  <div className="w-[24px] h-[24px] rounded-full bg-[#252522] border border-[#2E2E2B] flex items-center justify-center text-[8px] font-semibold text-[#8A847D] -ml-2">
-                    +{team.members - 3}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* ── row 4: health + meta + view ── */}
-            <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3 flex-wrap">
-                {/* health pill */}
-                <div
-                  className="flex items-center gap-1.5 px-2.5 h-[24px] rounded-full text-[10px] font-semibold border"
-                  style={{
-                    background: healthStyle.bg,
-                    color: healthStyle.text,
-                    borderColor: healthStyle.border,
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <ActionBtn
+                  icon={<Eye size={13} />}
+                  label="View"
+                  visible={isHovered}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectTeam?.(team);
                   }}
-                >
-                  <HealthIcon size={10} />
-                  {team.health}
-                </div>
-
-                {/* meta */}
-                <div className="flex items-center gap-1.5 text-[11px] text-[#56524C]">
-                  <Clock size={10} />
-                  {team.lastActivity}
-                </div>
-
-                <span className="text-[11px] text-[#56524C]">
-                  Since {team.createdAt}
-                </span>
+                />
+                <ActionBtn
+                  icon={<Pencil size={13} />}
+                  label="Edit"
+                  visible={isHovered}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditTeam?.(team);
+                  }}
+                />
+                <ActionBtn
+                  icon={<Archive size={13} />}
+                  label="Archive"
+                  visible={isHovered}
+                  danger
+                />
+                <ActionBtn
+                  icon={<MoreHorizontal size={13} />}
+                  label="More"
+                  visible={isHovered}
+                />
               </div>
-
-              {/* view button */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectTeam(team);
-                }}
-                className="
-                  h-[30px] px-3 rounded-[8px]
-                  border border-[#2A2A27]
-                  text-[#8A847D] text-[11px] font-medium
-                  flex items-center gap-1.5
-                  group-hover:border-[#363632] group-hover:text-[#C2BDB6]
-                  transition-all duration-200
-                "
-              >
-                View
-                <ChevronRight size={11} />
-              </button>
             </div>
           </div>
         );

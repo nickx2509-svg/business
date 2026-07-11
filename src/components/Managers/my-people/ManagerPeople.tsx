@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import React, { useState } from "react";
 import ManagerPeopleFilter from "./ManagerPeopleFilter";
 import PeopleList from "./PeopleList";
-import { people } from "./people-data";
+
 import PeopleDrawer from "./PeopleDrawer";
+
+import { useManagerPeople } from "../../../hook/manager/people/useManagerPeople";
 
 function ManagerPeople() {
   const [team, setTeam] = useState("All Teams");
@@ -16,6 +18,7 @@ function ManagerPeople() {
   const [search, setSearch] = useState("");
   const [selectedPerson, setSelectedPerson] = useState<any>(null);
   const [openDrawer, setOpenDrawer] = useState(false);
+  const { people } = useManagerPeople();
   return (
     <div className="p-3">
       {/* HEADER */}

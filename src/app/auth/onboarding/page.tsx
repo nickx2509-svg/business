@@ -1,10 +1,10 @@
-import OnBoardingForm from "@/components/auth/OnBoardingForm";
 import React from "react";
+import OnboardingForm from "../../../components/auth/OnBoardingForm";
 
 function OnBoarding() {
   return (
     <div>
-      <OnBoardingForm />
+      <OnboardingForm />
     </div>
   );
 }

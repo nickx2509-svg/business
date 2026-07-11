@@ -1,127 +1,71 @@
-export const teams = [
+export const managerTeams = [
   {
-    id: "team_1",
-    name: "Frontend Team",
-    manager: "Sarah Johnson",
-    teamLead: "Alex Miller",
-    department: "Product Engineering",
-    createdAt: "Jan 2026",
+    id: "TEAM-001",
 
-    members: 8,
+    name: "Backend Engineering",
+
+    description: "Responsible for APIs, infrastructure and backend services.",
 
     status: "ACTIVE",
-    health: "Healthy",
 
-    completionRate: 92,
-
-    activeTasks: 24,
-    overdueTasks: 1,
-
-    lastActivity: "2 hours ago",
-  },
-
-  {
-    id: "team_2",
-    name: "Backend Team",
-    manager: "David Chen",
-    teamLead: "Ryan Cooper",
-    department: "Platform Engineering",
-    createdAt: "Dec 2025",
-
-    members: 11,
-
-    status: "ACTIVE",
-    health: "Stable",
-
-    completionRate: 81,
-
-    activeTasks: 31,
+    // Metric cards
+    totalTasks: 182,
+    completedTasks: 161,
+    activeTasks: 17,
     overdueTasks: 4,
 
-    lastActivity: "45 minutes ago",
-  },
-
-  {
-    id: "team_3",
-    name: "Design Team",
-    manager: "Emma Wilson",
-    teamLead: "Sophia Taylor",
-    department: "Design",
-    createdAt: "Feb 2026",
-
-    members: 5,
-
-    status: "ACTIVE",
-    health: "Healthy",
-
-    completionRate: 96,
-
-    activeTasks: 12,
-    overdueTasks: 0,
-
-    lastActivity: "15 minutes ago",
-  },
-
-  {
-    id: "team_4",
-    name: "QA Team",
-    manager: "Michael Brown",
-    teamLead: "Daniel Scott",
-    department: "Quality Assurance",
-    createdAt: "Nov 2025",
-
-    members: 6,
-
-    status: "PENDING",
-    health: "Needs Attention",
-
-    completionRate: 58,
-
-    activeTasks: 18,
-    overdueTasks: 8,
-
-    lastActivity: "1 day ago",
-  },
-
-  {
-    id: "team_5",
-    name: "Operations Team",
-    manager: "James Carter",
-    teamLead: "William Green",
-    department: "Operations",
-    createdAt: "Oct 2025",
-
+    // Bottom row
     members: 14,
+    activeProjects: 5,
+    myRole: "Engineering Manager",
+    pendingApprovals: 8,
+    pendingReviews: 11,
 
-    status: "ACTIVE",
-    health: "Stable",
+    connectedProjects: [
+      "Workforce OS",
+      "Business Dashboard",
+      "Authentication Service",
+    ],
 
-    completionRate: 76,
+    department: "Engineering",
 
-    activeTasks: 42,
-    overdueTasks: 3,
+    budget: "$245,000",
 
-    lastActivity: "3 hours ago",
-  },
+    currentSprint: "Sprint 18",
 
-  {
-    id: "team_6",
-    name: "Sales Team",
-    manager: "Olivia Martin",
-    teamLead: "Noah Walker",
-    department: "Revenue",
-    createdAt: "Sep 2025",
+    createdAt: "2025-01-12",
 
-    members: 10,
+    // Right Panel
+    topPerformer: {
+      name: "Meet Jain",
+      role: "Backend Engineer",
+      completedTasks: 26,
+      completionRate: 97,
+    },
+    membersPreview: [
+      {
+        name: "Meet Jain",
+        role: "Backend Engineer",
+      },
+      {
+        name: "James Walker",
+        role: "Backend Engineer",
+      },
+      {
+        name: "Sophia Lee",
+        role: "DevOps Engineer",
+      },
+      {
+        name: "Daniel Kim",
+        role: "Backend Engineer",
+      },
+    ],
 
-    status: "REJECTED",
-    health: "Needs Attention",
+    teamHealth: {
+      status: "Healthy",
+      message: "Project delivery is on schedule with no major blockers.",
+    },
 
-    completionRate: 49,
-
-    activeTasks: 16,
-    overdueTasks: 12,
-
-    lastActivity: "2 days ago",
+    focusToday: "38h",
   },
 ];

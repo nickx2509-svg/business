@@ -28,32 +28,51 @@ interface Project {
 }
 
 interface Person {
-  id: string;
+  userId: string;
+
   name: string;
+
   email: string;
+
+  avatar: string;
+
   role: string;
-  globalJobTitle: string;
-  employeeId: string;
+
+  jobTitle: string;
+
   department: string;
-  teams: (string | Team)[];
-  projects: (string | Project)[];
-  employmentType?: string;
-  workMode?: string;
-  location?: string;
+
+  teams: string[];
+
+  projects: string[];
+
   joinedAt: string;
+
   status: string;
+
   executionHealth: string;
-  lastActive: string;
+
   workload: number;
+
   productivity: number;
+
   quality: number;
+
   totalTasks: number;
+
   completedTasks: number;
+
+  pendingTasks: number;
+
+  blockedTasks: number;
+
   pendingReview: number;
+
   focusToday: string;
-  currentTask: string;
-  currentProject?: string;
-  managers?: { name: string }[];
+
+  currentTask: string | null;
+
+  currentProject: string | null;
 }
 
 interface Props {
@@ -425,7 +444,7 @@ function PersonRow({
 
             {/* job title */}
             <p className="font-sans text-[11.5px] text-[#4A4642] mb-3">
-              {person.globalJobTitle}
+              {person.JobTitle}
             </p>
 
             {/* dept + teams + projects */}
@@ -480,28 +499,6 @@ function PersonRow({
                   {person.employeeId}
                 </span>
               </div>
-              {person.location && (
-                <>
-                  <span className="w-[2px] h-[2px] rounded-full bg-[#36332F]" />
-                  <div className="flex items-center gap-1">
-                    <MapPin size={9} className="text-[#38352F]" />
-                    <span className="font-sans text-[9.5px] text-[#46433F]">
-                      {person.location}
-                    </span>
-                  </div>
-                </>
-              )}
-              {person.workMode && (
-                <>
-                  <span className="w-[2px] h-[2px] rounded-full bg-[#36332F]" />
-                  <div className="flex items-center gap-1">
-                    <Monitor size={9} className="text-[#38352F]" />
-                    <span className="font-sans text-[9.5px] text-[#46433F]">
-                      {person.workMode}
-                    </span>
-                  </div>
-                </>
-              )}
             </div>
           </div>
         </div>
@@ -523,9 +520,6 @@ function PersonRow({
               {person.executionHealth}
             </span>
           </div>
-          <span className="font-sans text-[9.5px] text-[#40403C]">
-            {person.lastActive}
-          </span>
         </div>
       </div>
 
@@ -613,7 +607,6 @@ function PersonRow({
         </div>
 
         <div className="flex items-start gap-6 flex-shrink-0 flex-wrap">
-          <Stat label="Employment" value={person.employmentType ?? "—"} />
           <Stat
             label="Joined"
             value={
@@ -631,12 +624,6 @@ function PersonRow({
                 : "—"
             }
           />
-          {person.managers && person.managers.length > 0 && (
-            <Stat
-              label="Manager"
-              value={person.managers.map((m) => m.name).join(", ")}
-            />
-          )}
         </div>
       </div>
     </div>
@@ -661,7 +648,7 @@ export default function PeopleList({
     filtered = filtered.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.globalJobTitle.toLowerCase().includes(q) ||
+        p.JobTitle.toLowerCase().includes(q) ||
         p.department.toLowerCase().includes(q) ||
         p.teams?.some((t) => teamName(t).toLowerCase().includes(q)) ||
         p.projects?.some((pr) => projName(pr).toLowerCase().includes(q)),
@@ -710,7 +697,7 @@ export default function PeopleList({
     <div className="mt-5 flex flex-col gap-3">
       {filtered.map((person) => (
         <PersonRow
-          key={person.id}
+          key={person.userId}
           person={person}
           onClick={() => onSelectPerson?.(person)}
         />

@@ -114,187 +114,83 @@ export const teamDummyData = [
     description:
       "Responsible for APIs, infrastructure, databases and backend architecture.",
 
-    department: "Engineering",
-
-    manager: "Sarah Johnson",
-
     status: "ACTIVE",
 
-    employees: 14,
+    department: "Engineering",
 
-    projects: 5,
+    manager: {
+      name: "Sarah Johnson",
+      role: "Engineering Manager",
+    },
 
-    tasks: 182,
-
+    // Metric Cards
+    totalTasks: 182,
     completedTasks: 161,
+    activeTasks: 17,
+    overdueTasks: 4,
+    pendingApprovals: 8,
+    pendingReviews: 14,
 
-    pendingTasks: 21,
+    members: 14,
 
-    productivity: 91,
+    activeProjects: 5,
 
-    quality: 95,
+    connectedProjects: [
+      "Workforce OS",
+      "Authentication Service",
+      "Business Dashboard",
+    ],
 
-    workload: 72,
+    budget: "$245,000",
 
-    utilization: 84,
-
-    focusToday: "38h",
+    currentSprint: "Sprint 18",
 
     createdAt: "2025-01-12",
 
-    updatedAt: "2026-06-21",
-  },
-
-  {
-    id: "team_002",
-
-    name: "Frontend Team",
-
-    description: "Builds dashboards, customer interfaces and internal tools.",
-
-    department: "Engineering",
-
-    manager: "David Chen",
-
-    status: "ACTIVE",
-
-    employees: 9,
-
-    projects: 4,
-
-    tasks: 142,
-
-    completedTasks: 127,
-
-    pendingTasks: 15,
-
-    productivity: 89,
-
-    quality: 92,
-
-    workload: 64,
-
-    utilization: 79,
-
-    focusToday: "26h",
-
-    createdAt: "2025-02-02",
-
-    updatedAt: "2026-06-18",
-  },
-
-  {
-    id: "team_003",
-
-    name: "Product Design",
-
-    description: "Creates product UX, design systems and user research.",
-
-    department: "Design",
-
-    manager: "Emma Wilson",
-
-    status: "ACTIVE",
-
-    employees: 7,
-
-    projects: 3,
-
-    tasks: 84,
-
-    completedTasks: 78,
-
-    pendingTasks: 6,
-
-    productivity: 97,
-
-    quality: 98,
-
-    workload: 48,
-
-    utilization: 71,
-
-    focusToday: "18h",
-
-    createdAt: "2025-03-08",
-
-    updatedAt: "2026-06-30",
-  },
-
-  {
-    id: "team_004",
-
-    name: "Growth Marketing",
-
-    description: "Handles campaigns, SEO, paid ads and content strategy.",
-
-    department: "Marketing",
-
-    manager: "Sophia Lee",
-
-    status: "ACTIVE",
-
-    employees: 8,
-
-    projects: 6,
-
-    tasks: 103,
-
-    completedTasks: 82,
-
-    pendingTasks: 21,
-
-    productivity: 79,
-
-    quality: 86,
-
-    workload: 82,
-
-    utilization: 90,
-
-    focusToday: "22h",
-
-    createdAt: "2025-04-11",
-
-    updatedAt: "2026-06-28",
-  },
-
-  {
-    id: "team_005",
-
-    name: "DevOps",
-
-    description:
-      "Maintains CI/CD, cloud infrastructure and production systems.",
-
-    department: "Engineering",
-
-    manager: "Alex Carter",
-
-    status: "ARCHIVED",
-
-    employees: 5,
-
-    projects: 2,
-
-    tasks: 41,
-
-    completedTasks: 41,
-
-    pendingTasks: 0,
-
-    productivity: 100,
-
-    quality: 99,
-
-    workload: 0,
-
-    utilization: 0,
-
-    focusToday: "0h",
-
-    createdAt: "2024-10-08",
-
-    updatedAt: "2026-03-01",
+    focusToday: "38h",
+
+    topPerformer: {
+      name: "Meet Jain",
+      role: "Backend Engineer",
+      completedTasks: 26,
+      completionRate: 97,
+    },
+    membersPreview: [
+      {
+        name: "Lucas Brown",
+        role: "Marketing Specialist",
+        activity: "Planning Q3 Growth Campaign",
+      },
+      {
+        name: "Sophia Martin",
+        role: "SEO Specialist",
+        activity: "Optimizing Landing Pages",
+      },
+      {
+        name: "Daniel Kim",
+        role: "Content Strategist",
+        activity: "Writing Product Launch Content",
+      },
+      {
+        name: "Emma Davis",
+        role: "Performance Marketer",
+        activity: "Managing Google Ads Campaigns",
+      },
+      {
+        name: "Noah Wilson",
+        role: "Social Media Manager",
+        activity: "Scheduling LinkedIn Posts",
+      },
+      {
+        name: "Olivia Smith",
+        role: "Email Marketing Specialist",
+        activity: "Building Newsletter Campaign",
+      },
+    ],
+
+    teamHealth: {
+      status: "Healthy",
+      message: "Delivery is on schedule with no critical blockers.",
+    },
   },
 ];

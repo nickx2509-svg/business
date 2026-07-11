@@ -10,6 +10,9 @@ import AdminCreateTeamPanel from "./AdminCreateTeamPanel";
 import { useTeams } from "../../../hook/useTeam";
 import { Plus } from "lucide-react";
 import { TEAM_DEFAULTS, teamDummyData } from "./filter-team.data";
+import EditModal from "../../common/EditModal";
+import EditTeamForm from "./EditTeamForm";
+import { useEditTeam } from "../../../hook/admin/team/useEditTeam";
 
 function AdminTeamPage() {
   const {
@@ -40,6 +43,16 @@ function AdminTeamPage() {
   const [sort, setSort] = useState(TEAM_DEFAULTS.sort);
 
   const [search, setSearch] = useState("");
+
+  const { getTeam, updateTeam, isSaving, error: saveError } = useEditTeam();
+  const [editingTeam, setEditingTeam] = useState<any>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [managerOptions, setManagerOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
+  const [departmentOptions, setDepartmentOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
 
   const filteredTeams = useMemo(() => {
     let result = [...teams];
@@ -86,7 +99,50 @@ function AdminTeamPage() {
 
     return result;
   }, [teams, search, department, manager, status, project, sort]);
+  async function handleEditTeam(
+    team: any,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    setAnchorEl(e.currentTarget);
+    try {
+      const data = await getTeam(team._id ?? team.id);
+      // data.team has the fresh, full team record; data.managerOptions / data.departmentOptions
+      // come straight from your GET route
+      setEditingTeam({
+        id: data.team._id,
+        name: data.team.name,
+        description: data.team.description,
+        status: data.team.status,
+        managerId: data.team.manager?.id ?? "",
+        departmentId: data.team.department?.id ?? "",
+      });
+      setManagerOptions(data.managerOptions ?? []);
+      setDepartmentOptions(data.departmentOptions ?? []);
+    } catch {
+      setAnchorEl(null);
+    }
+  }
 
+  function closeEditTeam() {
+    setEditingTeam(null);
+    setAnchorEl(null);
+  }
+  async function handleSaveTeam(updated: {
+    name: string;
+    description: string;
+    managerId: string;
+    departmentId: string;
+    status: string;
+  }) {
+    if (!editingTeam) return;
+    try {
+      await updateTeam(editingTeam.id, updated);
+      closeEditTeam();
+      // if useTeams() exposes a refetch function, call it here to refresh the list
+    } catch {
+      // saveError already set by the hook, shown inside the still-open modal
+    }
+  }
   return (
     <div className="p-6">
       {/* ── HEADER ── */}
@@ -237,18 +293,18 @@ transition-all
       </div>
 
       {/* ── ROWS ── */}
-      <div className="mt-8 flex flex-col gap-3">
-        {filteredTeams.map((team) => (
-          <TeamRow
-            key={team.id}
-            team={team}
-            onClick={() => {
-              setSelectedTeam(team);
-              setOpenTeamPanel(true);
-            }}
-          />
-        ))}
-      </div>
+      {/* ── ROWS ── */}
+      <TeamRow
+        search={search}
+        statusFilter={status}
+        departmentFilter={department}
+        sortFilter={sort}
+        onSelectTeam={(team) => {
+          setSelectedTeam(team);
+          setOpenTeamPanel(true);
+        }}
+        onEditTeam={handleEditTeam}
+      />
 
       {/* ── EMPTY ── */}
       {filteredTeams.length === 0 && (
@@ -280,6 +336,26 @@ transition-all
         companyUsesDepartments={companyUsesDepartments}
         role={role}
       />
+
+      {editingTeam && (
+        <EditModal
+          isOpen={!!editingTeam}
+          onClose={closeEditTeam}
+          anchorEl={anchorEl}
+          title={`Edit ${editingTeam.name}`}
+          formId="edit-team-form"
+          isSaving={isSaving}
+          errorMessage={saveError}
+        >
+          <EditTeamForm
+            formId="edit-team-form"
+            team={editingTeam}
+            managerOptions={managerOptions}
+            departmentOptions={departmentOptions}
+            onSubmit={handleSaveTeam}
+          />
+        </EditModal>
+      )}
     </div>
   );
 }

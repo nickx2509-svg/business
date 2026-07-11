@@ -1,9 +1,10 @@
 // api/onboarding/route.ts
-import connectDB from "@/lib/db";
-import Company from "@/model/company.model";
-import Membership from "@/model/membership.model";
+
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { auth } from "../../../auth";
+import connectDB from "../../../lib/db";
+import Company from "../../../model/company.model";
+import Membership from "../../../model/membership.model";
 
 export const POST = async (req: NextRequest) => {
   try {

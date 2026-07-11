@@ -1,7 +1,7 @@
 export const TEAM_DEFAULTS = {
   status: "All Status",
   health: "All Health",
-  size: "All Sizes",
+  projects: "All Projects",
   sort: "Sort By",
 };
 
@@ -25,7 +25,7 @@ export const TEAM_PILL_COLORS = {
     text: "#73D29F",
   },
 
-  size: {
+  projects: {
     bg: "rgba(232,160,48,0.12)",
     border: "rgba(232,160,48,0.20)",
     text: "#F0B85A",
@@ -43,7 +43,7 @@ export const TEAM_ROW_COLORS = {
     text: "#73D29F",
   },
 
-  size: {
+  projects: {
     bg: "rgba(232,160,48,0.08)",
     text: "#F0B85A",
   },
@@ -61,8 +61,11 @@ export const teamHealthOptions = [
   { label: "Needs Attention" },
 ];
 
-export const teamSizeOptions = [
-  { label: "Small" },
-  { label: "Medium" },
-  { label: "Large" },
+export const teamProjectOptions = [
+  { label: "AI Workforce OS" },
+  { label: "Employee Mobile App" },
+  { label: "Admin Dashboard" },
+  { label: "Analytics Platform" },
+  { label: "CRM Integration" },
+  { label: "Customer Portal" },
 ];

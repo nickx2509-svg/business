@@ -1,9 +1,10 @@
 // app/api/me/route.ts
-import { auth } from "@/auth";
-import connectDB from "@/lib/db";
-import User from "@/model/user.model";
-import Membership from "@/model/membership.model";
+
 import { NextResponse } from "next/server";
+import { auth } from "../../../auth";
+import connectDB from "../../../lib/db";
+import User from "../../../model/user.model";
+import Membership from "../../../model/membership.model";
 
 export const GET = async () => {
   try {

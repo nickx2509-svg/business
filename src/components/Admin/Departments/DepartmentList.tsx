@@ -29,6 +29,9 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useDepartments } from "../../../hook/admin/department/useDepartments";
+import EditDepartmentForm from "./EditDepartmentForm";
+import EditModal from "../../common/EditModal";
+import { useEditDepartment } from "../../../hook/admin/department/useEditDepartment";
 
 /* ── Types from real API ── */
 type Department = {
@@ -252,16 +255,20 @@ function MetricPill({
 }
 
 /* ── Action button ── */
+// inside your same file — replace the ActionBtn function
+
 function ActionBtn({
   icon,
   label,
   visible,
   danger,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   visible: boolean;
   danger?: boolean;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const [hov, setHov] = useState(false);
   return (
@@ -269,6 +276,10 @@ function ActionBtn({
       title={label}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
+      onClick={(e) => {
+        e.stopPropagation(); // stop the card's own onClick (onView) from firing
+        onClick?.(e);
+      }}
       className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center transition-all duration-[180ms]"
       style={{
         opacity: visible ? 1 : 0,
@@ -315,9 +326,14 @@ function MetaDot() {
 function DepartmentCard({
   dept,
   onView,
+  onEdit, // NEW
 }: {
   dept: Department;
   onView: (department: Department) => void;
+  onEdit: (
+    department: Department,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) => void; // NEW
 }) {
   const [hovered, setHovered] = useState(false);
   const dc = getDeptConfig(dept.name);
@@ -603,12 +619,14 @@ function DepartmentCard({
         </div>
 
         {/* actions — only visible on hover */}
+        {/* actions — only visible on hover */}
         <div className="flex items-center gap-1 flex-shrink-0">
           <ActionBtn icon={<Eye size={12} />} label="View" visible={hovered} />
           <ActionBtn
             icon={<Pencil size={12} />}
             label="Edit"
             visible={hovered}
+            onClick={(e) => onEdit(dept, e)} // NEW — passes the entity + the click event
           />
           <ActionBtn
             icon={<Archive size={12} />}
@@ -670,10 +688,61 @@ function SkeletonCard() {
 }
 
 /* ── Main list component ── */
-function DepartmentList({ onView }: any) {
-  const { departments, loading, error } = useDepartments();
+// replace your existing DepartmentList function with this
 
-  /* loading */
+function DepartmentList({ onView }: any) {
+  const { departments, loading, error, fetchDepartments } = useDepartments();
+
+  const {
+    getManagers,
+    updateDepartment,
+    isSaving,
+    error: saveError,
+  } = useEditDepartment();
+
+  const [editingDept, setEditingDept] = useState<Department | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [headOptions, setHeadOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
+
+  async function handleEdit(
+    dept: Department,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    setEditingDept(dept);
+    setAnchorEl(e.currentTarget);
+    try {
+      const data = await getManagers();
+      setHeadOptions(data.managers ?? []);
+    } catch {
+      setHeadOptions([]);
+    }
+  }
+
+  function closeEdit() {
+    setEditingDept(null);
+    setAnchorEl(null);
+  }
+
+  async function handleSave(payload: {
+    name: string;
+    description: string;
+    headId: string;
+    budget: number;
+    status: string;
+  }) {
+    if (!editingDept) return;
+    try {
+      await updateDepartment(editingDept._id, payload);
+      await fetchDepartments();
+      closeEdit();
+    } catch {
+      // saveError already set by the hook, shown inside the modal
+    }
+  }
+
+  /* loading / error / empty states — unchanged from your file */
   if (loading && departments.length === 0) {
     return (
       <div className="flex flex-col gap-3">
@@ -684,7 +753,6 @@ function DepartmentList({ onView }: any) {
     );
   }
 
-  /* error */
   if (error) {
     return (
       <div
@@ -705,7 +773,6 @@ function DepartmentList({ onView }: any) {
     );
   }
 
-  /* empty */
   if (departments.length === 0) {
     return (
       <div
@@ -732,11 +799,37 @@ function DepartmentList({ onView }: any) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {departments.map((dept: Department) => (
-        <DepartmentCard key={dept._id} dept={dept} onView={onView} />
-      ))}
-    </div>
+    <>
+      <div className="flex flex-col gap-3">
+        {departments.map((dept: Department) => (
+          <DepartmentCard
+            key={dept._id}
+            dept={dept}
+            onView={onView}
+            onEdit={handleEdit}
+          />
+        ))}
+      </div>
+
+      {editingDept && (
+        <EditModal
+          isOpen={!!editingDept}
+          onClose={closeEdit}
+          anchorEl={anchorEl}
+          title={`Edit ${editingDept.name}`}
+          formId="edit-department-form"
+          isSaving={isSaving}
+          errorMessage={saveError}
+        >
+          <EditDepartmentForm
+            formId="edit-department-form"
+            department={editingDept}
+            headOptions={headOptions}
+            onSubmit={handleSave}
+          />
+        </EditModal>
+      )}
+    </>
   );
 }
 

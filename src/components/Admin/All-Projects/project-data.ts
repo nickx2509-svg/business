@@ -1,8 +1,9 @@
 export const projects = [
   {
-    _id: "1",
+    id: "proj_001",
 
-    title: "AI Workforce Assistant",
+    // Basic
+    name: "AI Workforce Assistant",
 
     description:
       "Building intelligent workforce automation for operational execution.",
@@ -13,69 +14,137 @@ export const projects = [
 
     progress: 62,
 
+    // Organization
+    department: "Engineering",
+
+    manager: {
+      name: "Sarah Johnson",
+      role: "Engineering Manager",
+    },
+
+    connectedTeams: ["Frontend Team", "Backend Team", "AI Team", "QA Team"],
+
+    members: 18,
+
+    // Metrics
     totalTasks: 84,
 
     completedTasks: 52,
 
-    teamCount: 4,
+    activeTasks: 26,
 
-    memberCount: 18,
+    blockedTasks: 6,
 
-    dueDate: "Aug 24",
+    activeSprints: 2,
 
-    health: "Healthy",
-  },
+    pendingApprovals: 5,
 
-  {
-    _id: "2",
+    pendingReviews: 11,
 
-    title: "Mobile CRM Platform",
+    completionRate: 92,
 
-    description:
-      "Cross-platform CRM infrastructure and field sales operations.",
+    // Timeline
+    createdAt: "12 Jan 2026",
 
-    status: "PAUSED",
+    lastUpdated: "2 hours ago",
 
-    priority: "MEDIUM",
+    estimatedCompletion: "24 Aug 2026",
 
-    progress: 34,
+    currentSprint: "Sprint 18",
 
-    totalTasks: 48,
+    // Budget
+    budget: "$148,000",
 
-    completedTasks: 16,
+    budgetUsed: "$97,400",
 
-    teamCount: 2,
+    // Health
+    risk: "Low",
 
-    memberCount: 7,
+    deploymentStatus: "Testing",
 
-    dueDate: "Sep 12",
+    projectHealth: {
+      status: "Healthy",
+      message:
+        "Project execution is progressing on schedule with no major blockers.",
+    },
 
-    health: "Needs Attention",
-  },
+    // Productivity
+    focusToday: "61h",
 
-  {
-    _id: "3",
+    weeklyVelocity: 43,
 
-    title: "Analytics Engine",
+    // Milestone
+    milestone: {
+      title: "Authentication & Permissions",
+      progress: 82,
+    },
 
-    description: "Real-time executive reporting and workforce intelligence.",
+    // Top Performer
+    topPerformer: {
+      name: "Meet Jain",
+      role: "Frontend Engineer",
+      completedTasks: 26,
+      completionRate: 97,
+    },
 
-    status: "ACTIVE",
+    // Team Preview
+    membersPreview: [
+      {
+        name: "Meet Jain",
+        role: "Frontend Engineer",
+        currentTask: "Dashboard Widgets",
+      },
+      {
+        name: "Emily Brown",
+        role: "UI Designer",
+        currentTask: "Design Review",
+      },
+      {
+        name: "Ryan Cooper",
+        role: "Flutter Developer",
+        currentTask: "Authentication Flow",
+      },
+      {
+        name: "David Wilson",
+        role: "QA Engineer",
+        currentTask: "Regression Testing",
+      },
+      {
+        name: "Sophia Lee",
+        role: "UX Designer",
+        currentTask: "Prototype Updates",
+      },
+    ],
 
-    priority: "CRITICAL",
+    // Recent Activity
+    recentActivity: [
+      {
+        user: "Meet Jain",
+        action: "completed Dashboard Widgets",
+        time: "8 min ago",
+      },
+      {
+        user: "Emily Brown",
+        action: "submitted Design Review",
+        time: "22 min ago",
+      },
+      {
+        user: "Ryan Cooper",
+        action: "resolved Authentication Flow issue",
+        time: "1 hour ago",
+      },
+      {
+        user: "David Wilson",
+        action: "approved Regression Testing",
+        time: "2 hours ago",
+      },
+      {
+        user: "Sarah Johnson",
+        action: "started Sprint 18",
+        time: "Today",
+      },
+    ],
 
-    progress: 81,
-
-    totalTasks: 112,
-
-    completedTasks: 91,
-
-    teamCount: 6,
-
-    memberCount: 26,
-
-    dueDate: "Jul 18",
-
-    health: "Healthy",
+    totalActivityCount: 37,
   },
 ];

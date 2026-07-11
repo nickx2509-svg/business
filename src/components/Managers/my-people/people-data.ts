@@ -49,14 +49,12 @@ export const people = [
   },
 
   {
-    id: "EMP-002",
-
     name: "Michael Brown",
     email: "michael@workforceos.com",
     avatar: "/avatars/avatar-2.png",
 
     role: "EMPLOYEE",
-    globalJobTitle: "Backend Engineer",
+    JobTitle: "Backend Engineer",
     employeeId: "EMP-002",
 
     department: "Engineering",
@@ -67,17 +65,10 @@ export const people = [
 
     projects: ["AI Dashboard", "Workforce OS"],
 
-    employmentType: "Full Time",
-    workMode: "Remote",
-    location: "Pune",
-
     joinedAt: "08 Oct 2024",
 
     status: "ACTIVE",
     executionHealth: "Watch",
-
-    lastActive: "6 min ago",
-    lastLogin: "Today 09:18 AM",
 
     workload: 86,
 

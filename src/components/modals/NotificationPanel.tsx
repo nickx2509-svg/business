@@ -1,4 +1,17 @@
+// components/modals/NotificationPanel.tsx
+
 "use client";
+
+import { Bell, X } from "lucide-react";
+
+const POPUP_BG = "#383735";
+const POPUP_BORDER = "#51504E";
+const TEXT_PRIMARY = "#EDEAE2";
+const TEXT_SECONDARY = "#A6A197";
+const TEXT_MUTED = "#6E6A62";
+const ICON_MUTED = "#928D83";
+const HOVER_BG = "rgba(255,255,255,0.05)";
+const ACCENT = "#9EC4F2";
 
 type Notification = {
   _id: string;
@@ -12,25 +25,27 @@ type Notification = {
 };
 
 const typeLabel: Record<string, string> = {
-  TASK_ASSIGNED: "Task Assigned",
-  TASK_VERIFIED: "Task Verified",
-  TASK_REJECTED: "Task Rejected",
-  TASK_PROOF_SUBMITTED: "Proof Submitted",
-  TASK_COMPLETED: "Task Completed",
-  TASK_OVERDUE: "Task Overdue",
-  URGENT_MESSAGE: "Urgent Message",
-  SYSTEM: "System Notification",
+  TASK_ASSIGNED: "Task assigned",
+  TASK_VERIFIED: "Task verified",
+  TASK_REJECTED: "Task rejected",
+  TASK_PROOF_SUBMITTED: "Proof submitted",
+  TASK_COMPLETED: "Task completed",
+  TASK_OVERDUE: "Task overdue",
+  URGENT_MESSAGE: "Urgent message",
+  SYSTEM: "System notification",
 };
 
+// Muted equivalents of the old saturated palette — same information,
+// none of it fighting for attention against everything else.
 const typeColor: Record<string, string> = {
-  TASK_ASSIGNED: "#438BF7",
-  TASK_VERIFIED: "#52C48A",
-  TASK_REJECTED: "#E86060",
-  TASK_PROOF_SUBMITTED: "#E8884A",
-  TASK_COMPLETED: "#8B5CF6",
-  TASK_OVERDUE: "#F97316",
-  URGENT_MESSAGE: "#EF4444",
-  SYSTEM: "#94A3B8",
+  TASK_ASSIGNED: "#9EC4F2",
+  TASK_VERIFIED: "#6FA383",
+  TASK_REJECTED: "#B0615B",
+  TASK_PROOF_SUBMITTED: "#CE7253",
+  TASK_COMPLETED: "#B9A8E0",
+  TASK_OVERDUE: "#CE7253",
+  URGENT_MESSAGE: "#B0615B",
+  SYSTEM: "#928D83",
 };
 
 function timeAgo(dateStr: string) {
@@ -50,34 +65,51 @@ type Props = {
 function NotificationPanel({ notifications, loading, onClose }: Props) {
   return (
     <>
-      {/* invisible backdrop to close on outside click */}
       <div onClick={onClose} className="fixed inset-0 z-40" />
 
-      {/* panel — positioned absolute relative to header button */}
-      <div className="absolute right-0 top-[52px] w-[340px] bg-[#2A2A27] border border-[#363632] rounded-xl shadow-2xl z-50 overflow-hidden">
-        {/* header */}
-        <div className="flex items-center justify-between px-4 h-11 border-b border-[#363632]">
-          <span className="text-[13px] font-semibold text-[#F5F3EF]">
+      <div
+        className="absolute right-0 top-[52px] w-[360px] rounded-[14px] shadow-[0_20px_50px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
+        style={{ background: POPUP_BG, border: `1px solid ${POPUP_BORDER}` }}
+      >
+        <div
+          className="flex items-center justify-between px-4 h-[46px]"
+          style={{ borderBottom: `1px solid ${POPUP_BORDER}` }}
+        >
+          <span
+            className="text-[13px] font-semibold flex items-center gap-2"
+            style={{ color: TEXT_PRIMARY }}
+          >
+            <Bell size={14} style={{ color: ICON_MUTED }} />
             Notifications
           </span>
           <button
             onClick={onClose}
-            className="text-[#504E4A] hover:text-[#F5F3EF] text-lg cursor-pointer transition-colors"
+            className="rounded-[6px] p-1 transition-colors duration-100"
+            style={{ color: ICON_MUTED }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = HOVER_BG)}
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = "transparent")
+            }
           >
-            ✕
+            <X size={14} />
           </button>
         </div>
 
-        {/* list */}
         <div className="max-h-[380px] overflow-y-auto">
           {loading && (
-            <p className="text-center text-[12px] text-[#504E4A] py-8">
+            <p
+              className="text-center text-[12px] py-8"
+              style={{ color: TEXT_MUTED }}
+            >
               Loading...
             </p>
           )}
 
           {!loading && notifications.length === 0 && (
-            <p className="text-center font-sans text-[12px] text-[#504E4A] py-8">
+            <p
+              className="text-center text-[12px] py-8"
+              style={{ color: TEXT_MUTED }}
+            >
               No notifications yet
             </p>
           )}
@@ -86,35 +118,54 @@ function NotificationPanel({ notifications, loading, onClose }: Props) {
             notifications.map((n) => (
               <div
                 key={n._id}
-                className={`flex gap-3 px-4 py-3 border-b border-[#363632]/50 hover:bg-white/5 transition-colors
-                ${!n.isRead ? "bg-white/[0.02]" : ""}`}
+                className="flex gap-3 px-4 py-3 transition-colors duration-100"
+                style={{
+                  borderBottom: `1px solid ${POPUP_BORDER}`,
+                  background: !n.isRead
+                    ? "rgba(255,255,255,0.02)"
+                    : "transparent",
+                }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = HOVER_BG)
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background = !n.isRead
+                    ? "rgba(255,255,255,0.02)"
+                    : "transparent")
+                }
               >
-                {/* colored dot */}
                 <div
-                  className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0"
-                  style={{ background: typeColor[n.type] ?? "#8A8780" }}
+                  className="w-[7px] h-[7px] rounded-full mt-1.5 flex-shrink-0"
+                  style={{ background: typeColor[n.type] ?? ICON_MUTED }}
                 />
 
-                {/* content */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] text-[#F5F3EF] leading-snug">
+                  <p
+                    className="text-[12px] leading-snug"
+                    style={{ color: TEXT_PRIMARY }}
+                  >
                     <span className="font-medium">{n.userName}</span>
-                    {" · "}
-                    <span style={{ color: typeColor[n.type] ?? "#8A8780" }}>
+                    <span style={{ color: TEXT_MUTED }}> · </span>
+                    <span style={{ color: typeColor[n.type] ?? ICON_MUTED }}>
                       {typeLabel[n.type] ?? n.type}
                     </span>
                   </p>
-                  <p className="text-[11px] text-[#A8A29E] mt-0.5 truncate">
+                  <p
+                    className="text-[11px] mt-0.5 truncate"
+                    style={{ color: TEXT_SECONDARY }}
+                  >
                     {n.taskTitle}
                   </p>
-                  <p className="text-[10px] text-[#504E4A] mt-1">
+                  <p className="text-[10px] mt-1" style={{ color: TEXT_MUTED }}>
                     {timeAgo(n.createdAt)}
                   </p>
                 </div>
 
-                {/* unread dot */}
                 {!n.isRead && (
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#E8884A] mt-2 flex-shrink-0" />
+                  <div
+                    className="w-[6px] h-[6px] rounded-full mt-2 flex-shrink-0"
+                    style={{ background: ACCENT }}
+                  />
                 )}
               </div>
             ))}
@@ -123,4 +174,5 @@ function NotificationPanel({ notifications, loading, onClose }: Props) {
     </>
   );
 }
+
 export default NotificationPanel;

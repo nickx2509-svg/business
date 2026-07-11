@@ -1,34 +1,29 @@
 export const teams = [
   {
     id: "team_1",
-    name: "Frontend Team",
-    manager: "Sarah Johnson",
-    department: "Product Engineering",
-    description: "...",
-    members: 8,
-    activeTasks: 24,
-    createdAt: "Jan 2026",
-    status: "ACTIVE",
-    lastActivity: "2 hours ago",
 
-    // 👇 Add everything the drawer needs here
+    name: "Frontend Team",
+
+    description:
+      "Builds and maintains the customer-facing Workforce OS interface.",
+
+    department: "Product Engineering",
+
+    manager: "Sarah Johnson",
+
     role: "Frontend Engineer",
 
-    progress: 82,
+    status: "ACTIVE",
 
     joinedDate: "12 Mar 2026",
 
-    health: "Healthy",
+    members: 8,
 
     projects: 5,
 
-    sprintGoal: "Finish Employee Dashboard before Sprint 12.",
+    progress: 82,
 
-    meeting: {
-      title: "Weekly Team Sync",
-      day: "Monday",
-      time: "10:00 AM",
-    },
+    teamActiveTasks: 24,
 
     myTasks: {
       total: 12,
@@ -37,48 +32,95 @@ export const teams = [
       overdue: 1,
     },
 
-    hierarchy: {
-      workspace: "Business OS",
-      department: "Product Engineering",
-      team: "Frontend Team",
-      manager: "Sarah Johnson",
-      role: "Frontend Engineer",
-    },
-
+    member: 4,
     teammates: [
       {
-        name: "Alex",
-        role: "Frontend Engineer",
-        status: "Online",
+        name: "Sarah Johnson",
+        role: "Engineering Manager",
+        status: "ONLINE",
       },
       {
-        name: "Emily",
-        role: "UI Designer",
+        name: "Alex Carter",
+        role: "Frontend Engineer",
         status: "Working",
       },
       {
-        name: "David",
+        name: "Emily Brown",
+        role: "UI Designer",
+        status: "Online",
+      },
+      {
+        name: "David Wilson",
         role: "QA Engineer",
         status: "Offline",
       },
-    ],
-
-    recentActivity: [
       {
-        text: "Sarah assigned Dashboard task",
-        time: "15 min ago",
+        name: "David Wilson",
+        role: "QA Engineer",
+        status: "Offline",
       },
       {
-        text: "Sprint planning completed",
-        time: "2 hours ago",
+        name: "Elon Musk",
+        role: "Innovator",
+        status: "Working",
       },
     ],
+  },
 
-    quickInfo: {
-      created: "January 2026",
-      timezone: "IST",
-      location: "Mumbai",
-      communication: "Slack",
+  {
+    id: "team_2",
+
+    name: "Platform Team",
+
+    description: "Develops backend services, APIs, and infrastructure.",
+
+    department: "Engineering",
+
+    manager: "Michael Chen",
+
+    role: "Backend Engineer",
+
+    status: "ACTIVE",
+
+    joinedDate: "03 Feb 2026",
+
+    members: 12,
+
+    projects: 7,
+
+    progress: 68,
+
+    teamActiveTasks: 31,
+
+    myTasks: {
+      total: 9,
+      completed: 5,
+      inProgress: 3,
+      overdue: 1,
     },
+
+    member: 4,
+    teammates: [
+      {
+        name: "Michael Chen",
+        role: "Engineering Manager",
+        status: "Online",
+      },
+      {
+        name: "James Walker",
+        role: "Backend Engineer",
+        status: "Working",
+      },
+      {
+        name: "Sophia Lee",
+        role: "DevOps Engineer",
+        status: "Online",
+      },
+      {
+        name: "Daniel Kim",
+        role: "Backend Engineer",
+        status: "Offline",
+      },
+    ],
   },
 ];

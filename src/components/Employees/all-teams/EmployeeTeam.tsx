@@ -5,14 +5,17 @@ import EmployeeTeamFilter from "./EmployeeTeamFilter";
 
 import EmployeeTeamList from "./EmployeeTeamList";
 import EmployeeTeamDrawer from "./EmployeeTeamDrawer";
+import { useTeams } from "../../../hook/employee/team/useTeams";
 
 function EmployeeTeam() {
   const [teamStatus, setTeamStatus] = useState("All Status");
   const [manager, setManager] = useState("All Managers");
+  const [role, setRole] = useState("All Role");
   const [sort, setSort] = useState("Sort By");
   const [search, setSearch] = useState("");
   const [selectedTeam, setSelectedTeam] = useState<any>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { teams } = useTeams();
   return (
     <div className="p-3">
       <div className="flex items-start justify-between mb-8">
@@ -153,10 +156,13 @@ function EmployeeTeam() {
           setSort={setSort}
           search={search}
           setSearch={setSearch}
+          role={role}
+          setRole={setRole}
         />
       </div>
       <div className="mt-7">
         <EmployeeTeamList
+          teams={teams}
           search={search}
           teamStatus={teamStatus}
           sort={sort}

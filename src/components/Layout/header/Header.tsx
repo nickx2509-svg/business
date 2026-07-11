@@ -1,12 +1,27 @@
+// components/Layout/header/Header.tsx
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Search, Bell, Plus, Command } from "lucide-react";
 import SearchModal from "../../modals/SearchModal";
 import { useSearch } from "../../../hook/useSearch";
 import CreateTaskModals from "../../modals/CreateTaskModals";
 import { useNotifications } from "../../../hook/useNotifications";
 import NotificationPanel from "../../modals/NotificationPanel";
+
+const BORDER = "#323230";
+const INPUT_BG = "#242320";
+const HOVER_BG = "#29281F";
+const POPUP_BG = "#383735";
+const POPUP_BORDER = "#51504E";
+const TEXT_PRIMARY = "#EDEAE2";
+const TEXT_SECONDARY = "#A6A197";
+const TEXT_MUTED = "#6E6A62";
+const ICON_MUTED = "#928D83";
+const ICON_ACTIVE = "#C3C2B7";
+const DANGER = "#B0615B";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -40,53 +55,68 @@ export default function Header() {
   const pathname = usePathname();
   const titleMap: Record<string, string> = {
     "/dashboard": "Dashboard",
-    "/dashboard/work-board": "Work Board",
-    "/dashboard/people": "All People",
-    "/dashboard/all-teams": "All Teams",
-    "/dashboard/all-projects": "All Projects",
-    "/dashboard/all-reports": "All Reports",
-    "/dashboard/all-departments": "All Departments",
+    "/dashboard/work-board": "Work board",
+    "/dashboard/people": "All people",
+    "/dashboard/all-teams": "All teams",
+    "/dashboard/all-projects": "All projects",
+    "/dashboard/all-reports": "All reports",
+    "/dashboard/all-departments": "All departments",
   };
   const title = titleMap[pathname] ?? "Dashboard";
 
   return (
     <>
-      <header className="h-[70px] border-b border-[#363632] flex items-center justify-between px-8">
+      <header
+        className="h-[70px] flex items-center justify-between px-8"
+        style={{ borderBottom: `1px solid ${BORDER}` }}
+      >
         {/* LEFT — page title */}
-        <h1 className="text-2xl font-heading text-[#F5F3EF]">{title}</h1>
+        <h1
+          className="text-[20px] font-semibold"
+          style={{ color: TEXT_PRIMARY }}
+        >
+          {title}
+        </h1>
 
         {/* CENTER — search */}
         <div className="relative group">
           <button
             onClick={() => setOpen(true)}
-            className="w-[380px] h-[42px] border border-[#363632] font-heading rounded-xl px-4 text-sm text-left text-[#504E4A] hover:bg-[#171714] cursor-pointer transition"
+            className="w-[380px] h-[42px] rounded-[10px] px-4 flex items-center gap-2.5 text-[13px] text-left cursor-pointer transition-colors duration-150"
+            style={{
+              background: INPUT_BG,
+              border: `1px solid ${BORDER}`,
+              color: TEXT_MUTED,
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = HOVER_BG)}
+            onMouseLeave={(e) => (e.currentTarget.style.background = INPUT_BG)}
           >
+            <Search size={14} style={{ color: ICON_MUTED }} />
             Search tasks, employees...
+            <span
+              className="ml-auto flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-[5px]"
+              style={{
+                background: "rgba(255,255,255,0.05)",
+                color: TEXT_MUTED,
+              }}
+            >
+              <Command size={9} />K
+            </span>
           </button>
-          <div className="absolute top-[50px] left-1/2 -translate-x-1/2 hidden group-hover:block bg-[#171714] border border-[#363632] px-3 py-1 rounded-lg text-xs text-[#A8A29E] whitespace-nowrap z-50">
-            Search (CMD+K)
-          </div>
         </div>
 
         {/* RIGHT — actions */}
         <div className="flex items-center gap-3">
-          {/* create task button */}
+          {/* create task button — the one place we use the accent color, so it stands out as the primary action */}
           <button
             onClick={() => setCreateOpen(true)}
-            className="h-[42px] px-4 rounded-xl border border-[#363632] font-heading text-[#F5F3EF] text-sm hover:bg-[#171714] cursor-pointer transition-all flex items-center gap-2"
+            className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors duration-150 flex items-center gap-2"
+            style={{ background: "#CE7253", color: "#241407" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "#D9835F")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "#CE7253")}
           >
-            <svg
-              width={15}
-              height={15}
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M8 3v10M3 8h10" />
-            </svg>
-            Create Task
+            <Plus size={15} strokeWidth={2.4} />
+            Create task
           </button>
 
           <CreateTaskModals
@@ -94,41 +124,56 @@ export default function Header() {
             onClose={() => setCreateOpen(false)}
           />
 
-          {/* notification button — icon + label + badge */}
+          {/* notification button */}
           <div className="relative">
             <button
               onClick={() => {
                 const next = !notifOpen;
-
                 setNotifOpen(next);
-
-                if (next) {
-                  markAllRead();
-                }
+                if (next) markAllRead();
               }}
-              className="h-[42px] px-4 rounded-xl border border-[#363632] font-heading text-[#F5F3EF] text-sm hover:bg-[#171714] cursor-pointer transition flex items-center gap-2"
+              className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors duration-150 flex items-center gap-2 relative"
+              style={{
+                background: notifOpen ? HOVER_BG : "transparent",
+                border: `1px solid ${BORDER}`,
+                color: TEXT_PRIMARY,
+              }}
+              onMouseEnter={(e) => {
+                if (!notifOpen) e.currentTarget.style.background = HOVER_BG;
+              }}
+              onMouseLeave={(e) => {
+                if (!notifOpen)
+                  e.currentTarget.style.background = "transparent";
+              }}
             >
-              {/* bell icon */}
               <div className="relative flex items-center">
-                🔔
-                {/* red dot on icon */}
+                <Bell size={15} style={{ color: ICON_MUTED }} />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#E86060]" />
+                  <span
+                    className="absolute -top-1 -right-1 w-[7px] h-[7px] rounded-full"
+                    style={{
+                      background: DANGER,
+                      border: "1.5px solid #1D1C19",
+                    }}
+                  />
                 )}
               </div>
 
-              {/* label */}
-              <span className="text-[#F5F3EF] text-[13px]">Notifications</span>
+              <span>Notifications</span>
 
-              {/* unread count badge — only shows when there are unread */}
               {unreadCount > 0 && (
-                <span className="bg-[#E86060]/15 text-[#E86060] text-[11px] font-semibold px-1.5 py-0.5 rounded-full leading-none">
+                <span
+                  className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full leading-none"
+                  style={{
+                    background: "rgba(176,97,91,0.16)",
+                    color: "#D3958D",
+                  }}
+                >
                   {unreadCount}
                 </span>
               )}
             </button>
 
-            {/* dropdown panel */}
             {notifOpen && (
               <NotificationPanel
                 notifications={notifications}

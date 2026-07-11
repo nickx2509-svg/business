@@ -1,4 +1,4 @@
-import RegisterContainer from "@/components/auth/RegisterContainer";
+import RegisterContainer from "../../../components/auth/RegisterContainer";
 
 const RegisterPage = () => {
   return (

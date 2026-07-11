@@ -89,25 +89,28 @@ export const projects = [
   {
     id: "proj_001",
 
+    // Basic
     name: "Workforce Mobile App",
 
     description:
       "Employee mobile application for task execution and proof submission.",
 
-    department: "Engineering",
+    status: "ACTIVE",
 
-    priority: "Critical",
-
-    status: "Active",
+    priority: "CRITICAL",
 
     progress: 74,
 
-    manager: "Sarah Johnson",
+    // Organization
+    department: "Engineering",
 
-    team: "Frontend Team",
+    myRole: "Engineering Manager",
+
+    connectedTeams: ["Frontend Team", "Backend Team", "QA Team"],
 
     members: 12,
 
+    // Project Metrics
     totalTasks: 148,
 
     completedTasks: 109,
@@ -116,214 +119,125 @@ export const projects = [
 
     blockedTasks: 8,
 
-    budget: "$48,000",
+    pendingApprovals: 6,
 
-    dueDate: "15 Aug 2026",
+    pendingReviews: 9,
+
+    completionRate: 92,
+
+    weeklyVelocity: 38,
+
+    focusToday: "38h",
+
+    // Timeline
+    currentSprint: "Sprint 18",
+
+    estimatedCompletion: "18 Aug 2026",
 
     createdAt: "12 Jan 2026",
 
     lastUpdate: "2 hours ago",
 
+    // Budget
+    budget: "$48,000",
+
+    // Health
     risk: "Low",
-  },
 
-  {
-    id: "proj_002",
-
-    name: "Customer Portal Redesign",
-
-    description: "Modernization of customer dashboard and account experience.",
-
-    department: "Design",
-
-    priority: "High",
-
-    status: "Active",
-
-    progress: 61,
-
-    manager: "Emma Wilson",
-
-    team: "Design Team",
-
-    members: 8,
-
-    totalTasks: 92,
-
-    completedTasks: 56,
-
-    activeTasks: 29,
-
-    blockedTasks: 7,
-
-    budget: "$22,000",
-
-    dueDate: "30 Jul 2026",
-
-    createdAt: "04 Feb 2026",
-
-    lastUpdate: "5 hours ago",
-
-    risk: "Medium",
-  },
-
-  {
-    id: "proj_003",
-
-    name: "Sales Intelligence Platform",
-
-    description: "AI-powered lead scoring and sales analytics platform.",
-
-    department: "Sales",
-
-    priority: "Critical",
-
-    status: "At Risk",
-
-    progress: 43,
-
-    manager: "James Carter",
-
-    team: "Sales Team",
-
-    members: 14,
-
-    totalTasks: 186,
-
-    completedTasks: 81,
-
-    activeTasks: 77,
-
-    blockedTasks: 28,
-
-    budget: "$71,000",
-
-    dueDate: "12 Jul 2026",
-
-    createdAt: "19 Dec 2025",
-
-    lastUpdate: "1 day ago",
-
-    risk: "High",
-  },
-
-  {
-    id: "proj_004",
-
-    name: "Marketing Automation",
-
-    description: "Automated campaign management and lead nurturing workflows.",
-
-    department: "Marketing",
-
-    priority: "Medium",
-
-    status: "Planning",
-
-    progress: 18,
-
-    manager: "Olivia Martin",
-
-    team: "Marketing Team",
-
-    members: 6,
-
-    totalTasks: 54,
-
-    completedTasks: 10,
-
-    activeTasks: 16,
-
-    blockedTasks: 2,
-
-    budget: "$15,000",
-
-    dueDate: "20 Sep 2026",
-
-    createdAt: "01 Jun 2026",
-
-    lastUpdate: "Today",
-
-    risk: "Low",
-  },
-
-  {
-    id: "proj_005",
-
-    name: "Operations Dashboard",
-
-    description: "Centralized operations reporting and KPI monitoring system.",
-
-    department: "Operations",
-
-    priority: "High",
-
-    status: "Completed",
-
-    progress: 100,
-
-    manager: "David Chen",
-
-    team: "Operations Team",
-
-    members: 9,
-
-    totalTasks: 122,
-
-    completedTasks: 122,
-
-    activeTasks: 0,
-
-    blockedTasks: 0,
-
-    budget: "$34,000",
-
-    dueDate: "Completed",
-
-    createdAt: "07 Oct 2025",
-
-    lastUpdate: "3 weeks ago",
-
-    risk: "None",
-  },
-
-  {
-    id: "proj_006",
-
-    name: "QA Automation Framework",
-
-    description: "Automated testing infrastructure for product releases.",
-
-    department: "Engineering",
-
-    priority: "High",
-
-    status: "On Hold",
-
-    progress: 37,
-
-    manager: "Michael Brown",
-
-    team: "QA Team",
-
-    members: 7,
-
-    totalTasks: 78,
-
-    completedTasks: 29,
-
-    activeTasks: 22,
-
-    blockedTasks: 27,
-
-    budget: "$18,000",
-
-    dueDate: "10 Oct 2026",
-
-    createdAt: "15 Mar 2026",
-
-    lastUpdate: "4 days ago",
-
-    risk: "High",
+    deploymentStatus: "Testing",
+
+    projectHealth: {
+      status: "Healthy",
+      message:
+        "Development is progressing on schedule with no critical blockers.",
+    },
+
+    // Current Milestone
+    milestone: {
+      title: "Authentication Module",
+      progress: 82,
+    },
+
+    // Team Performance
+    topPerformer: {
+      name: "Meet Jain",
+      role: "Frontend Engineer",
+      completedTasks: 26,
+      completionRate: 97,
+    },
+    // Recent Activity
+    recentActivity: [
+      {
+        type: "TASK_COMPLETED",
+        user: "Meet Jain",
+        action: "completed",
+        target: "Dashboard Widgets",
+        time: "8 min ago",
+      },
+      {
+        type: "TASK_ASSIGNED",
+        user: "Sarah Johnson",
+        action: "assigned",
+        target: "Authentication Flow",
+        time: "21 min ago",
+      },
+      {
+        type: "COMMENT",
+        user: "Emily Brown",
+        action: "commented on",
+        target: "Design Review",
+        time: "47 min ago",
+      },
+      {
+        type: "APPROVAL",
+        user: "David Wilson",
+        action: "approved",
+        target: "Regression Testing",
+        time: "1 hour ago",
+      },
+      {
+        type: "BUG_FIXED",
+        user: "Ryan Cooper",
+        action: "resolved",
+        target: "Login API Issue",
+        time: "2 hours ago",
+      },
+    ],
+
+    activityCount: 18,
+
+    // Member Preview
+    membersPreview: [
+      {
+        name: "Meet Jain",
+        role: "Frontend Engineer",
+        currentTask: "Building Dashboard Widgets",
+        progress: 82,
+      },
+      {
+        name: "Emily Brown",
+        role: "UI Designer",
+        currentTask: "Design Review",
+        progress: 74,
+      },
+      {
+        name: "Ryan Cooper",
+        role: "Flutter Developer",
+        currentTask: "Authentication Flow",
+        progress: 65,
+      },
+      {
+        name: "David Wilson",
+        role: "QA Engineer",
+        currentTask: "Regression Testing",
+        progress: 88,
+      },
+      {
+        name: "Sophia Lee",
+        role: "UX Designer",
+        currentTask: "Prototype Updates",
+        progress: 71,
+      },
+    ],
   },
 ];

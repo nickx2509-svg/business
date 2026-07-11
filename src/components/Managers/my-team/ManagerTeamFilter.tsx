@@ -9,8 +9,8 @@ import {
   TEAM_ROW_COLORS,
   teamStatusOptions,
   teamHealthOptions,
-  teamSizeOptions,
   teamSortOptions,
+  teamProjectOptions,
 } from "./team-filter-data";
 interface Props {
   statusFilter: string;
@@ -19,9 +19,9 @@ interface Props {
   healthFilter: string;
   setHealthFilter: React.Dispatch<React.SetStateAction<string>>;
 
-  sizeFilter: string;
-  setSizeFilter: React.Dispatch<React.SetStateAction<string>>;
+  projectFilter: string;
 
+  setProjectFilter: React.Dispatch<React.SetStateAction<string>>;
   search: string;
   setSearch: React.Dispatch<React.SetStateAction<string>>;
 
@@ -29,7 +29,7 @@ interface Props {
   setSortFilter: React.Dispatch<React.SetStateAction<string>>;
 }
 
-type DropdownType = "status" | "health" | "size" | "sort" | null;
+type DropdownType = "status" | "health" | "projects" | "sort" | null;
 export default function ManagerTeamFilter({
   statusFilter,
   setStatusFilter,
@@ -37,8 +37,9 @@ export default function ManagerTeamFilter({
   healthFilter,
   setHealthFilter,
 
-  sizeFilter,
-  setSizeFilter,
+  projectFilter,
+
+  setProjectFilter,
 
   search,
   setSearch,
@@ -68,12 +69,12 @@ export default function ManagerTeamFilter({
   const hasFilters =
     statusFilter !== TEAM_DEFAULTS.status ||
     healthFilter !== TEAM_DEFAULTS.health ||
-    sizeFilter !== TEAM_DEFAULTS.size ||
+    projectFilter !== TEAM_DEFAULTS.projects ||
     sortFilter !== TEAM_DEFAULTS.sort;
   function clearFilters() {
     setStatusFilter(TEAM_DEFAULTS.status);
     setHealthFilter(TEAM_DEFAULTS.health);
-    setSizeFilter(TEAM_DEFAULTS.size);
+    setProjectFilter(TEAM_DEFAULTS.projects);
     setSortFilter(TEAM_DEFAULTS.sort);
     setSearch("");
   }
@@ -263,32 +264,32 @@ export default function ManagerTeamFilter({
         </div>
         <div className="relative">
           <Pill
-            label={sizeFilter}
-            active={sizeFilter !== TEAM_DEFAULTS.size}
-            colorKey="size"
-            onClick={() => setOpen(open === "size" ? null : "size")}
+            label={projectFilter}
+            active={projectFilter !== TEAM_DEFAULTS.projects}
+            colorKey="projects"
+            onClick={() => setOpen(open === "projects" ? null : "projects")}
           />
 
-          {open === "size" && (
+          {open === "projects" && (
             <Dropdown>
               <Row
-                label="All Sizes"
-                colorKey="size"
-                active={sizeFilter === TEAM_DEFAULTS.size}
+                label="All Projects"
+                colorKey="projects"
+                active={projectFilter === TEAM_DEFAULTS.projects}
                 onClick={() => {
-                  setSizeFilter(TEAM_DEFAULTS.size);
+                  setProjectFilter(TEAM_DEFAULTS.projects);
                   setOpen(null);
                 }}
               />
 
-              {teamSizeOptions.map((item) => (
+              {teamProjectOptions.map((item) => (
                 <Row
                   key={item.label}
                   label={item.label}
-                  colorKey="size"
-                  active={sizeFilter === item.label}
+                  colorKey="projects"
+                  active={projectFilter === item.label}
                   onClick={() => {
-                    setSizeFilter(item.label);
+                    setProjectFilter(item.label);
                     setOpen(null);
                   }}
                 />

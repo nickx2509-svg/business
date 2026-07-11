@@ -11,9 +11,11 @@ import CreateProjectPanel from "./CreateProjectPanel";
 import { useProjects } from "../../../hook/projects/useProjects";
 import { Plus } from "lucide-react";
 import { PROJECT_DEFAULTS, projectDummyData } from "./filter-project.data";
-
+import EditModal from "../../common/EditModal";
+import EditProjectForm from "./EditProjectForm";
+import { useEditProject } from "../../../hook/admin/project/useEditProject";
+import { projects } from "./project-data";
 export default function AdminProjectPage() {
-  const { projects } = useProjects();
   const [openCreate, setOpenCreate] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
 
@@ -32,7 +34,20 @@ export default function AdminProjectPage() {
   const [sort, setSort] = useState(PROJECT_DEFAULTS.sort);
 
   const [search, setSearch] = useState("");
-
+  const {
+    getProject,
+    updateProject,
+    isSaving,
+    error: saveError,
+  } = useEditProject();
+  const [editingProject, setEditingProject] = useState<any>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [ownerOptions, setOwnerOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
+  const [departmentOptions, setDepartmentOptions] = useState<
+    { id: string; label: string }[]
+  >([]);
   // FILTERED PROJECTS
 
   const filteredProjects = useMemo(() => {
@@ -59,10 +74,50 @@ export default function AdminProjectPage() {
 
     return result;
   }, [projects, search, status, department, team, manager, priority, sort]);
+
+  async function handleEditProject(
+    project: any,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    setAnchorEl(e.currentTarget);
+    try {
+      const data = await getProject(project._id ?? project.id);
+      // data.project already matches the exact shape EditProjectForm expects
+      setEditingProject({ id: data.project._id, ...data.project });
+      setOwnerOptions(data.ownerOptions ?? []);
+      setDepartmentOptions(data.departmentOptions ?? []);
+    } catch {
+      setAnchorEl(null);
+    }
+  }
+  function closeEditProject() {
+    setEditingProject(null);
+    setAnchorEl(null);
+  }
+
+  async function handleSaveProject(updated: {
+    title: string;
+    description: string;
+    ownerId: string;
+    departmentId: string;
+    priority: string;
+    status: string;
+    budget: number;
+    startDate: string | null;
+    endDate: string | null;
+  }) {
+    if (!editingProject) return;
+    try {
+      await updateProject(editingProject.id, updated);
+      closeEditProject();
+      // if useProjects() exposes a refetch, call it here to refresh the list
+    } catch {
+      // saveError already set by the hook, shown inside the still-open modal
+    }
+  }
   return (
     <div className="p-6">
       {/* HEADER */}
-
       <div className="flex items-start justify-between mb-8">
         <div>
           <div className="flex items-center gap-2 mb-3">
@@ -112,7 +167,6 @@ transition-all
           New Project
         </button>
       </div>
-
       <div
         className="
     mt-8
@@ -218,12 +272,12 @@ transition-all
             project={project}
             onClick={() => {
               setSelectedProject(project);
-
               setOpenProjectPanel(true);
             }}
+            onEdit={handleEditProject}
           />
         ))}
-      </div>
+      </div>{" "}
       <ProjectPanel
         open={openProjectPanel}
         onClose={() => setOpenProjectPanel(false)}
@@ -252,6 +306,25 @@ transition-all
         >
           <p className="text-[#7D7871] text-[14px]">No projects found</p>
         </div>
+      )}
+      {editingProject && (
+        <EditModal
+          isOpen={!!editingProject}
+          onClose={closeEditProject}
+          anchorEl={anchorEl}
+          title={`Edit ${editingProject.title}`}
+          formId="edit-project-form"
+          isSaving={isSaving}
+          errorMessage={saveError}
+        >
+          <EditProjectForm
+            formId="edit-project-form"
+            project={editingProject}
+            ownerOptions={ownerOptions}
+            departmentOptions={departmentOptions}
+            onSubmit={handleSaveProject}
+          />
+        </EditModal>
       )}
     </div>
   );

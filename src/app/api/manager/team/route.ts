@@ -1,3 +1,13 @@
+// app/api/manager/teams/route.ts
+//
+// GET /api/manager/teams
+// Same computed shape as the Admin Team API — just scoped to teams
+// where managerId === the logged-in manager's own id.
+//
+// Only models that are actually called are imported (Team, TeamMember,
+// ProjectTeam, Task) — no populate-only imports here, so no risk of the
+// tree-shaking issue from the People API.
+
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 
@@ -6,8 +16,8 @@ import { auth } from "../../../../auth";
 
 import Team from "../../../../model/team.model";
 import TeamMember from "../../../../model/TeamMember";
+import ProjectTeam from "../../../../model/projectTeam.model";
 import Task from "../../../../model/task.model";
-import User from "../../../../model/user.model";
 
 export async function GET() {
   try {
@@ -15,7 +25,7 @@ export async function GET() {
 
     const session = await auth();
 
-    if (!session?.user?.id) {
+    if (!session?.user?.id || !session.user.companyId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -24,111 +34,143 @@ export async function GET() {
     }
 
     const companyId = new mongoose.Types.ObjectId(session.user.companyId);
+    const managerId = new mongoose.Types.ObjectId(session.user.id);
 
+    // ----------------------------------------------------------
+    // Only teams this manager owns
+    // ----------------------------------------------------------
     const teams = await Team.find({
       companyId,
-      managerId: new mongoose.Types.ObjectId(session.user.id),
+      managerId,
+      status: "ACTIVE",
     })
-      .populate("managerId", "name")
-      .sort({ createdAt: -1 });
+      .select("name description status createdAt updatedAt")
+      .lean();
 
-    const result = await Promise.all(
-      teams.map(async (team: any) => {
-        const membersCount = await TeamMember.countDocuments({
+    const data = await Promise.all(
+      teams.map(async (team) => {
+        const employeeCount = await TeamMember.countDocuments({
+          companyId,
           teamId: team._id,
         });
 
-        const activeTasks = await Task.countDocuments({
-          assignedToTeamId: team._id,
-          status: {
-            $in: ["QUEUED", "COMMITTED", "IN_FOCUS", "BLOCKED"],
-          },
-        });
-
-        const completedTasks = await Task.countDocuments({
-          assignedToTeamId: team._id,
-          status: "VERIFIED",
-        });
-
-        const overdueTasks = await Task.countDocuments({
-          assignedToTeamId: team._id,
-          deadline: {
-            $lt: new Date(),
-          },
-          status: {
-            $nin: ["VERIFIED", "CLOSED"],
-          },
+        const projectCount = await ProjectTeam.countDocuments({
+          teamId: team._id,
         });
 
         const totalTasks = await Task.countDocuments({
+          companyId,
           assignedToTeamId: team._id,
         });
 
-        const completionRate =
+        const completedTasks = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+          status: { $in: ["VERIFIED", "CLOSED"] },
+        });
+
+        const pendingTasks = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+          status: { $nin: ["VERIFIED", "CLOSED"] },
+        });
+
+        const activeTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          status: { $nin: ["VERIFIED", "CLOSED"] },
+        }).select("expectedMinutes");
+
+        const workloadMinutes = activeTasks.reduce(
+          (sum, task) => sum + (task.expectedMinutes || 0),
+          0,
+        );
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const todayTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          lastActivityAt: { $gte: today },
+        }).select("actualMinutes");
+
+        const minutes = todayTasks.reduce(
+          (sum, task) => sum + (task.actualMinutes || 0),
+          0,
+        );
+
+        const focusToday = `${Math.round(minutes / 60)}h`;
+
+        const reviewedTasks = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          qualityRating: { $ne: null },
+        }).select("qualityRating");
+
+        const quality =
+          reviewedTasks.length === 0
+            ? 0
+            : Math.round(
+                reviewedTasks.reduce(
+                  (sum, task) => sum + (task.qualityRating || 0),
+                  0,
+                ) / reviewedTasks.length,
+              );
+
+        const productivity =
           totalTasks === 0
             ? 0
             : Math.round((completedTasks / totalTasks) * 100);
 
-        let health = "Healthy";
-
-        if (overdueTasks >= 5) {
-          health = "Needs Attention";
-        } else if (overdueTasks >= 2) {
-          health = "Stable";
-        }
-
-        const lastTask = await Task.findOne({
-          assignedToTeamId: team._id,
-        }).sort({
-          lastActivityAt: -1,
-        });
+        const utilization =
+          employeeCount === 0
+            ? 0
+            : Math.min(
+                100,
+                Math.round((workloadMinutes / (employeeCount * 8 * 60)) * 100),
+              );
 
         return {
-          id: team._id.toString(),
-
+          id: team._id,
           name: team.name,
-
-          manager: team.managerId?.name || "Unknown Manager",
-
-          teamLead: team.managerId?.name || "Unknown",
-
-          department: team.description || "General Team",
-
-          createdAt: team.createdAt?.toLocaleDateString() || "",
-
-          members: membersCount,
-
+          description: team.description,
           status: team.status,
 
-          health,
-
-          totalTasks,
-
+          employees: employeeCount,
+          projects: projectCount,
+          tasks: totalTasks,
           completedTasks,
+          pendingTasks,
 
-          activeTasks,
+          productivity,
+          quality,
+          workload: workloadMinutes,
+          utilization,
+          focusToday,
 
-          overdueTasks,
-
-          completionRate,
-
-          lastActivity:
-            lastTask?.lastActivityAt?.toLocaleString() || "No Activity",
+          createdAt: team.createdAt || null,
+          updatedAt: team.updatedAt || null,
         };
       }),
     );
-    console.log(JSON.stringify(result, null, 2));
-    return NextResponse.json(result);
-  } catch (error) {
-    console.log(error);
 
     return NextResponse.json(
       {
-        error: "Internal server error",
+        success: true,
+        teams: data,
       },
+      { status: 200 },
+    );
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
       {
-        status: 500,
+        success: false,
+        error: "Internal Server Error",
       },
+      { status: 500 },
     );
   }
 }

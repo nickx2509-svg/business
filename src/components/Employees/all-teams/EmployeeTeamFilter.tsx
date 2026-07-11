@@ -19,15 +19,24 @@ interface Props {
   setSort: React.Dispatch<React.SetStateAction<string>>;
   search: string;
   setSearch: React.Dispatch<React.SetStateAction<string>>;
+  role: string;
+  setRole: React.Dispatch<React.SetStateAction<string>>;
 }
 
-type DropdownType = "status" | "manager" | "sort" | null;
+type DropdownType = "status" | "manager" | "sort" | "role" | null;
 
 const managerOptions = [
   { label: "All Managers" },
   { label: "Sarah Wilson" },
   { label: "John Carter" },
   { label: "Emily Davis" },
+];
+
+const roleOptions = [
+  { label: "Frontent Developer" },
+  { label: "Backend Developer" },
+  { label: "Ai Developer" },
+  { label: "Full Stack Developer" },
 ];
 
 export default function EmployeeTeamFilter({
@@ -39,6 +48,8 @@ export default function EmployeeTeamFilter({
   setSort,
   search,
   setSearch,
+  role,
+  setRole,
 }: Props) {
   const [open, setOpen] = useState<DropdownType>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -59,12 +70,14 @@ export default function EmployeeTeamFilter({
   const hasFilters =
     teamStatus !== EMPLOYEE_TEAM_DEFAULTS.status ||
     sort !== EMPLOYEE_TEAM_DEFAULTS.sort ||
-    manager !== "All Managers";
+    manager !== "All Managers" ||
+    role !== "All Role";
 
   const clearFilters = () => {
     setTeamStatus(EMPLOYEE_TEAM_DEFAULTS.status);
     setSort(EMPLOYEE_TEAM_DEFAULTS.sort);
     setManager("All Managers");
+    setRole("All Role");
     setSearch("");
   };
 
@@ -197,6 +210,48 @@ export default function EmployeeTeamFilter({
                   }}
                   className={`w-full h-[38px] px-3 rounded-[8px] text-left text-[13px] transition-all ${
                     manager === m.label
+                      ? "bg-[rgba(109,178,248,0.10)] text-[#6DB2F8]"
+                      : "text-[#BDB7AF] hover:bg-[#333330]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </Dropdown>
+          )}
+        </div>
+
+        {/* Role */}
+
+        <div className="relative">
+          <button
+            onClick={() => setOpen(open === "role" ? null : "role")}
+            style={
+              role !== "All Role"
+                ? {
+                    background: "rgba(109,178,248,0.10)",
+                    borderColor: "rgba(109,178,248,0.22)",
+                    color: "#6DB2F8",
+                  }
+                : {}
+            }
+            className="h-[40px] px-4 rounded-[12px] border border-[#363632] text-[#8A8780] flex items-center gap-2 transition-all hover:bg-[#2F2F2C]"
+          >
+            <span className="text-[13px] font-medium">{role}</span>
+            <ChevronDown size={13} />
+          </button>
+
+          {open == "role" && (
+            <Dropdown>
+              {roleOptions.map((m) => (
+                <button
+                  key={m.label}
+                  onClick={() => {
+                    setRole(m.label);
+                    setOpen(null);
+                  }}
+                  className={`w-full h-[38px] px-3 rounded-[8px] text-left text-[13px] transition-all ${
+                    role === m.label
                       ? "bg-[rgba(109,178,248,0.10)] text-[#6DB2F8]"
                       : "text-[#BDB7AF] hover:bg-[#333330]"
                   }`}

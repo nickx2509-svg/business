@@ -7,14 +7,14 @@ import ManagerTeamList from "./ManagerTeamList";
 import ManagerTeamDrawer from "./ManagerTeamDrawer";
 import CreateTeamPanel from "./CreateTeamPanel";
 import { useTeamGet } from "../../../hook/manager/all-teams/useTeamGet";
+import { managerTeams } from "./team-data";
 
 function ManagerTeamPage() {
   const [statusFilter, setStatusFilter] = useState("All Status");
 
   const [healthFilter, setHealthFilter] = useState("All Health");
 
-  const [sizeFilter, setSizeFilter] = useState("All Sizes");
-
+  const [projectFilter, setProjectFilter] = useState("All Projects");
   const [search, setSearch] = useState("");
   const [sortFilter, setSortFilter] = useState("Sort By");
 
@@ -25,13 +25,32 @@ function ManagerTeamPage() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const [createOpen, setCreateOpen] = useState(false);
+
   const teamStats = {
-    totalTeams: 8,
-    activeTeams: 6,
-    members: 42,
-    pendingApproval: 2,
+    totalTeams: managerTeams.length,
+
+    employees: managerTeams.reduce((sum, team) => sum + team.members, 0),
+
+    activeProject: managerTeams.reduce(
+  (sum, team) => sum + team.activeProjects,
+  0
+),
+   activeProject: managerTeams.reduce(
+  (sum, team) => sum + team.activeProjects,
+  0
+),
+
+    pendingApproval: managerTeams.filter((team) => team.status !== "ACTIVE")
+      .length,
+
+    avgProductivity:
+      managerTeams.length === 0
+        ? 0
+        : Math.round(
+            managerTeams.reduce((sum, team) => sum + team.productivity, 0) /
+              managerTeams.length,
+          ),
   };
-  const { teams, loading, error, fetchTeams } = useTeamGet();
 
   return (
     <div className="p-3">
@@ -48,12 +67,12 @@ function ManagerTeamPage() {
           </div>
 
           <h1 className="font-heading text-[28px] font-semibold text-[#F5F3EF] tracking-[-0.025em] leading-tight">
-            Workforce Units
+            My Team Workspace
           </h1>
 
           <p className="text-[13px] text-[#504E4A] mt-2 font-sans">
-            Organize teams, manage members and maintain operational ownership
-            across the company.
+            Monitor team performance, workload, execution and delivery across
+            your assigned teams.
           </p>
         </div>
 
@@ -90,26 +109,21 @@ transition-all
 
       <div
         className="
-          mt-6
-
-          rounded-[18px]
-
-          border border-[#2E2E2B]
-
-          bg-[#232320]
-
-          px-5
-          py-4
-
-          flex
-          items-center
-          gap-8
-          flex-wrap
-        "
+    mt-6
+    rounded-[18px]
+    border border-[#2E2E2B]
+    bg-[#232320]
+    px-5
+    py-4
+    flex
+    items-center
+    gap-8
+    flex-wrap
+  "
       >
+        {/* Total Teams */}
         <div className="flex items-center gap-2">
-          <div className="w-[7px] h-[7px] rounded-full bg-[#6DB2F8]" />
-
+          <div className="w-[7px] h-[7px] rounded-full bg-[#C8A977]" />
           <span className="text-[13px] text-[#77726B]">
             Total Teams
             <span className="ml-2 text-[#F5F3EF] font-semibold">
@@ -118,46 +132,72 @@ transition-all
           </span>
         </div>
 
-        <div className="w-[1px] h-[18px] bg-[#343431]" />
+        <div className="w-px h-[18px] bg-[#343431]" />
 
+        {/* Employees */}
         <div className="flex items-center gap-2">
-          <div className="w-[7px] h-[7px] rounded-full bg-[#52C48A]" />
-
+          <div className="w-[7px] h-[7px] rounded-full bg-[#73D29F]" />
           <span className="text-[13px] text-[#77726B]">
-            Active Teams
+            Employees
             <span className="ml-2 text-[#F5F3EF] font-semibold">
-              {teamStats.activeTeams}
+              {teamStats.employees}
             </span>
           </span>
         </div>
 
-        <div className="w-[1px] h-[18px] bg-[#343431]" />
+        <div className="w-px h-[18px] bg-[#343431]" />
 
+        {/* Active Projects */}
         <div className="flex items-center gap-2">
-          <div className="w-[7px] h-[7px] rounded-full bg-[#E8A030]" />
-
+          <div className="w-[7px] h-[7px] rounded-full bg-[#6DB2F8]" />
           <span className="text-[13px] text-[#77726B]">
-            Members
+            Active Projects
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {teamStats.activeProject}
+            </span>
+          </span>
+        </div>
+
+        <div className="w-px h-[18px] bg-[#343431]" />
+
+        {/* Open Tasks */}
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#B996FF]" />
+          <span className="text-[13px] text-[#77726B]">
+            Open Tasks
             <span className="ml-2 text-[#F5F3EF] font-semibold">
               {teamStats.members}
             </span>
           </span>
         </div>
 
-        <div className="w-[1px] h-[18px] bg-[#343431]" />
+        <div className="w-px h-[18px] bg-[#343431]" />
 
+        {/* Pending Review */}
         <div className="flex items-center gap-2">
-          <div className="w-[7px] h-[7px] rounded-full bg-[#E86060]" />
-
+          <div className="w-[7px] h-[7px] rounded-full bg-[#E67F7F]" />
           <span className="text-[13px] text-[#77726B]">
-            Pending Approval
+            Pending Review
             <span className="ml-2 text-[#F5F3EF] font-semibold">
               {teamStats.pendingApproval}
             </span>
           </span>
         </div>
+
+        <div className="w-px h-[18px] bg-[#343431]" />
+
+        {/* Avg Productivity */}
+        <div className="flex items-center gap-2">
+          <div className="w-[7px] h-[7px] rounded-full bg-[#F0B85A]" />
+          <span className="text-[13px] text-[#77726B]">
+            Avg Productivity
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {teamStats.avgProductivity}%
+            </span>
+          </span>
+        </div>
       </div>
-      <div className="mt-7">
+      <div className="mt-8">
         <ManagerTeamFilter
           search={search}
           setSearch={setSearch}
@@ -165,24 +205,26 @@ transition-all
           setStatusFilter={setStatusFilter}
           healthFilter={healthFilter}
           setHealthFilter={setHealthFilter}
-          sizeFilter={sizeFilter}
-          setSizeFilter={setSizeFilter}
+          projectFilter={projectFilter}
+          setProjectFilter={setProjectFilter}
           sortFilter={sortFilter}
           setSortFilter={setSortFilter}
         />
       </div>
-      <ManagerTeamList
-        teams={teams}
-        search={search}
-        statusFilter={statusFilter}
-        healthFilter={healthFilter}
-        sizeFilter={sizeFilter}
-        sortFilter={sortFilter}
-        onSelectTeam={(team) => {
-          setSelectedTeam(team);
-          setDrawerOpen(true);
-        }}
-      />
+      <div className="mt-8">
+        <ManagerTeamList
+          teams={managerTeams}
+          search={search}
+          statusFilter={statusFilter}
+          healthFilter={healthFilter}
+          projectFilter={projectFilter}
+          sortFilter={sortFilter}
+          onSelectTeam={(team) => {
+            setSelectedTeam(team);
+            setDrawerOpen(true);
+          }}
+        />
+      </div>
 
       <ManagerTeamDrawer
         open={drawerOpen}

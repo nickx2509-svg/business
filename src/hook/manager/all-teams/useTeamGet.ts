@@ -16,7 +16,7 @@ export function useTeamGet() {
 
       const res = await axios.get("/api/manager/team");
 
-      setTeams(res.data);
+      setTeams(res.data.teams);
     } catch (err: any) {
       setError(err?.response?.data?.error || "Failed to load teams");
     } finally {

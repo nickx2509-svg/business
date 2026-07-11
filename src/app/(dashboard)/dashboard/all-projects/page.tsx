@@ -3,6 +3,7 @@ import { auth } from "../../../../auth";
 import { redirect } from "next/navigation";
 import AdminProjectPage from "../../../../components/Admin/All-Projects/AdminProjectPage";
 import ManagerProjectPage from "../../../../components/Managers/my-projects/ManagerProjectPage";
+import EmployeeProject from "../../../../components/Employees/my-projects/EmployeeProject";
 
 async function ProjectsPage() {
   const session = await auth();
@@ -12,6 +13,7 @@ async function ProjectsPage() {
     <div>
       {role === "ADMIN" && <AdminProjectPage />}
       {role === "MANAGER" && <ManagerProjectPage />}
+      {role === "EMPLOYEE" && <EmployeeProject />}
     </div>
   );
 }
