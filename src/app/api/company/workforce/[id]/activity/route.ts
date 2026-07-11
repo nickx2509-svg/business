@@ -5,12 +5,14 @@ import { auth } from "../../../../../../auth";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     await connectDB();
 
     const session = await auth();
+
+    const { id } = await params;
 
     if (!session?.user?.companyId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
