@@ -1,5 +1,3 @@
-// lib/dummyFocusTask.ts
-//
 // Single source of dummy data. When the backend is ready, this file gets
 // deleted and useCurrentFocusTask.ts calls your API instead — nothing
 // downstream (components) needs to change since they only depend on the

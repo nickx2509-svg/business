@@ -2,283 +2,88 @@ export const people = [
   {
     id: "EMP-001",
 
-    // Basic
-    name: "Sarah Johnson",
-    email: "sarah@workforceos.com",
-    avatar: "/avatars/avatar-1.png",
+    name: "Meet Jain",
 
-    // Organization
-    role: "EMPLOYEE",
-    globalJobTitle: "Senior Frontend Engineer",
+    email: "meet@company.com",
+
+    avatar: "/avatar.png",
+
     employeeId: "EMP-001",
+
+    role: "EMPLOYEE",
+
+    globalJobTitle: "Software Engineer",
 
     department: "Engineering",
 
-    quality: 80,
-
-    teams: ["Frontend", "AI Platform", "Design System"],
-
-    projects: ["Workforce OS", "Employee Mobile App", "AI Dashboard"],
-
-    joinedAt: "12 Jan 2025",
-
-    // Status
     status: "ACTIVE",
+
     executionHealth: "Healthy",
+    recentActivity: [
+      "Completed Dashboard Widget",
+      "Submitted Authentication Module",
+      "Reviewed API Documentation",
+      "Started Sprint 18 Planning",
+      "Joined AI Platform Team",
+    ],
+    teamAssignments: [
+      {
+        team: "Frontend Team",
+        role: "Frontend Engineer",
+      },
+      {
+        team: "AI Platform",
+        role: "Authentication Lead",
+      },
+      {
+        team: "Design System",
+        role: "UI Reviewer",
+      },
+    ],
 
-    // Activity
-    lastActive: "2 min ago",
-
-    // Metrics
-    workload: 72,
+    projectAssignments: [
+      {
+        project: "Workforce OS",
+        status: "Working",
+      },
+      {
+        project: "Employee Mobile App",
+        status: "Review",
+      },
+      {
+        project: "AI Dashboard",
+        status: "Planning",
+      },
+    ],
 
     productivity: 94,
 
+    quality: 96,
+
+    workload: 73,
+
     totalTasks: 148,
+
     completedTasks: 129,
-    pendingTasks: 15,
+
+    activeTasks: 15,
+
     blockedTasks: 4,
 
-    pendingReview: 2,
+    pendingReviews: 2,
 
-    focusToday: "5h 12m",
+    pendingApprovals: 1,
 
-    currentTask: "Build Manager Dashboard",
+    focusToday: "5h 28m",
+
+    focusWeek: "24h 15m",
+
+    currentTask: "Dashboard Widgets",
 
     currentProject: "Workforce OS",
-  },
 
-  {
-    name: "Michael Brown",
-    email: "michael@workforceos.com",
-    avatar: "/avatars/avatar-2.png",
+    lastActive: "3 min ago",
 
-    role: "EMPLOYEE",
-    JobTitle: "Backend Engineer",
-    employeeId: "EMP-002",
-
-    department: "Engineering",
-
-    teams: ["Backend", "Infrastructure"],
-
-    quality: 40,
-
-    projects: ["AI Dashboard", "Workforce OS"],
-
-    joinedAt: "08 Oct 2024",
-
-    status: "ACTIVE",
-    executionHealth: "Watch",
-
-    workload: 86,
-
-    productivity: 90,
-
-    totalTasks: 172,
-    completedTasks: 136,
-    pendingTasks: 22,
-    blockedTasks: 14,
-
-    pendingReview: 4,
-
-    focusToday: "6h 01m",
-
-    currentTask: "Realtime Socket Server",
-
-    currentProject: "AI Dashboard",
-  },
-
-  {
-    id: "EMP-003",
-
-    name: "Olivia Martin",
-    email: "olivia@workforceos.com",
-    avatar: "/avatars/avatar-3.png",
-
-    role: "EMPLOYEE",
-    globalJobTitle: "Senior UI Designer",
-    employeeId: "EMP-003",
-
-    department: "Design",
-
-    teams: ["Product Design"],
-    quality: 60,
-
-    projects: ["Customer Portal", "Workforce OS"],
-
-    employmentType: "Full Time",
-    workMode: "Office",
-    location: "Mumbai",
-
-    joinedAt: "16 Feb 2025",
-
-    status: "ACTIVE",
-    executionHealth: "Healthy",
-
-    lastActive: "Now",
-    lastLogin: "Today 11:30 AM",
-
-    workload: 58,
-
-    productivity: 97,
-
-    totalTasks: 104,
-    completedTasks: 96,
-    pendingTasks: 7,
-    blockedTasks: 1,
-
-    pendingReview: 1,
-
-    focusToday: "4h 26m",
-
-    currentTask: "Dashboard UX Review",
-
-    currentProject: "Customer Portal",
-  },
-
-  {
-    id: "EMP-004",
-
-    name: "James Carter",
-    email: "james@workforceos.com",
-    avatar: "/avatars/avatar-4.png",
-
-    role: "EMPLOYEE",
-    globalJobTitle: "QA Engineer",
-    employeeId: "EMP-004",
-
-    department: "Quality Assurance",
-
-    teams: ["QA Automation", "Regression"],
-
-    quality: 100,
-
-    projects: ["QA Automation"],
-
-    employmentType: "Full Time",
-    workMode: "Hybrid",
-    location: "Mumbai",
-
-    joinedAt: "19 Nov 2024",
-
-    status: "ACTIVE",
-    executionHealth: "Healthy",
-
-    lastActive: "23 min ago",
-    lastLogin: "Today 08:52 AM",
-
-    workload: 64,
-
-    productivity: 89,
-
-    totalTasks: 132,
-    completedTasks: 118,
-    pendingTasks: 10,
-    blockedTasks: 4,
-
-    pendingReview: 3,
-
-    focusToday: "3h 44m",
-
-    currentTask: "Regression Testing",
-
-    currentProject: "QA Automation",
-  },
-
-  {
-    id: "EMP-005",
-
-    name: "Emma Wilson",
-    email: "emma@workforceos.com",
-    avatar: "/avatars/avatar-5.png",
-
-    role: "EMPLOYEE",
-    globalJobTitle: "Engineering Manager",
-    employeeId: "EMP-005",
-
-    department: "Engineering",
-    quality: 80,
-
-    teams: ["Frontend", "Backend", "Infrastructure", "AI Platform"],
-
-    projects: ["Workforce OS", "AI Dashboard"],
-
-    employmentType: "Full Time",
-    workMode: "Hybrid",
-    location: "Mumbai",
-
-    joinedAt: "01 Aug 2023",
-
-    status: "ACTIVE",
-    executionHealth: "Watch",
-
-    lastActive: "Now",
-    lastLogin: "Today 11:52 AM",
-
-    workload: 91,
-
-    productivity: 93,
-
-    totalTasks: 84,
-    completedTasks: 69,
-    pendingTasks: 12,
-    blockedTasks: 3,
-
-    pendingReview: 12,
-
-    focusToday: "2h 41m",
-
-    currentTask: "Sprint Planning",
-
-    currentProject: "Workforce OS",
-  },
-
-  {
-    id: "EMP-006",
-
-    name: "David Chen",
-    email: "david@workforceos.com",
-    avatar: "/avatars/avatar-6.png",
-
-    role: "MANAGER",
-    globalJobTitle: "Operations Manager",
-    employeeId: "EMP-006",
-
-    department: "Operations",
-
-    teams: ["Operations", "Support"],
-
-    quality: 20,
-
-    projects: ["Operations Dashboard"],
-
-    employmentType: "Full Time",
-    workMode: "Office",
-    location: "Bangalore",
-
-    joinedAt: "18 Apr 2023",
-
-    status: "OFFLINE",
-    executionHealth: "Needs Attention",
-
-    lastActive: "3 hours ago",
-    lastLogin: "Yesterday",
-
-    workload: 38,
-
-    productivity: 85,
-
-    totalTasks: 92,
-    completedTasks: 81,
-    pendingTasks: 5,
-    blockedTasks: 6,
-
-    pendingReview: 0,
-
-    focusToday: "1h 18m",
-
-    currentTask: "Operations Reporting",
-
-    currentProject: "Operations Dashboard",
+    joinedAt: "12 Jan 2025",
   },
 ];

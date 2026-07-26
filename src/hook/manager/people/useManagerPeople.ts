@@ -1,35 +1,52 @@
+"use client";
+
 import { useEffect, useState, useCallback } from "react";
 
+export interface TeamAssignment {
+  team: string;
+  role: string;
+}
+
+export interface ProjectAssignment {
+  project: string;
+  status: string;
+}
+
 export interface ManagerPerson {
-  userId: string;
+  id: string;
   name: string;
   email: string;
-  avatar: string;
-
-  role: "ADMIN" | "MANAGER" | "EMPLOYEE";
-  jobTitle: string;
-
+  avatar?: string;
+  employeeId: string;
+  role: string;
+  globalJobTitle: string;
   department: string;
-  teams: string[];
-
-  projects: string[];
-  currentProject: string | null;
-  currentTask: string | null;
-
-  status: "ACTIVE" | "INVITED";
-  joinedAt: string;
-
-  quality: number;
-  productivity: number;
-  workload: number;
+  status: string;
   executionHealth: string;
-  focusToday: string;
+
+  recentActivity: string[];
+  teamAssignments: TeamAssignment[];
+  projectAssignments: ProjectAssignment[];
+
+  productivity: number;
+  quality: number;
+  workload: number;
 
   totalTasks: number;
   completedTasks: number;
-  pendingTasks: number;
+  activeTasks: number;
   blockedTasks: number;
-  pendingReview: number;
+  pendingReviews: number;
+  pendingApprovals: number;
+
+  focusToday: string;
+  focusWeek: string;
+
+  currentTask: string | null;
+  currentProject: string | null;
+
+  lastActive: string;
+  joinedAt: string;
 }
 
 interface UseManagerPeopleReturn {
@@ -53,10 +70,7 @@ export function useManagerPeople(teamId?: string): UseManagerPeopleReturn {
         ? `/api/manager/people?teamId=${teamId}`
         : "/api/manager/people";
 
-      const res = await fetch(url, {
-        cache: "no-store",
-      });
-
+      const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
 
       if (!res.ok) {

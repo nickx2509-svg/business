@@ -1,31 +1,32 @@
 "use client";
 
-import { TaskPriority, TaskProofI, TaskStatus } from "@/model/task.model";
+import { TaskPriority, TaskStatus } from "../model/task.model";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type Task = {
-  _id: string;
+  id: string;
   title: string;
-  description?: string;
-  status: TaskStatus;
+  description: string;
+
+  projectName: string;
+  teamName: string;
+  departmentName: string;
+
+  assignedBy: string;
+  assignedTo: string;
+
   priority: TaskPriority;
-  assignedToUserId?: {
-    _id: string;
-    name: string;
-  } | null;
-  createdByUserId: string;
-  deadline?: string | null;
-  committedAt?: string | null;
-  startedAt?: string | null;
-  endedAt?: string | null;
-  expectedMinutes?: number;
-  actualMinutes?: number;
-  proofRequired?: boolean;
-  isArchived?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  proofs: TaskProofI[];
+  status: TaskStatus;
+
+  dueLabel: string;
+  expectedTime: string;
+  progress: number;
+
+  focusDuration: string;
+  lastActivity: string;
+
+  actionLabel: string;
 };
 
 type Params = {
@@ -35,22 +36,26 @@ type Params = {
   assignedTo?: string;
 };
 
+type TaskResponse = {
+  tasks: Task[];
+  role: string;
+};
+
 export function useTask({
   view = "all",
   status,
   priority,
   assignedTo,
-}: Params) {
-  const [task, setTask] = useState<Task[]>([]);
+}: Params = {}) {
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [role, setRole] = useState("");
-  const [loading, setLoading] = useState(true);
 
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchTask() {
+  const fetchTask = useCallback(async () => {
     try {
       setLoading(true);
-
       setError(null);
 
       const params = new URLSearchParams();
@@ -69,25 +74,32 @@ export function useTask({
         params.append("assignedTo", assignedTo);
       }
 
-      const res = await axios.get(`/api/tasks?${params.toString()}`, {
-        withCredentials: true,
-      });
+      const { data } = await axios.get<TaskResponse>(
+        `/api/tasks?${params.toString()}`,
+        {
+          withCredentials: true,
+        },
+      );
 
-      setTask(res.data.tasks);
-      setRole(res.data.role);
+      setTasks(data.tasks);
+      setRole(data.role);
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Failed to load task");
+      setError(
+        err?.response?.data?.error ??
+          err?.response?.data?.message ??
+          "Failed to load tasks",
+      );
     } finally {
       setLoading(false);
     }
-  }
+  }, [view, status, priority, assignedTo]);
 
   useEffect(() => {
     fetchTask();
-  }, [view, status, priority, assignedTo]);
+  }, [fetchTask]);
 
   return {
-    task,
+    tasks,
     role,
     loading,
     error,

@@ -1,6 +1,6 @@
 // lib/dummyData.ts
 
-import { Department, Project, Employee, Team, Option } from "@/types/entities";
+import { Department, Project, Employee, Team, Option } from "../types/entities";
 
 export let departments: Department[] = [
   {

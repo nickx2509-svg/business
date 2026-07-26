@@ -7,7 +7,6 @@ import ManagerTeamList from "./ManagerTeamList";
 import ManagerTeamDrawer from "./ManagerTeamDrawer";
 import CreateTeamPanel from "./CreateTeamPanel";
 import { useTeamGet } from "../../../hook/manager/all-teams/useTeamGet";
-import { managerTeams } from "./team-data";
 
 function ManagerTeamPage() {
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -26,29 +25,23 @@ function ManagerTeamPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
 
+  const { teams } = useTeamGet();
   const teamStats = {
-    totalTeams: managerTeams.length,
+    totalTeams: teams.length,
 
-    employees: managerTeams.reduce((sum, team) => sum + team.members, 0),
+    employees: teams.reduce((sum, team) => sum + team.members, 0),
 
-    activeProject: managerTeams.reduce(
-  (sum, team) => sum + team.activeProjects,
-  0
-),
-   activeProject: managerTeams.reduce(
-  (sum, team) => sum + team.activeProjects,
-  0
-),
+    activeProject: teams.reduce((sum, team) => sum + team.activeProjects, 0),
+    activeProject: teams.reduce((sum, team) => sum + team.activeProjects, 0),
 
-    pendingApproval: managerTeams.filter((team) => team.status !== "ACTIVE")
-      .length,
+    pendingApproval: teams.filter((team) => team.status !== "ACTIVE").length,
 
     avgProductivity:
-      managerTeams.length === 0
+      teams.length === 0
         ? 0
         : Math.round(
-            managerTeams.reduce((sum, team) => sum + team.productivity, 0) /
-              managerTeams.length,
+            teams.reduce((sum, team) => sum + team.productivity, 0) /
+              teams.length,
           ),
   };
 
@@ -213,7 +206,7 @@ transition-all
       </div>
       <div className="mt-8">
         <ManagerTeamList
-          teams={managerTeams}
+          teams={teams}
           search={search}
           statusFilter={statusFilter}
           healthFilter={healthFilter}

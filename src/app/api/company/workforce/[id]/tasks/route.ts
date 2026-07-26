@@ -5,7 +5,7 @@ import Task from "../../../../../../model/task.model";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     await connectDB();
@@ -15,7 +15,7 @@ export async function GET(
     if (!session?.user?.companyId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
+    const { id } = await params;
     const tasks = await Task.find({
       assignedToUserId: params.id,
       companyId: session.user.companyId,

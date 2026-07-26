@@ -4,89 +4,103 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { FocusTask, UseCurrentFocusTaskResult } from "../../types/focus";
 
+let currentTask: FocusTask | null = null;
+let hasLoadedOnce = false;
+let inFlight: Promise<void> | null = null;
+
+const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+async function fetchCurrentFocusTask(): Promise<void> {
+  if (inFlight) return inFlight;
+
+  inFlight = (async () => {
+    try {
+      const { data } = await axios.get("/api/focus/current");
+      if (data?.task) {
+        currentTask = {
+          ...data.task,
+          proofSubmitted: data.task.status === "PROOF_SUBMITTED",
+        };
+      } else {
+        currentTask = null;
+      }
+    } catch {
+      currentTask = null;
+    } finally {
+      hasLoadedOnce = true;
+      inFlight = null;
+      notify();
+    }
+  })();
+
+  return inFlight;
+}
+
 export function useCurrentFocusTask(): UseCurrentFocusTaskResult {
-  const [task, setTask] = useState<FocusTask | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [, forceRender] = useState(0);
+  const [loading, setLoading] = useState(!hasLoadedOnce);
 
   useEffect(() => {
-    let cancelled = false;
+    const listener = () => forceRender((n) => n + 1);
+    listeners.add(listener);
 
-    async function loadTask() {
-      try {
-        setLoading(true);
-
-        const { data } = await axios.get("/api/focus/current");
-
-        console.log("API DATA:", data);
-        if (!cancelled) {
-          if (data.task) {
-            setTask({
-              ...data.task,
-              proofSubmitted: data.task.status === "PROOF_SUBMITTED",
-            });
-            console.log("SETTING TASK:", data.task);
-          } else {
-            setTask(null);
-          }
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setTask(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
+    if (!hasLoadedOnce) {
+      setLoading(true);
+      fetchCurrentFocusTask().finally(() => setLoading(false));
     }
 
-    loadTask();
-
     return () => {
-      cancelled = true;
+      listeners.delete(listener);
     };
   }, []);
 
-  const pauseFocus = useCallback(() => {
-    setTask((prev) =>
-      prev
-        ? {
-            ...prev,
-            status: "PAUSED",
-          }
-        : prev,
-    );
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    await fetchCurrentFocusTask();
+    setLoading(false);
   }, []);
 
-  const resumeFocus = useCallback(() => {
-    setTask((prev) =>
-      prev
-        ? {
-            ...prev,
-            status: "IN_FOCUS",
-          }
-        : prev,
-    );
+  // These now take the task the backend actually returned (from stop-focus /
+  // start-focus / submit-proof), so focusAccumulatedSeconds and
+  // focusSessionStartedAt stay accurate instead of being guessed on the
+  // client. Falling back to a bare status flip if no patch is passed keeps
+  // this backwards compatible, but every call site below now passes the
+  // real server response.
+  const pauseFocus = useCallback((serverTask?: FocusTask) => {
+    if (!currentTask) return;
+    currentTask = serverTask
+      ? { ...currentTask, ...serverTask }
+      : { ...currentTask, status: "PAUSED" };
+    notify();
   }, []);
 
-  const submitProof = useCallback(() => {
-    setTask((prev) =>
-      prev
-        ? {
-            ...prev,
-            status: "PROOF_SUBMITTED",
-            proofSubmitted: true,
-          }
-        : prev,
-    );
+  const resumeFocus = useCallback((serverTask?: FocusTask) => {
+    if (!currentTask) return;
+    currentTask = serverTask
+      ? { ...currentTask, ...serverTask }
+      : { ...currentTask, status: "IN_FOCUS" };
+    notify();
+  }, []);
+
+  const submitProof = useCallback((serverTask?: FocusTask) => {
+    if (!currentTask) return;
+    currentTask = serverTask
+      ? { ...currentTask, ...serverTask, proofSubmitted: true }
+      : { ...currentTask, status: "PROOF_SUBMITTED", proofSubmitted: true };
+    notify();
   }, []);
 
   return {
-    task,
+    task: currentTask,
     loading,
-    hasFocusedTask: task !== null,
+    hasFocusedTask: currentTask !== null,
     pauseFocus,
     resumeFocus,
     submitProof,
+    refetch,
   };
 }

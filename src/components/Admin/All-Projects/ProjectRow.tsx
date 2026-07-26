@@ -212,18 +212,54 @@ export const sampleProjects: Project[] = [
     },
 
     membersPreview: [
-      { name: "Meet Jain", role: "Frontend Engineer", currentTask: "Dashboard Widgets" },
-      { name: "Emily Brown", role: "UI Designer", currentTask: "Design Review" },
-      { name: "Ryan Cooper", role: "Flutter Developer", currentTask: "Authentication Flow" },
-      { name: "David Wilson", role: "QA Engineer", currentTask: "Regression Testing" },
-      { name: "Sophia Lee", role: "UX Designer", currentTask: "Prototype Updates" },
+      {
+        name: "Meet Jain",
+        role: "Frontend Engineer",
+        currentTask: "Dashboard Widgets",
+      },
+      {
+        name: "Emily Brown",
+        role: "UI Designer",
+        currentTask: "Design Review",
+      },
+      {
+        name: "Ryan Cooper",
+        role: "Flutter Developer",
+        currentTask: "Authentication Flow",
+      },
+      {
+        name: "David Wilson",
+        role: "QA Engineer",
+        currentTask: "Regression Testing",
+      },
+      {
+        name: "Sophia Lee",
+        role: "UX Designer",
+        currentTask: "Prototype Updates",
+      },
     ],
 
     recentActivity: [
-      { user: "Meet Jain", action: "completed Dashboard Widgets", time: "8 min ago" },
-      { user: "Emily Brown", action: "submitted Design Review", time: "22 min ago" },
-      { user: "Ryan Cooper", action: "resolved Authentication Flow issue", time: "1 hour ago" },
-      { user: "David Wilson", action: "approved Regression Testing", time: "2 hours ago" },
+      {
+        user: "Meet Jain",
+        action: "completed Dashboard Widgets",
+        time: "8 min ago",
+      },
+      {
+        user: "Emily Brown",
+        action: "submitted Design Review",
+        time: "22 min ago",
+      },
+      {
+        user: "Ryan Cooper",
+        action: "resolved Authentication Flow issue",
+        time: "1 hour ago",
+      },
+      {
+        user: "David Wilson",
+        action: "approved Regression Testing",
+        time: "2 hours ago",
+      },
       { user: "Sarah Johnson", action: "started Sprint 18", time: "Today" },
     ],
     totalActivityCount: 37,
@@ -247,7 +283,8 @@ const DEPT_CONFIG: Record<string, { icon: React.ReactNode; color: string }> = {
 
 function getDeptConfig(name: string) {
   for (const key of Object.keys(DEPT_CONFIG)) {
-    if (name?.toLowerCase().includes(key.toLowerCase())) return DEPT_CONFIG[key];
+    if (name?.toLowerCase().includes(key.toLowerCase()))
+      return DEPT_CONFIG[key];
   }
   return { icon: <Building2 size={17} />, color: "#8A8780" };
 }
@@ -256,41 +293,106 @@ function getDeptConfig(name: string) {
 function getStatusStyle(status: string) {
   switch (status?.toUpperCase()) {
     case "ACTIVE":
-      return { bg: "rgba(111,163,131,0.12)", text: "#6FA383", dot: "#6FA383", label: "Active" };
+      return {
+        bg: "rgba(111,163,131,0.12)",
+        text: "#6FA383",
+        dot: "#6FA383",
+        label: "Active",
+      };
     case "ON_HOLD":
     case "PENDING":
-      return { bg: "rgba(211,165,102,0.12)", text: "#D3A566", dot: "#D3A566", label: "On Hold" };
+      return {
+        bg: "rgba(211,165,102,0.12)",
+        text: "#D3A566",
+        dot: "#D3A566",
+        label: "On Hold",
+      };
     case "AT_RISK":
-      return { bg: "rgba(201,123,118,0.12)", text: "#C97B76", dot: "#C97B76", label: "At Risk" };
+      return {
+        bg: "rgba(201,123,118,0.12)",
+        text: "#C97B76",
+        dot: "#C97B76",
+        label: "At Risk",
+      };
     case "CANCELLED":
-      return { bg: "rgba(201,123,118,0.12)", text: "#C97B76", dot: "#C97B76", label: "Cancelled" };
+      return {
+        bg: "rgba(201,123,118,0.12)",
+        text: "#C97B76",
+        dot: "#C97B76",
+        label: "Cancelled",
+      };
     case "COMPLETED":
-      return { bg: "rgba(158,196,242,0.12)", text: "#9EC4F2", dot: "#9EC4F2", label: "Completed" };
+      return {
+        bg: "rgba(158,196,242,0.12)",
+        text: "#9EC4F2",
+        dot: "#9EC4F2",
+        label: "Completed",
+      };
     case "DRAFT":
-      return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", dot: "#8A8780", label: "Draft" };
+      return {
+        bg: "rgba(138,135,128,0.12)",
+        text: "#8A8780",
+        dot: "#8A8780",
+        label: "Draft",
+      };
     default:
-      return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", dot: "#8A8780", label: status };
+      return {
+        bg: "rgba(138,135,128,0.12)",
+        text: "#8A8780",
+        dot: "#8A8780",
+        label: status,
+      };
   }
 }
 
 /* ── health → three tiers, drives both the badge and the top bar ── */
 function getHealthStyle(status?: string) {
   const s = status?.toLowerCase().trim();
-  if (!s) return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", dot: "#8A8780", bar: "#56534D" };
+  if (!s)
+    return {
+      bg: "rgba(138,135,128,0.12)",
+      text: "#8A8780",
+      dot: "#8A8780",
+      bar: "#56534D",
+    };
   if (s === "healthy")
-    return { bg: "rgba(111,163,131,0.12)", text: "#6FA383", dot: "#6FA383", bar: "#6FA383" };
+    return {
+      bg: "rgba(111,163,131,0.12)",
+      text: "#6FA383",
+      dot: "#6FA383",
+      bar: "#6FA383",
+    };
   if (s === "at risk" || s === "at_risk")
-    return { bg: "rgba(211,165,102,0.12)", text: "#D3A566", dot: "#D3A566", bar: "#D3A566" };
+    return {
+      bg: "rgba(211,165,102,0.12)",
+      text: "#D3A566",
+      dot: "#D3A566",
+      bar: "#D3A566",
+    };
   if (s === "critical")
-    return { bg: "rgba(201,123,118,0.12)", text: "#C97B76", dot: "#C97B76", bar: "#C97B76" };
-  return { bg: "rgba(138,135,128,0.12)", text: "#8A8780", dot: "#8A8780", bar: "#56534D" };
+    return {
+      bg: "rgba(201,123,118,0.12)",
+      text: "#C97B76",
+      dot: "#C97B76",
+      bar: "#C97B76",
+    };
+  return {
+    bg: "rgba(138,135,128,0.12)",
+    text: "#8A8780",
+    dot: "#8A8780",
+    bar: "#56534D",
+  };
 }
 
 /* ── priority → flat muted tone ── */
 function getPriorityStyle(priority: string) {
   switch (priority?.toUpperCase()) {
     case "CRITICAL":
-      return { bg: "rgba(201,123,118,0.14)", text: "#C97B76", label: "Critical" };
+      return {
+        bg: "rgba(201,123,118,0.14)",
+        text: "#C97B76",
+        label: "Critical",
+      };
     case "HIGH":
       return { bg: "rgba(206,114,83,0.14)", text: "#CE7253", label: "High" };
     case "MEDIUM":
@@ -316,7 +418,14 @@ function progressColor(v: number) {
   return "#C97B76";
 }
 
-const AVATAR_COLORS = ["#9EC4F2", "#CE7253", "#6FA383", "#8A8780", "#D3A566", "#B3A4DE"];
+const AVATAR_COLORS = [
+  "#9EC4F2",
+  "#CE7253",
+  "#6FA383",
+  "#8A8780",
+  "#D3A566",
+  "#B3A4DE",
+];
 function avatarColor(name: string) {
   let n = 0;
   for (let i = 0; i < name.length; i++) n += name.charCodeAt(i);
@@ -325,7 +434,13 @@ function avatarColor(name: string) {
 
 function getInitials(name?: string | null) {
   if (!name) return "--";
-  return name.trim().split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+  return name
+    .trim()
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 /* ── recent activity: no explicit type field this time, so a light
@@ -334,12 +449,18 @@ function getInitials(name?: string | null) {
    it gives ── */
 function getActivityIcon(action: string) {
   const a = action?.toLowerCase() || "";
-  if (a.includes("complet")) return { icon: <CheckCircle2 size={12} />, color: "#6FA383" };
-  if (a.includes("approv")) return { icon: <CheckCheck size={12} />, color: "#D3A566" };
-  if (a.includes("resolv") || a.includes("fix")) return { icon: <Bug size={12} />, color: "#CE7253" };
-  if (a.includes("submit") || a.includes("review")) return { icon: <FileCheck2 size={12} />, color: "#9EC4F2" };
-  if (a.includes("comment")) return { icon: <MessageCircle size={12} />, color: "#8A8780" };
-  if (a.includes("start")) return { icon: <PlayCircle size={12} />, color: "#9EC4F2" };
+  if (a.includes("complet"))
+    return { icon: <CheckCircle2 size={12} />, color: "#6FA383" };
+  if (a.includes("approv"))
+    return { icon: <CheckCheck size={12} />, color: "#D3A566" };
+  if (a.includes("resolv") || a.includes("fix"))
+    return { icon: <Bug size={12} />, color: "#CE7253" };
+  if (a.includes("submit") || a.includes("review"))
+    return { icon: <FileCheck2 size={12} />, color: "#9EC4F2" };
+  if (a.includes("comment"))
+    return { icon: <MessageCircle size={12} />, color: "#8A8780" };
+  if (a.includes("start"))
+    return { icon: <PlayCircle size={12} />, color: "#9EC4F2" };
   return { icon: <Activity size={12} />, color: "#8A8780" };
 }
 
@@ -363,7 +484,9 @@ function MetricChip({
     >
       <span style={{ color }}>{icon}</span>
       <div>
-        <p className="text-[16px] font-bold leading-none text-[#EDEBE6] tracking-[-0.01em]">{value}</p>
+        <p className="text-[16px] font-bold leading-none text-[#EDEBE6] tracking-[-0.01em]">
+          {value}
+        </p>
         <p className="text-[9px] text-[#56534D] mt-1 uppercase tracking-[0.06em] font-semibold whitespace-nowrap">
           {label}
         </p>
@@ -391,7 +514,11 @@ function InfoCell({
       </p>
       <span
         className="inline-flex items-center px-2.5 h-[21px] rounded-[7px] text-[11px] font-medium max-w-full truncate"
-        style={{ background: tone.bg, border: `1px solid ${tone.border}`, color: tone.text }}
+        style={{
+          background: tone.bg,
+          border: `1px solid ${tone.border}`,
+          color: tone.text,
+        }}
       >
         {value}
       </span>
@@ -426,7 +553,11 @@ function ActionBtn({
       style={{
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
-        background: hov ? (danger ? "rgba(201,123,118,0.12)" : "rgba(158,196,242,0.10)") : "#201E1D",
+        background: hov
+          ? danger
+            ? "rgba(201,123,118,0.12)"
+            : "rgba(158,196,242,0.10)"
+          : "#201E1D",
         border: `1px solid ${hov ? (danger ? "rgba(201,123,118,0.30)" : "rgba(158,196,242,0.25)") : "#2C2C2B"}`,
         color: hov ? (danger ? "#C97B76" : "#9EC4F2") : "#56534D",
       }}
@@ -436,7 +567,15 @@ function ActionBtn({
   );
 }
 
-function MetaChip({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function MetaChip({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-[#56534D]">{icon}</span>
@@ -447,14 +586,20 @@ function MetaChip({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function MetaDot() {
-  return <span className="w-[3px] h-[3px] rounded-full bg-[#2C2C2B] flex-shrink-0" />;
+  return (
+    <span className="w-[3px] h-[3px] rounded-full bg-[#2C2C2B] flex-shrink-0" />
+  );
 }
 
 function NeutralTag({ children }: { children: React.ReactNode }) {
   return (
     <span
       className="inline-flex items-center gap-1 px-2.5 h-[21px] rounded-[6px] text-[11px] font-medium"
-      style={{ background: "rgba(138,135,128,0.10)", border: "1px solid rgba(138,135,128,0.22)", color: "#C2BDB6" }}
+      style={{
+        background: "rgba(138,135,128,0.10)",
+        border: "1px solid rgba(138,135,128,0.22)",
+        color: "#C2BDB6",
+      }}
     >
       {children}
     </span>
@@ -495,7 +640,10 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
       {/* top accent — reads project health at a glance across the
          whole company list: green healthy, amber at risk, red
          critical, neutral gray when health hasn't been reported */}
-      <div className="h-[3px] w-full" style={{ background: hc.bar, opacity: 0.8 }} />
+      <div
+        className="h-[3px] w-full"
+        style={{ background: hc.bar, opacity: 0.8 }}
+      />
 
       <div className="px-6 pt-4 pb-4">
         <div className="flex items-start gap-6 flex-wrap lg:flex-nowrap">
@@ -505,7 +653,11 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
               <div className="flex items-start gap-3 min-w-0">
                 <div
                   className="w-[38px] h-[38px] rounded-[10px] flex items-center justify-center flex-shrink-0"
-                  style={{ background: `${dc.color}1A`, border: `1px solid ${dc.color}40`, color: dc.color }}
+                  style={{
+                    background: `${dc.color}1A`,
+                    border: `1px solid ${dc.color}40`,
+                    color: dc.color,
+                  }}
                 >
                   {dc.icon}
                 </div>
@@ -518,14 +670,20 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                       className="px-2.5 h-[20px] rounded-[6px] inline-flex items-center gap-1.5 text-[10px] font-medium shrink-0"
                       style={{ background: sc.bg, color: sc.text }}
                     >
-                      <span className="w-[5px] h-[5px] rounded-full" style={{ background: sc.dot }} />
+                      <span
+                        className="w-[5px] h-[5px] rounded-full"
+                        style={{ background: sc.dot }}
+                      />
                       {sc.label}
                     </span>
                     <span
                       className="px-2.5 h-[20px] rounded-[6px] inline-flex items-center gap-1.5 text-[10px] font-medium shrink-0"
                       style={{ background: hc.bg, color: hc.text }}
                     >
-                      <span className="w-[5px] h-[5px] rounded-full" style={{ background: hc.dot }} />
+                      <span
+                        className="w-[5px] h-[5px] rounded-full"
+                        style={{ background: hc.dot }}
+                      />
                       {project.projectHealth?.status || "Not reported"}
                     </span>
                   </div>
@@ -566,14 +724,19 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                 </NeutralTag>
               ))}
               {project.connectedTeams.length > 3 && (
-                <NeutralTag>+{project.connectedTeams.length - 3} teams</NeutralTag>
+                <NeutralTag>
+                  +{project.connectedTeams.length - 3} teams
+                </NeutralTag>
               )}
             </div>
 
             {/* milestone — kept with its progress here, since an admin
                view is the one place that benefits from seeing exactly
                how far the current milestone has moved */}
-            <div className="mt-3 rounded-[11px] px-4 py-2.5" style={{ background: "#201E1D", border: "1px solid #2C2C2B" }}>
+            <div
+              className="mt-3 rounded-[11px] px-4 py-2.5"
+              style={{ background: "#201E1D", border: "1px solid #2C2C2B" }}
+            >
               <div className="flex items-center justify-between gap-3 mb-1.5">
                 <span className="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#8A8780] uppercase tracking-[0.06em]">
                   <Flag size={11} style={{ color: "#CE7253" }} />
@@ -583,11 +746,16 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                   {project.milestone.progress}%
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#C2BDB6] font-medium mb-1.5 truncate">{project.milestone.title}</p>
+              <p className="text-[12.5px] text-[#C2BDB6] font-medium mb-1.5 truncate">
+                {project.milestone.title}
+              </p>
               <div className="h-[5px] rounded-full bg-[#161514] overflow-hidden">
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${Math.min(100, Math.max(0, project.milestone.progress))}%`, background: progressColor(project.milestone.progress) }}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, project.milestone.progress))}%`,
+                    background: progressColor(project.milestone.progress),
+                  }}
                 />
               </div>
             </div>
@@ -595,13 +763,48 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
             {/* metric cards — task + delivery load, the numbers an
                admin uses to judge whether a project needs attention */}
             <div className="flex items-stretch gap-2 mt-3.5 flex-wrap">
-              <MetricChip icon={<ListChecks size={13} />} value={project.totalTasks} label="Total" color="#9EC4F2" />
-              <MetricChip icon={<CheckCircle2 size={13} />} value={project.completedTasks} label="Completed" color="#6FA383" />
-              <MetricChip icon={<Hourglass size={13} />} value={project.activeTasks} label="Active" color="#D3A566" />
-              <MetricChip icon={<Ban size={13} />} value={project.blockedTasks} label="Blocked" color="#C97B76" />
-              <MetricChip icon={<ClipboardCheck size={13} />} value={project.pendingApprovals} label="Approvals" color="#CE7253" />
-              <MetricChip icon={<FileSearch size={13} />} value={project.pendingReviews} label="Reviews" color="#8A8780" />
-              <MetricChip icon={<Layers size={13} />} value={project.activeSprints} label="Sprints" color="#B3A4DE" />
+              <MetricChip
+                icon={<ListChecks size={13} />}
+                value={project.totalTasks}
+                label="Total"
+                color="#9EC4F2"
+              />
+              <MetricChip
+                icon={<CheckCircle2 size={13} />}
+                value={project.completedTasks}
+                label="Completed"
+                color="#6FA383"
+              />
+              <MetricChip
+                icon={<Hourglass size={13} />}
+                value={project.activeTasks}
+                label="Active"
+                color="#D3A566"
+              />
+              <MetricChip
+                icon={<Ban size={13} />}
+                value={project.blockedTasks}
+                label="Blocked"
+                color="#C97B76"
+              />
+              <MetricChip
+                icon={<ClipboardCheck size={13} />}
+                value={project.pendingApprovals}
+                label="Approvals"
+                color="#CE7253"
+              />
+              <MetricChip
+                icon={<FileSearch size={13} />}
+                value={project.pendingReviews}
+                label="Reviews"
+                color="#8A8780"
+              />
+              <MetricChip
+                icon={<Layers size={13} />}
+                value={project.activeSprints}
+                label="Sprints"
+                color="#B3A4DE"
+              />
             </div>
 
             <div className="h-[1px] bg-[#2C2C2B] my-3.5" />
@@ -613,37 +816,61 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                 icon={<Wallet size={11} />}
                 label="Budget"
                 value={project.budget}
-                tone={{ bg: "rgba(206,114,83,0.10)", border: "rgba(206,114,83,0.25)", text: "#CE7253" }}
+                tone={{
+                  bg: "rgba(206,114,83,0.10)",
+                  border: "rgba(206,114,83,0.25)",
+                  text: "#CE7253",
+                }}
               />
               <InfoCell
                 icon={<BadgeDollarSignIconFallback />}
                 label="Budget Used"
                 value={project.budgetUsed}
-                tone={{ bg: "rgba(211,165,102,0.10)", border: "rgba(211,165,102,0.25)", text: "#D3A566" }}
+                tone={{
+                  bg: "rgba(211,165,102,0.10)",
+                  border: "rgba(211,165,102,0.25)",
+                  text: "#D3A566",
+                }}
               />
               <InfoCell
                 icon={<Timer size={11} />}
                 label="Current Sprint"
                 value={project.currentSprint}
-                tone={{ bg: "rgba(158,196,242,0.10)", border: "rgba(158,196,242,0.25)", text: "#9EC4F2" }}
+                tone={{
+                  bg: "rgba(158,196,242,0.10)",
+                  border: "rgba(158,196,242,0.25)",
+                  text: "#9EC4F2",
+                }}
               />
               <InfoCell
                 icon={<Rocket size={11} />}
                 label="Deployment"
                 value={project.deploymentStatus}
-                tone={{ bg: "rgba(111,163,131,0.10)", border: "rgba(111,163,131,0.22)", text: "#6FA383" }}
+                tone={{
+                  bg: "rgba(111,163,131,0.10)",
+                  border: "rgba(111,163,131,0.22)",
+                  text: "#6FA383",
+                }}
               />
               <InfoCell
                 icon={<CalendarCheck2 size={11} />}
                 label="Est. Completion"
                 value={project.estimatedCompletion}
-                tone={{ bg: "rgba(111,163,131,0.10)", border: "rgba(111,163,131,0.22)", text: "#6FA383" }}
+                tone={{
+                  bg: "rgba(111,163,131,0.10)",
+                  border: "rgba(111,163,131,0.22)",
+                  text: "#6FA383",
+                }}
               />
               <InfoCell
                 icon={<CalendarPlus size={11} />}
                 label="Created"
                 value={project.createdAt}
-                tone={{ bg: "rgba(138,135,128,0.10)", border: "rgba(138,135,128,0.22)", text: "#C2BDB6" }}
+                tone={{
+                  bg: "rgba(138,135,128,0.10)",
+                  border: "rgba(138,135,128,0.22)",
+                  text: "#C2BDB6",
+                }}
               />
             </div>
 
@@ -665,27 +892,41 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                         <div key={i} className="flex items-start gap-2">
                           <span
                             className="w-[20px] h-[20px] rounded-[6px] flex items-center justify-center shrink-0 mt-[1px]"
-                            style={{ background: `${a.color}1A`, color: a.color }}
+                            style={{
+                              background: `${a.color}1A`,
+                              color: a.color,
+                            }}
                           >
                             {a.icon}
                           </span>
                           <p className="text-[12px] text-[#9C9689] leading-snug min-w-0">
-                            <span className="text-[#C2BDB6] font-medium">{item.user}</span>{" "}
-                            <span className="text-[#7A756E]">{item.action}</span>{" "}
-                            <span className="text-[#56534D]">· {item.time}</span>
+                            <span className="text-[#C2BDB6] font-medium">
+                              {item.user}
+                            </span>{" "}
+                            <span className="text-[#7A756E]">
+                              {item.action}
+                            </span>{" "}
+                            <span className="text-[#56534D]">
+                              · {item.time}
+                            </span>
                           </p>
                         </div>
                       );
                     })}
                   </div>
                   {moreActivity > 0 && (
-                    <div className="mt-2 pt-2" style={{ borderTop: "1px dashed #2C2C2B" }}>
+                    <div
+                      className="mt-2 pt-2"
+                      style={{ borderTop: "1px dashed #2C2C2B" }}
+                    >
                       <p className="text-[11px] text-[#56534D] font-medium">
-                        +{moreActivity} more update{moreActivity === 1 ? "" : "s"}
+                        +{moreActivity} more update
+                        {moreActivity === 1 ? "" : "s"}
                       </p>
                       <p className="mt-1 flex items-center gap-1 text-[10.5px] text-[#56534D] leading-relaxed">
                         <ArrowUpRight size={10} className="shrink-0" />
-                        Open this project and visit the Activity tab to view the complete activity history.
+                        Open this project and visit the Activity tab to view the
+                        complete activity history.
                       </p>
                     </div>
                   )}
@@ -710,11 +951,15 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                 className="inline-flex items-center gap-1.5 px-2 h-[20px] rounded-[6px] text-[10.5px] font-medium mb-1.5"
                 style={{ background: hc.bg, color: hc.text }}
               >
-                <span className="w-[5px] h-[5px] rounded-full" style={{ background: hc.dot }} />
+                <span
+                  className="w-[5px] h-[5px] rounded-full"
+                  style={{ background: hc.dot }}
+                />
                 {project.projectHealth?.status || "Not reported"}
               </span>
               <p className="text-[11.5px] text-[#8A8780] leading-relaxed">
-                {project.projectHealth?.message || "No health update logged for this project yet."}
+                {project.projectHealth?.message ||
+                  "No health update logged for this project yet."}
               </p>
             </div>
 
@@ -729,13 +974,21 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-[32px] h-[32px] rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0"
-                  style={{ background: `${ac}1F`, border: `1px solid ${ac}45`, color: ac }}
+                  style={{
+                    background: `${ac}1F`,
+                    border: `1px solid ${ac}45`,
+                    color: ac,
+                  }}
                 >
                   {getInitials(project.manager?.name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-medium text-[#EDEBE6] truncate">{project.manager?.name}</p>
-                  <p className="text-[10.5px] text-[#56534D] truncate">{project.manager?.role}</p>
+                  <p className="text-[12.5px] font-medium text-[#EDEBE6] truncate">
+                    {project.manager?.name}
+                  </p>
+                  <p className="text-[10.5px] text-[#56534D] truncate">
+                    {project.manager?.role}
+                  </p>
                 </div>
               </div>
             </div>
@@ -751,22 +1004,44 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-[32px] h-[32px] rounded-full border flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(206,114,83,0.12)", borderColor: "rgba(206,114,83,0.30)" }}
+                  style={{
+                    background: "rgba(206,114,83,0.12)",
+                    borderColor: "rgba(206,114,83,0.30)",
+                  }}
                 >
-                  <span className="text-[10px] font-bold" style={{ color: "#CE7253" }}>
+                  <span
+                    className="text-[10px] font-bold"
+                    style={{ color: "#CE7253" }}
+                  >
                     {getInitials(project.topPerformer.name)}
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-medium text-[#EDEBE6] truncate">{project.topPerformer.name}</p>
-                  <p className="text-[10.5px] text-[#56534D] truncate">{project.topPerformer.role}</p>
+                  <p className="text-[12.5px] font-medium text-[#EDEBE6] truncate">
+                    {project.topPerformer.name}
+                  </p>
+                  <p className="text-[10.5px] text-[#56534D] truncate">
+                    {project.topPerformer.role}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                <span className="px-2 h-[20px] rounded-[6px] flex items-center text-[10px] font-medium" style={{ background: "rgba(111,163,131,0.12)", color: "#6FA383" }}>
+                <span
+                  className="px-2 h-[20px] rounded-[6px] flex items-center text-[10px] font-medium"
+                  style={{
+                    background: "rgba(111,163,131,0.12)",
+                    color: "#6FA383",
+                  }}
+                >
                   {project.topPerformer.completedTasks} tasks
                 </span>
-                <span className="px-2 h-[20px] rounded-[6px] flex items-center text-[10px] font-medium" style={{ background: "rgba(158,196,242,0.12)", color: "#9EC4F2" }}>
+                <span
+                  className="px-2 h-[20px] rounded-[6px] flex items-center text-[10px] font-medium"
+                  style={{
+                    background: "rgba(158,196,242,0.12)",
+                    color: "#9EC4F2",
+                  }}
+                >
                   {project.topPerformer.completionRate}%
                 </span>
               </div>
@@ -787,15 +1062,25 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                     <div key={i} className="flex items-center gap-2">
                       <div
                         className="w-[24px] h-[24px] rounded-full border flex items-center justify-center shrink-0"
-                        style={{ background: `${tone}1F`, borderColor: `${tone}45` }}
+                        style={{
+                          background: `${tone}1F`,
+                          borderColor: `${tone}45`,
+                        }}
                       >
-                        <span className="text-[8.5px] font-bold" style={{ color: tone }}>
+                        <span
+                          className="text-[8.5px] font-bold"
+                          style={{ color: tone }}
+                        >
                           {getInitials(mate.name)}
                         </span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11.5px] font-medium text-[#EDEBE6] truncate">{mate.name}</p>
-                        <p className="text-[10px] text-[#56534D] truncate">{mate.currentTask || mate.role}</p>
+                        <p className="text-[11.5px] font-medium text-[#EDEBE6] truncate">
+                          {mate.name}
+                        </p>
+                        <p className="text-[10px] text-[#56534D] truncate">
+                          {mate.currentTask || mate.role}
+                        </p>
                       </div>
                     </div>
                   );
@@ -803,10 +1088,13 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                 {extraMembers > 0 && (
                   <div className="flex items-center gap-2">
                     <div className="w-[24px] h-[24px] rounded-full border border-[#2C2C2B] bg-[#242220] flex items-center justify-center shrink-0">
-                      <span className="text-[8.5px] font-semibold text-[#8A8780]">+{extraMembers}</span>
+                      <span className="text-[8.5px] font-semibold text-[#8A8780]">
+                        +{extraMembers}
+                      </span>
                     </div>
                     <span className="text-[11px] text-[#56534D]">
-                      {extraMembers} more {extraMembers === 1 ? "member" : "members"}
+                      {extraMembers} more{" "}
+                      {extraMembers === 1 ? "member" : "members"}
                     </span>
                   </div>
                 )}
@@ -822,19 +1110,33 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
                 Momentum
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-[8px] px-2.5 py-2" style={{ background: "#1C1A19", border: "1px solid #2C2C2B" }}>
+                <div
+                  className="rounded-[8px] px-2.5 py-2"
+                  style={{ background: "#1C1A19", border: "1px solid #2C2C2B" }}
+                >
                   <span className="flex items-center gap-1.5 text-[#D3A566]">
                     <Zap size={11} />
-                    <span className="text-[13px] font-bold text-[#EDEBE6] tabular-nums">{project.weeklyVelocity}</span>
+                    <span className="text-[13px] font-bold text-[#EDEBE6] tabular-nums">
+                      {project.weeklyVelocity}
+                    </span>
                   </span>
-                  <p className="text-[9px] text-[#56534D] uppercase tracking-[0.05em] font-semibold mt-1">Tasks / week</p>
+                  <p className="text-[9px] text-[#56534D] uppercase tracking-[0.05em] font-semibold mt-1">
+                    Tasks / week
+                  </p>
                 </div>
-                <div className="rounded-[8px] px-2.5 py-2" style={{ background: "#1C1A19", border: "1px solid #2C2C2B" }}>
+                <div
+                  className="rounded-[8px] px-2.5 py-2"
+                  style={{ background: "#1C1A19", border: "1px solid #2C2C2B" }}
+                >
                   <span className="flex items-center gap-1.5 text-[#9EC4F2]">
                     <Clock size={11} />
-                    <span className="text-[13px] font-bold text-[#EDEBE6] tabular-nums">{project.focusToday}</span>
+                    <span className="text-[13px] font-bold text-[#EDEBE6] tabular-nums">
+                      {project.focusToday}
+                    </span>
                   </span>
-                  <p className="text-[9px] text-[#56534D] uppercase tracking-[0.05em] font-semibold mt-1">Focus today</p>
+                  <p className="text-[9px] text-[#56534D] uppercase tracking-[0.05em] font-semibold mt-1">
+                    Focus today
+                  </p>
                 </div>
               </div>
             </div>
@@ -845,28 +1147,66 @@ function ProjectRow({ project, onClick, onEdit }: Props) {
         <div className="h-[1px] bg-[#2C2C2B] my-3.5" />
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <MetaChip icon={<Clock size={9} />} label="Updated" value={project.lastUpdated} />
+            <MetaChip
+              icon={<Clock size={9} />}
+              label="Updated"
+              value={project.lastUpdated}
+            />
             <MetaDot />
-            <MetaChip icon={<Hash size={9} />} label="ID" value={project.id.split("_").pop()?.toUpperCase() ?? project.id} />
+            <MetaChip
+              icon={<Hash size={9} />}
+              label="ID"
+              value={project.id.split("_").pop()?.toUpperCase() ?? project.id}
+            />
             <MetaDot />
-            <MetaChip icon={<Users size={9} />} label="Members" value={`${project.members} people`} />
+            <MetaChip
+              icon={<Users size={9} />}
+              label="Members"
+              value={`${project.members} people`}
+            />
             <MetaDot />
             <div className="flex items-center gap-1.5">
               <Gauge size={9} className="text-[#56534D]" />
               <span className="text-[10.5px] text-[#56534D]">Progress</span>
-              <span className="text-[10.5px] font-semibold" style={{ color: prgC }}>
+              <span
+                className="text-[10.5px] font-semibold"
+                style={{ color: prgC }}
+              >
                 {project.progress}%
               </span>
             </div>
             <MetaDot />
-            <MetaChip icon={<Calendar size={9} />} label="Due" value={project.estimatedCompletion} />
+            <MetaChip
+              icon={<Calendar size={9} />}
+              label="Due"
+              value={project.estimatedCompletion}
+            />
           </div>
 
           <div className="flex items-center gap-1 flex-shrink-0">
-            <ActionBtn icon={<Eye size={12} />} label="View" visible={hovered} onClick={() => onClick()} />
-            <ActionBtn icon={<Pencil size={12} />} label="Edit" visible={hovered} onClick={(e) => onEdit(project, e)} />
-            <ActionBtn icon={<Archive size={12} />} label="Archive" visible={hovered} danger />
-            <ActionBtn icon={<MoreHorizontal size={12} />} label="More" visible={hovered} />
+            <ActionBtn
+              icon={<Eye size={12} />}
+              label="View"
+              visible={hovered}
+              onClick={() => onClick()}
+            />
+            <ActionBtn
+              icon={<Pencil size={12} />}
+              label="Edit"
+              visible={hovered}
+              onClick={(e) => onEdit(project, e)}
+            />
+            <ActionBtn
+              icon={<Archive size={12} />}
+              label="Archive"
+              visible={hovered}
+              danger
+            />
+            <ActionBtn
+              icon={<MoreHorizontal size={12} />}
+              label="More"
+              visible={hovered}
+            />
           </div>
         </div>
       </div>

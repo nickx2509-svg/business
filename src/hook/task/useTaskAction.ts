@@ -1,11 +1,12 @@
-// hook/task/useTaskAction.ts
 "use client";
 
 import axios from "axios";
 import { useState } from "react";
 
 export function useTaskActions() {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false); // commit/verify/reject/events/proofs
+  const [pauseLoading, setPauseLoading] = useState(false); // start/stop focus
+  const [submitLoading, setSubmitLoading] = useState(false); // submit proof
   const [error, setError] = useState<string | null>(null);
 
   async function commitTask(taskId: string) {
@@ -23,27 +24,27 @@ export function useTaskActions() {
 
   async function startTask(taskId: string) {
     try {
-      setLoading(true);
+      setPauseLoading(true);
       setError(null);
       const res = await axios.post(`/api/tasks/${taskId}/start-focus`);
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.message || "Start failed");
     } finally {
-      setLoading(false);
+      setPauseLoading(false);
     }
   }
 
   async function stopTask(taskId: string) {
     try {
-      setLoading(true);
+      setPauseLoading(true);
       setError(null);
       const res = await axios.post(`/api/tasks/${taskId}/stop-focus`);
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.message || "Stop failed");
     } finally {
-      setLoading(false);
+      setPauseLoading(false);
     }
   }
 
@@ -57,26 +58,15 @@ export function useTaskActions() {
     },
   ) {
     try {
-      setLoading(true);
+      setSubmitLoading(true);
       setError(null);
 
       const formData = new FormData();
-
-      if (payload.file) {
-        formData.append("file", payload.file);
-      }
-
-      if (payload.summary) {
-        formData.append("summary", payload.summary);
-      }
-
-      if (payload.githubLink) {
-        formData.append("githubLink", payload.githubLink);
-      }
-
-      if (payload.previewLink) {
+      if (payload.file) formData.append("file", payload.file);
+      if (payload.summary) formData.append("summary", payload.summary);
+      if (payload.githubLink) formData.append("githubLink", payload.githubLink);
+      if (payload.previewLink)
         formData.append("previewLink", payload.previewLink);
-      }
 
       const res = await axios.post(
         `/api/tasks/${taskId}/submit-proof`,
@@ -87,7 +77,7 @@ export function useTaskActions() {
     } catch (err: any) {
       setError(err?.response?.data?.message || "Submit proof failed");
     } finally {
-      setLoading(false);
+      setSubmitLoading(false);
     }
   }
 
@@ -95,11 +85,9 @@ export function useTaskActions() {
     try {
       setLoading(true);
       setError(null);
-
       const res = await axios.post(`/api/tasks/${taskId}/verify`, {
         reviewNote,
       });
-
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.message || "Verify failed");
@@ -112,11 +100,9 @@ export function useTaskActions() {
     try {
       setLoading(true);
       setError(null);
-
       const res = await axios.post(`/api/tasks/${taskId}/reject`, {
         reviewNote,
       });
-
       return res.data;
     } catch (err: any) {
       setError(err?.response?.data?.message || "Reject failed");
@@ -124,6 +110,7 @@ export function useTaskActions() {
       setLoading(false);
     }
   }
+
   async function taskEvent(taskId: string) {
     try {
       setLoading(true);
@@ -136,22 +123,15 @@ export function useTaskActions() {
       setLoading(false);
     }
   }
+
   async function getProofs(taskId: string) {
     try {
       setLoading(true);
       setError(null);
-
       const res = await axios.get(`/api/tasks/${taskId}/proofs`);
-
-      console.log("SUCCESS:", res.data);
-
       return res.data;
     } catch (err: any) {
-      console.log("GET PROOFS ERROR:", err.response);
-      console.log("GET PROOFS DATA:", err.response?.data);
-
       setError(err?.response?.data?.message || "Fetch proofs failed");
-
       throw err;
     } finally {
       setLoading(false);
@@ -168,6 +148,8 @@ export function useTaskActions() {
     rejectTask,
     taskEvent,
     loading,
+    pauseLoading,
+    submitLoading,
     error,
   };
 }

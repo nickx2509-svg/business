@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Hourglass,
   AlertTriangle,
+  ClipboardCheck,
+  FileSearch,
   Trophy,
   HeartPulse,
   Timer,
@@ -24,42 +26,18 @@ import {
   Hash,
   Crown,
 } from "lucide-react";
-import { teamDummyData } from "./filter-team.data";
-
-/* ─────────────────────────────────────────────────────────
-   PALETTE — copied 1:1 from Employee / Manager pages. Flat,
-   calm, muted. No shadows, no gradients, no 3D, no scale on hover.
-
-   card bg          #1C1A19
-   card bg hover    #201E1D
-   panel bg         #201E1D
-   border           #323230
-   border hover     #3A3A39
-   inner border     #2C2C2B
-   text primary     #EDEBE6
-   text muted       #8A8780
-   text faint       #56534D
-   accent blue      #9EC4F2
-   accent clay      #CE7253
-   status green     #6FA383  (Active / Healthy / Completed)
-   status amber     #D3A566  (On Hold / At Watch / In progress)
-   status red       #C97B76  (At Risk / Overdue)
-   status muted     #8A8780  (Archived)
-───────────────────────────────────────────────────────── */
+import { teamDummyData, AdminTeam } from "./filter-team.data";
 
 interface Props {
+  teams?: AdminTeam[];
   search?: string;
   statusFilter?: string;
   departmentFilter?: string;
   sortFilter?: string;
-  onSelectTeam?: (team: teamDummyData) => void;
-  onEditTeam: (
-    team: teamDummyData,
-    e: React.MouseEvent<HTMLButtonElement>,
-  ) => void;
+  onSelectTeam?: (team: AdminTeam) => void;
+  onEditTeam: (team: AdminTeam, e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
-/* ── status → flat muted tone (same categorical logic as Employee/Manager) ── */
 function getStatusStyle(status: string) {
   switch (status?.toUpperCase()) {
     case "ACTIVE":
@@ -87,7 +65,6 @@ function getStatusStyle(status: string) {
   }
 }
 
-/* health status → same flat tone system */
 function getHealthStyle(status: string) {
   const s = status?.toLowerCase();
   if (s === "healthy" || s === "completed")
@@ -122,10 +99,8 @@ function formatDate(iso: string) {
   }
 }
 
-/* cycle avatar tint across the palette — flat, muted, no neon */
 const AVATAR_TONES = ["#9EC4F2", "#CE7253", "#6FA383", "#8A8780", "#D3A566"];
 
-/* ── label (the "question") + muted highlighted value ── */
 function InfoRow({
   icon,
   label,
@@ -139,12 +114,12 @@ function InfoRow({
 }) {
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-1.5 flex items-center gap-1.5">
+      <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-1 flex items-center gap-1.5">
         {icon}
         {label}
       </p>
       <span
-        className="inline-flex items-center px-2.5 h-[26px] rounded-[7px] text-[12px] font-medium max-w-full truncate"
+        className="inline-flex items-center px-2.5 h-[24px] rounded-[7px] text-[12px] font-medium max-w-full truncate"
         style={{
           background: tone.bg,
           border: `1px solid ${tone.border}`,
@@ -170,15 +145,15 @@ function MetricChip({
 }) {
   return (
     <div
-      className="flex-1 min-w-[92px] flex flex-col gap-2 px-3.5 py-3 rounded-[10px] transition-colors duration-150"
+      className="flex-1 min-w-[92px] flex flex-col gap-1.5 px-3.5 py-2.5 rounded-[10px] transition-colors duration-150"
       style={{ background: "#201E1D", border: "1px solid #2C2C2B" }}
     >
       <span style={{ color }}>{icon}</span>
       <div>
-        <p className="text-[20px] font-bold leading-none text-[#EDEBE6] tracking-[-0.01em]">
+        <p className="text-[19px] font-bold leading-none text-[#EDEBE6] tracking-[-0.01em]">
           {value}
         </p>
-        <p className="text-[10px] text-[#56534D] mt-1.5 uppercase tracking-[0.07em] font-semibold">
+        <p className="text-[10px] text-[#56534D] mt-1 uppercase tracking-[0.07em] font-semibold">
           {label}
         </p>
       </div>
@@ -186,8 +161,6 @@ function MetricChip({
   );
 }
 
-/* ── bottom-right action buttons — markup/behavior preserved exactly,
-   only recolored to the flat muted palette on hover ── */
 function ActionBtn({
   icon,
   label,
@@ -253,8 +226,8 @@ function MetaDot() {
   );
 }
 
-/* ── Main component — sources directly from teamDummyData, no `teams` prop ── */
 function AdminTeamList({
+  teams,
   search = "",
   statusFilter = "All Status",
   departmentFilter = "All Departments",
@@ -264,15 +237,18 @@ function AdminTeamList({
 }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  let filteredTeams = [...teamDummyData];
+  // real API teams take priority; dummy data is fallback only (e.g. while loading, or in dev)
+  const sourceTeams = teams && teams.length > 0 ? teams : teamDummyData;
+
+  let filteredTeams = [...sourceTeams];
 
   if (search.trim()) {
     const q = search.toLowerCase();
     filteredTeams = filteredTeams.filter(
       (t) =>
-        t.name.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.manager.name.toLowerCase().includes(q),
+        t.name?.toLowerCase().includes(q) ||
+        t.description?.toLowerCase().includes(q) ||
+        t.manager?.name?.toLowerCase().includes(q),
     );
   }
 
@@ -288,21 +264,25 @@ function AdminTeamList({
 
   switch (sortFilter) {
     case "Newest First":
+    case "Newest":
       filteredTeams.sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
       break;
     case "Most Members":
+    case "Largest Team":
       filteredTeams.sort((a, b) => b.members - a.members);
       break;
     case "Most Active":
       filteredTeams.sort((a, b) => b.activeTasks - a.activeTasks);
       break;
     case "Highest Completion":
+    case "Highest Productivity":
       filteredTeams.sort(
         (a, b) =>
-          b.completedTasks / b.totalTasks - a.completedTasks / a.totalTasks,
+          b.completedTasks / (b.totalTasks || 1) -
+          a.completedTasks / (a.totalTasks || 1),
       );
       break;
   }
@@ -325,11 +305,12 @@ function AdminTeamList({
     <div className="mt-6 flex flex-col gap-4">
       {filteredTeams.map((team) => {
         const statusStyle = getStatusStyle(team.status);
-        const healthStyle = getHealthStyle(team.teamHealth.status);
+        const healthStyle = getHealthStyle(team.teamHealth?.status ?? "");
         const isHovered = hoveredId === team.id;
 
-        const visibleMembers = team.membersPreview.slice(0, 3);
-        const extraCount = team.membersPreview.length - visibleMembers.length;
+        const visibleMembers = (team.membersPreview ?? []).slice(0, 4);
+        const extraMembers =
+          (team.membersPreview?.length ?? 0) - visibleMembers.length;
 
         return (
           <div
@@ -344,7 +325,7 @@ function AdminTeamList({
               bg-[#1C1A19]
               hover:bg-[#201E1D]
               hover:border-[#3A3A39]
-              px-8 py-7
+              px-8 py-6
               cursor-pointer
               transition-colors duration-150
             "
@@ -364,7 +345,7 @@ function AdminTeamList({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 flex-wrap mb-1.5">
+                    <div className="flex items-center gap-2.5 flex-wrap mb-1">
                       <h3 className="text-[18px] font-semibold text-[#EDEBE6] tracking-[-0.01em] truncate">
                         {team.name}
                       </h3>
@@ -385,43 +366,54 @@ function AdminTeamList({
                   </div>
                 </div>
 
-                {/* task metrics */}
-                <div className="flex items-stretch gap-2.5 mt-6 flex-wrap">
+                {/* task metrics — 6 cards */}
+                <div className="grid grid-cols-3 gap-2 mt-4">
                   <MetricChip
-                    icon={<ListChecks size={14} />}
+                    icon={<ListChecks size={13} />}
                     value={team.totalTasks}
                     label="Total"
                     color="#9EC4F2"
                   />
                   <MetricChip
-                    icon={<CheckCircle2 size={14} />}
+                    icon={<CheckCircle2 size={13} />}
                     value={team.completedTasks}
                     label="Completed"
                     color="#6FA383"
                   />
                   <MetricChip
-                    icon={<Hourglass size={14} />}
+                    icon={<Hourglass size={13} />}
                     value={team.activeTasks}
                     label="Active"
                     color="#D3A566"
                   />
                   <MetricChip
-                    icon={<AlertTriangle size={14} />}
+                    icon={<AlertTriangle size={13} />}
                     value={team.overdueTasks}
                     label="Overdue"
                     color="#CE7253"
                   />
+                  <MetricChip
+                    icon={<ClipboardCheck size={13} />}
+                    value={team.pendingApprovals}
+                    label="Pending Approvals"
+                    color="#C97B76"
+                  />
+                  <MetricChip
+                    icon={<FileSearch size={13} />}
+                    value={team.pendingReviews}
+                    label="Pending Reviews"
+                    color="#8A8780"
+                  />
                 </div>
 
-                <div className="h-[1px] bg-[#2C2C2B] my-6" />
+                <div className="h-[1px] bg-[#2C2C2B] my-4" />
 
                 {/* bottom stats */}
-                <div className="flex items-center gap-5 flex-wrap">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
                   <span className="text-[12px] text-[#8A8780] flex items-center gap-1.5">
                     <Users2 size={13} className="text-[#56534D]" />
                     {team.members} members
                   </span>
-                  <span className="text-[#2C2C2B]">•</span>
 
                   <span
                     className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
@@ -433,53 +425,80 @@ function AdminTeamList({
                     <FolderKanban size={13} />
                     {team.activeProjects} active projects
                   </span>
-                  <span className="text-[#2C2C2B]">•</span>
+
+                  <span
+                    className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
+                    style={{
+                      background: "rgba(201,123,118,0.10)",
+                      color: "#C97B76",
+                    }}
+                  >
+                    <ClipboardCheck size={13} />
+                    {team.pendingApprovals} approvals due
+                  </span>
+
+                  <span
+                    className="text-[12px] flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px]"
+                    style={{
+                      background: "rgba(138,135,128,0.10)",
+                      color: "#C2BDB6",
+                    }}
+                  >
+                    <FileSearch size={13} />
+                    {team.pendingReviews} reviews due
+                  </span>
 
                   <div className="flex gap-x-2 items-center">
                     <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold">
-                      Department
+                      Team Lead
                     </p>
                     <span
-                      className="inline-flex items-center gap-2 px-3 h-[26px] rounded-[7px] text-[12px] font-medium"
+                      className="inline-flex items-center gap-2 px-3 h-[24px] rounded-[7px] text-[12px] font-medium"
                       style={{
                         background: "rgba(158,196,242,0.10)",
                         border: "1px solid rgba(158,196,242,0.22)",
                         color: "#9EC4F2",
                       }}
                     >
-                      <Building2 size={13} />
-                      {team.department}
+                      <UserRound size={13} />
+                      {team.manager?.name ?? "Unassigned"}
                     </span>
                   </div>
                 </div>
 
-                <div className="h-[1px] bg-[#2C2C2B] my-6" />
+                <div className="h-[1px] bg-[#2C2C2B] my-4" />
 
                 {/* connected projects */}
-                <div className="mb-6">
-                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                <div className="mb-4">
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-1.5 flex items-center gap-1.5">
                     <FolderKanban size={12} />
                     Connected Projects
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {team.connectedProjects.map((p, i) => (
-                      <span
-                        key={i}
-                        className="px-3 h-[26px] rounded-[7px] inline-flex items-center text-[12px] font-medium"
-                        style={{
-                          background: "rgba(138,135,128,0.10)",
-                          border: "1px solid rgba(138,135,128,0.22)",
-                          color: "#C2BDB6",
-                        }}
-                      >
-                        {p}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(team.connectedProjects ?? []).length === 0 ? (
+                      <span className="text-[12px] text-[#56534D]">
+                        No connected projects
                       </span>
-                    ))}
+                    ) : (
+                      team.connectedProjects.map((p, i) => (
+                        <span
+                          key={i}
+                          className="px-3 h-[24px] rounded-[7px] inline-flex items-center text-[12px] font-medium"
+                          style={{
+                            background: "rgba(138,135,128,0.10)",
+                            border: "1px solid rgba(138,135,128,0.22)",
+                            color: "#C2BDB6",
+                          }}
+                        >
+                          {p}
+                        </span>
+                      ))
+                    )}
                   </div>
                 </div>
 
                 {/* info grid */}
-                <div className="grid grid-cols-2 gap-x-10 gap-y-5">
+                <div className="grid grid-cols-2 gap-x-8 gap-y-4">
                   <InfoRow
                     icon={<Building2 size={12} />}
                     label="Department"
@@ -513,7 +532,7 @@ function AdminTeamList({
                   <InfoRow
                     icon={<CalendarPlus size={12} />}
                     label="Team Created"
-                    value={formatDate(team.createdAt)}
+                    value={team.createdAt ? formatDate(team.createdAt) : "N/A"}
                     tone={{
                       bg: "rgba(111,163,131,0.10)",
                       border: "rgba(111,163,131,0.22)",
@@ -523,7 +542,7 @@ function AdminTeamList({
                 </div>
               </div>
 
-              {/* ── RIGHT: Team Lead → Top Performer → Member Preview → Team Health ── */}
+              {/* ── RIGHT: top performer / member preview / team health / focus today ── */}
               <div
                 className="
                   w-full lg:w-[300px] shrink-0
@@ -531,44 +550,12 @@ function AdminTeamList({
                   border border-[#2C2C2B]
                   bg-[#201E1D]
                   px-5 py-4
-                  flex flex-col gap-3
+                  flex flex-col gap-3.5
                 "
               >
-                {/* team lead */}
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-[36px] h-[36px] rounded-full border flex items-center justify-center shrink-0"
-                    style={{
-                      background: "rgba(206,114,83,0.12)",
-                      borderColor: "rgba(206,114,83,0.30)",
-                    }}
-                  >
-                    <UserRound size={16} style={{ color: "#CE7253" }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold">
-                      Team Lead
-                    </p>
-                    <p className="text-[13.5px] font-medium text-[#EDEBE6] truncate">
-                      {team.manager.name}
-                    </p>
-                    <p className="text-[11px] text-[#56534D] truncate">
-                      {team.manager.role}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Timer size={11} className="text-[#56534D]" />
-                    <span className="text-[10.5px] text-[#8A8780] font-medium">
-                      {team.focusToday}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-[1px] bg-[#2C2C2B]" />
-
                 {/* top performer */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2.5 flex items-center gap-1.5">
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
                     <Trophy size={12} />
                     Top Performer
                   </p>
@@ -576,28 +563,28 @@ function AdminTeamList({
                     <div
                       className="w-[36px] h-[36px] rounded-full border flex items-center justify-center shrink-0"
                       style={{
-                        background: "rgba(158,196,242,0.12)",
-                        borderColor: "rgba(158,196,242,0.30)",
+                        background: "rgba(206,114,83,0.12)",
+                        borderColor: "rgba(206,114,83,0.30)",
                       }}
                     >
                       <span
                         className="text-[11px] font-bold"
-                        style={{ color: "#9EC4F2" }}
+                        style={{ color: "#CE7253" }}
                       >
-                        {getInitials(team.topPerformer.name)}
+                        {getInitials(team.topPerformer?.name)}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[13.5px] font-medium text-[#EDEBE6] truncate">
-                        {team.topPerformer.name}
+                        {team.topPerformer?.name ?? "N/A"}
                       </p>
                       <p className="text-[11px] text-[#56534D] truncate">
-                        {team.topPerformer.role}
+                        {team.topPerformer?.role ?? ""}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 mt-3 flex-wrap">
+                  <div className="flex items-center gap-2 mt-2.5 flex-wrap">
                     <span
                       className="px-2 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium"
                       style={{
@@ -605,7 +592,7 @@ function AdminTeamList({
                         color: "#6FA383",
                       }}
                     >
-                      {team.topPerformer.completedTasks} tasks done
+                      {team.topPerformer?.completedTasks ?? 0} tasks done
                     </span>
                     <span
                       className="px-2 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium"
@@ -614,7 +601,7 @@ function AdminTeamList({
                         color: "#9EC4F2",
                       }}
                     >
-                      {team.topPerformer.completionRate}% completion
+                      {team.topPerformer?.completionRate ?? 0}% completion
                     </span>
                   </div>
                 </div>
@@ -623,50 +610,56 @@ function AdminTeamList({
 
                 {/* member preview */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2.5 flex items-center gap-1.5">
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
                     <Users2 size={12} />
                     Member Preview
                   </p>
-                  <div className="flex flex-col gap-3">
-                    {visibleMembers.map((mate, i) => {
-                      const tone = AVATAR_TONES[i % AVATAR_TONES.length];
-                      return (
-                        <div key={i} className="flex items-center gap-2.5">
-                          <div
-                            className="w-[28px] h-[28px] rounded-full border flex items-center justify-center shrink-0"
-                            style={{
-                              background: `${tone}1F`,
-                              borderColor: `${tone}45`,
-                            }}
-                          >
-                            <span
-                              className="text-[9.5px] font-bold"
-                              style={{ color: tone }}
+                  <div className="flex flex-col gap-2.5">
+                    {visibleMembers.length === 0 ? (
+                      <span className="text-[11.5px] text-[#56534D]">
+                        No members yet
+                      </span>
+                    ) : (
+                      visibleMembers.map((mate, i) => {
+                        const tone = AVATAR_TONES[i % AVATAR_TONES.length];
+                        return (
+                          <div key={i} className="flex items-center gap-2.5">
+                            <div
+                              className="w-[26px] h-[26px] rounded-full border flex items-center justify-center shrink-0"
+                              style={{
+                                background: `${tone}1F`,
+                                borderColor: `${tone}45`,
+                              }}
                             >
-                              {getInitials(mate.name)}
-                            </span>
+                              <span
+                                className="text-[9px] font-bold"
+                                style={{ color: tone }}
+                              >
+                                {getInitials(mate.name)}
+                              </span>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[12px] font-medium text-[#EDEBE6] truncate">
+                                {mate.name}
+                              </p>
+                              <p className="text-[10.5px] text-[#56534D] truncate">
+                                {mate.activity}
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12.5px] font-medium text-[#EDEBE6] truncate">
-                              {mate.name}
-                            </p>
-                            <p className="text-[11px] text-[#56534D] truncate">
-                              {mate.activity}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {extraCount > 0 && (
+                        );
+                      })
+                    )}
+                    {extraMembers > 0 && (
                       <div className="flex items-center gap-2.5">
-                        <div className="w-[28px] h-[28px] rounded-full border border-[#2C2C2B] bg-[#242220] flex items-center justify-center shrink-0">
-                          <span className="text-[9.5px] font-semibold text-[#8A8780]">
-                            +{extraCount}
+                        <div className="w-[26px] h-[26px] rounded-full border border-[#2C2C2B] bg-[#242220] flex items-center justify-center shrink-0">
+                          <span className="text-[9px] font-semibold text-[#8A8780]">
+                            +{extraMembers}
                           </span>
                         </div>
-                        <span className="text-[12px] text-[#56534D]">
-                          {extraCount} more{" "}
-                          {extraCount === 1 ? "member" : "members"}
+                        <span className="text-[11.5px] text-[#56534D]">
+                          {extraMembers} more{" "}
+                          {extraMembers === 1 ? "member" : "members"}
                         </span>
                       </div>
                     )}
@@ -677,12 +670,12 @@ function AdminTeamList({
 
                 {/* team health */}
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2.5 flex items-center gap-1.5">
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
                     <HeartPulse size={12} />
                     Team Health
                   </p>
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 h-[24px] rounded-[6px] text-[11px] font-medium mb-2.5"
+                    className="inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-[6px] text-[11px] font-medium mb-2"
                     style={{
                       background: healthStyle.bg,
                       color: healthStyle.text,
@@ -692,29 +685,50 @@ function AdminTeamList({
                       className="w-[6px] h-[6px] rounded-full"
                       style={{ background: healthStyle.dot }}
                     />
-                    {team.teamHealth.status}
+                    {team.teamHealth?.status ?? "Unknown"}
                   </span>
                   <p className="text-[12px] text-[#8A8780] leading-relaxed">
-                    {team.teamHealth.message}
+                    {team.teamHealth?.message ?? ""}
+                  </p>
+                </div>
+
+                <div className="h-[1px] bg-[#2C2C2B]" />
+
+                {/* focus today */}
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.08em] text-[#56534D] font-semibold mb-2 flex items-center gap-1.5">
+                    <Timer size={12} />
+                    Focus Today
+                  </p>
+                  <p className="text-[12px] text-[#C2BDB6] leading-relaxed">
+                    Team logged{" "}
+                    <span className="text-[#9EC4F2] font-medium">
+                      {team.focusToday}
+                    </span>{" "}
+                    of combined focus time today.
                   </p>
                 </div>
               </div>
             </div>
-            {/* ── FOOTER: meta + action buttons — markup/behavior preserved,
-                 only recolored to the flat palette, shown on card hover ── */}
+
+            {/* ── FOOTER: meta + action buttons ── */}
             <div className="h-[1px] bg-[#2C2C2B] my-4" />
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <MetaChip
                   icon={<Clock size={10} />}
                   label="Updated"
-                  value={formatDate(team.updatedAt ?? team.createdAt)}
+                  value={
+                    team.updatedAt
+                      ? formatDate(team.updatedAt)
+                      : formatDate(team.createdAt)
+                  }
                 />
                 <MetaDot />
                 <MetaChip
                   icon={<Hash size={10} />}
                   label="ID"
-                  value={team.id.slice(-6).toUpperCase()}
+                  value={String(team.id).slice(-6).toUpperCase()}
                 />
                 <MetaDot />
                 <MetaChip

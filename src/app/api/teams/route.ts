@@ -21,33 +21,39 @@ export const GET = async () => {
       return NextResponse.json({ error: "UNAUTHORISED" }, { status: 404 });
     }
     const companyId = session.user.companyId;
+
     const teams = await Team.find({
       companyId,
       status: "ACTIVE",
     })
       .select(
-        "name description status managerId departmentId memberIds createdAt updatedAt",
+        "name description status managerId departmentId memberIds budget currentSprint createdAt updatedAt",
       )
-      .populate({
-        path: "departmentId",
-        select: "name",
-      })
-      .populate({
-        path: "managerId",
-        select: "name",
-      });
+      .populate({ path: "departmentId", select: "name" })
+      .populate({ path: "managerId", select: "name" });
 
     const data = await Promise.all(
       teams.map(async (team) => {
-        const employeeCount = await TeamMember.countDocuments({
+        /* ── members ── */
+        const teamMembers = await TeamMember.find({
           companyId,
           teamId: team._id,
-        });
+        }).populate({ path: "userId", select: "name role title" });
 
-        const projectCount = await ProjectTeam.countDocuments({
+        const employeeCount = teamMembers.length;
+
+        /* ── projects ── */
+        const teamProjects = await ProjectTeam.find({
           teamId: team._id,
-        });
+        }).populate({ path: "projectId", select: "name" });
 
+        const projectCount = teamProjects.length;
+        const connectedProjects = teamProjects
+          .map((pt: any) => pt.projectId?.name)
+          .filter(Boolean)
+          .slice(0, 5);
+
+        /* ── task counts ── */
         const totalTasks = await Task.countDocuments({
           companyId,
           assignedToTeamId: team._id,
@@ -56,134 +62,203 @@ export const GET = async () => {
         const completedTasks = await Task.countDocuments({
           companyId,
           assignedToTeamId: team._id,
-          status: {
-            $in: ["VERIFIED", "CLOSED"],
-          },
+          status: { $in: ["VERIFIED", "CLOSED"] },
         });
 
-        const pendingTasks = await Task.countDocuments({
+        const now = new Date();
+
+        const overdueTasks = await Task.countDocuments({
           companyId,
           assignedToTeamId: team._id,
-          status: {
-            $nin: ["VERIFIED", "CLOSED"],
-          },
+          status: { $nin: ["VERIFIED", "CLOSED"] },
+          dueDate: { $lt: now },
         });
 
-        const activeTasks = await Task.find({
+        // NOTE: adjust these two status strings to match your real Task enum
+        const pendingApprovals = await Task.countDocuments({
           companyId,
           assignedToTeamId: team._id,
-          status: {
-            $nin: ["VERIFIED", "CLOSED"],
-          },
+          status: "PENDING_APPROVAL",
+        });
+
+        const pendingReviews = await Task.countDocuments({
+          companyId,
+          assignedToTeamId: team._id,
+          status: "IN_REVIEW",
+        });
+
+        const activeTasksList = await Task.find({
+          companyId,
+          assignedToTeamId: team._id,
+          status: { $nin: ["VERIFIED", "CLOSED"] },
         }).select("expectedMinutes");
 
-        const workloadMinutes = activeTasks.reduce(
+        const activeTasks = activeTasksList.length;
+
+        const workloadMinutes = activeTasksList.reduce(
           (sum, task) => sum + (task.expectedMinutes || 0),
           0,
         );
 
+        /* ── focus today ── */
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
         const todayTasks = await Task.find({
           companyId,
           assignedToTeamId: team._id,
-          lastActivityAt: {
-            $gte: today,
-          },
+          lastActivityAt: { $gte: today },
         }).select("actualMinutes");
 
-        const minutes = todayTasks.reduce(
+        const todayMinutes = todayTasks.reduce(
           (sum, task) => sum + (task.actualMinutes || 0),
           0,
         );
 
-        const focusToday = `${Math.round(minutes / 60)}h`;
+        const focusToday = `${Math.round(todayMinutes / 60)}h`;
 
-        const reviewedTasks = await Task.find({
-          companyId,
-          assignedToTeamId: team._id,
-          qualityRating: {
-            $ne: null,
-          },
-        }).select("qualityRating");
+        /* ── per-member completed task counts, for top performer + previews ── */
+        const memberStats = await Promise.all(
+          teamMembers.map(async (member: any) => {
+            const userId = member.userId?._id;
 
-        const quality =
-          reviewedTasks.length === 0
-            ? 0
-            : Math.round(
-                reviewedTasks.reduce(
-                  (sum, task) => sum + (task.qualityRating || 0),
-                  0,
-                ) / reviewedTasks.length,
-              );
+            const memberTotal = await Task.countDocuments({
+              companyId,
+              assignedToTeamId: team._id,
+              assignedToUserId: userId,
+            });
 
-        const productivity =
-          totalTasks === 0
-            ? 0
-            : Math.round((completedTasks / totalTasks) * 100);
+            const memberCompleted = await Task.countDocuments({
+              companyId,
+              assignedToTeamId: team._id,
+              assignedToUserId: userId,
+              status: { $in: ["VERIFIED", "CLOSED"] },
+            });
 
-        const utilization =
-          employeeCount === 0
-            ? 0
-            : Math.min(
-                100,
-                Math.round((workloadMinutes / (employeeCount * 8 * 60)) * 100),
-              );
+            const lastActiveTask = await Task.findOne({
+              companyId,
+              assignedToTeamId: team._id,
+              assignedToUserId: userId,
+            })
+              .sort({ lastActivityAt: -1 })
+              .select("title");
+
+            return {
+              name: member.userId?.name ?? "Unknown",
+              role: member.userId?.title ?? member.userId?.role ?? "Member",
+              completedTasks: memberCompleted,
+              totalTasks: memberTotal,
+              completionRate:
+                memberTotal === 0
+                  ? 0
+                  : Math.round((memberCompleted / memberTotal) * 100),
+              activity: lastActiveTask?.title ?? "No recent activity",
+            };
+          }),
+        );
+
+        /* ── top performer: highest completion rate among members with tasks ── */
+        const rankedMembers = [...memberStats]
+          .filter((m) => m.totalTasks > 0)
+          .sort((a, b) => b.completionRate - a.completionRate);
+
+        const topPerformer = rankedMembers[0] ??
+          memberStats[0] ?? {
+            name: "N/A",
+            role: "N/A",
+            completedTasks: 0,
+            completionRate: 0,
+          };
+
+        const membersPreview = memberStats.slice(0, 4).map((m) => ({
+          name: m.name,
+          role: m.role,
+          activity: m.activity,
+        }));
+
+        /* ── team health: derived from overdue ratio ── */
+        const overdueRatio = totalTasks === 0 ? 0 : overdueTasks / totalTasks;
+
+        let teamHealth: { status: string; message: string };
+        if (overdueRatio === 0) {
+          teamHealth = {
+            status: "Healthy",
+            message: "Delivery is on schedule with no critical blockers.",
+          };
+        } else if (overdueRatio < 0.15) {
+          teamHealth = {
+            status: "At Watch",
+            message: "A small number of tasks are slipping past due date.",
+          };
+        } else {
+          teamHealth = {
+            status: "At Risk",
+            message: `${overdueTasks} task${overdueTasks === 1 ? "" : "s"} overdue — delivery may be blocked.`,
+          };
+        }
 
         return {
-          id: team._id,
+          id: String(team._id),
 
           name: team.name,
 
-          description: team.description,
-
-          department: (team.departmentId as any)?.name ?? null,
-
-          manager: (team.managerId as any)?.name ?? null,
+          description: team.description ?? "",
 
           status: team.status,
 
-          employees: employeeCount,
+          department: (team.departmentId as any)?.name ?? "Unassigned",
 
-          projects: projectCount,
+          manager: {
+            name: (team.managerId as any)?.name ?? "Unassigned",
+            role: "Manager", // NOTE: replace with real title/role field if you store one on the user/membership
+          },
 
-          tasks: totalTasks,
-
+          totalTasks,
           completedTasks,
+          activeTasks,
+          overdueTasks,
+          pendingApprovals,
+          pendingReviews,
 
-          pendingTasks,
+          members: employeeCount,
 
-          productivity,
+          activeProjects: projectCount,
 
-          quality,
+          connectedProjects,
 
-          workload: workloadMinutes,
+          budget: (team as any).budget ?? "N/A",
 
-          utilization,
+          currentSprint: (team as any).currentSprint ?? "N/A",
+
+          createdAt: team.createdAt ?? null,
+          updatedAt: team.updatedAt ?? null,
 
           focusToday,
 
-          createdAt: team.createdAt || null,
+          topPerformer: {
+            name: topPerformer.name,
+            role: topPerformer.role,
+            completedTasks: topPerformer.completedTasks,
+            completionRate: topPerformer.completionRate,
+          },
 
-          updatedAt: team.updatedAt || null,
+          membersPreview,
 
-          id: team._id,
+          teamHealth,
 
+          // kept for compatibility with any other consumers of this route
           departmentId: (team.departmentId as any)?._id ?? null,
-
           managerId: (team.managerId as any)?._id ?? null,
         };
       }),
     );
+
     return NextResponse.json(
       {
         success: true,
         teams: data,
       },
-      {
-        status: 200,
-      },
+      { status: 200 },
     );
   } catch (error) {
     console.error(error);
@@ -193,13 +268,10 @@ export const GET = async () => {
         success: false,
         error: "Internal Server Error",
       },
-      {
-        status: 500,
-      },
+      { status: 500 },
     );
   }
 };
-
 export const POST = async (req: NextRequest) => {
   try {
     await connectDB();

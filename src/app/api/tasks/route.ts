@@ -11,6 +11,13 @@ import Task from "../../../model/task.model";
 import TaskEvent from "../../../model/taskEvent";
 import { auth } from "../../../auth";
 import Project from "../../../model/project.model";
+import { formatDueDate } from "../../../lib/format/formatDueDate";
+import {
+  formatLastActivity,
+  formatMinutes,
+  formatSeconds,
+} from "../../../lib/format/durations";
+import { getActionLabel } from "../../../lib/format/getActionLabel";
 
 void Team;
 
@@ -399,90 +406,89 @@ export async function POST(req: Request) {
 // =======================================
 // GET /api/tasks
 // =======================================
-export async function GET(req: Request) {
+export const GET = async () => {
   try {
     await connectDB();
 
     const session = await auth();
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const userId = session.user.id;
-    const companyId = session.user.companyId;
     const role = session.user.role;
 
-    const { searchParams } = new URL(req.url);
-    const view = searchParams.get("view") || "all";
-
-    if (view === "all") {
-      if (role === "ADMIN") {
-        const tasks = await Task.find({
-          companyId: new mongoose.Types.ObjectId(companyId),
-          isArchived: false,
-        })
-          .populate("assignedToUserId", "name")
-          .sort({ createdAt: -1 });
-
-        return NextResponse.json({ tasks }, { status: 200 });
-      }
-
-      if (role === "MANAGER") {
-        const teamMembers = await TeamMember.find({
-          companyId: new mongoose.Types.ObjectId(companyId),
-        }).populate("teamId");
-
-        const teamUserIds = teamMembers
-          .filter((m) => m.teamId && m.teamId.managerId.toString() === userId)
-          .map((m) => m.userId);
-
-        const tasks = await Task.find({
-          companyId: new mongoose.Types.ObjectId(companyId),
-          assignedToUserId: { $in: teamUserIds },
-          isArchived: false,
-        })
-          .populate("assignedToUserId", "name")
-          .sort({ createdAt: -1 });
-
-        return NextResponse.json({ tasks }, { status: 200 });
-      }
-
-      if (role === "EMPLOYEE") {
-        const tasks = await Task.find({
-          companyId: new mongoose.Types.ObjectId(companyId),
-          assignedToUserId: new mongoose.Types.ObjectId(userId),
-          isArchived: false,
-        })
-          .populate("assignedToUserId", "name")
-          .sort({ createdAt: -1 });
-
-        return NextResponse.json({ tasks }, { status: 200 });
-      }
-
-      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    if (!session || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "UNAUTHORISED" }, { status: 404 });
     }
 
-    if (view === "today") {
-      const tasks = await Task.find({
-        companyId: new mongoose.Types.ObjectId(companyId),
-        assignedToUserId: new mongoose.Types.ObjectId(userId),
-        isArchived: false,
-        status: { $ne: "CLOSED" },
-      }).sort({ deadline: 1 });
+    const companyId = session.user.companyId;
 
-      return NextResponse.json({ tasks, role }, { status: 200 });
+    if (!companyId) {
+      return NextResponse.json(
+        {
+          message: "No company context found",
+        },
+        {
+          status: 400,
+        },
+      );
     }
 
+    const tasks = await Task.find({
+      companyId,
+      isArchived: false,
+    })
+      .select(
+        `
+    title
+    description
+    priority
+    status
+    deadline
+    expectedMinutes
+    completionPercentage
+    focusAccumulatedSeconds
+    lastActivityAt
+    createdAt
+    `,
+      )
+      .populate("projectId", "title")
+      .populate("departmentId", "name")
+      .populate("assignedToTeamId", "name")
+      .populate("createdByUserId", "name")
+      .populate("assignedToUserId", "name")
+      .sort({
+        createdAt: -1,
+      })
+      .lean();
+    const formattedTasks = tasks.map((task) => ({
+      id: task._id,
+      title: task.title,
+      description: task.description,
+      projectName: task.projectId?.title ?? "-",
+      teamName: task.assignedToTeamId?.name ?? "-",
+      departmentName: task.departmentId?.name ?? "-",
+      assignedBy: task.createdByUserId?.name ?? "-",
+      assignedTo: task.assignedToUserId?.name ?? "-",
+      priority: task.priority,
+      status: task.status,
+      dueLabel: formatDueDate(task.deadline),
+      expectedTime: formatMinutes(task.expectedMinutes),
+      progress: task.completionPercentage,
+      focusDuration: formatSeconds(task.focusAccumulatedSeconds),
+      lastActivity: formatLastActivity(task.lastActivityAt),
+      actionLabel: getActionLabel(task.status),
+    }));
+    return NextResponse.json({
+      tasks: formattedTasks,
+      role,
+    });
+  } catch (err: any) {
+    console.error(err);
+
     return NextResponse.json(
-      { message: "Invalid view parameter" },
-      { status: 400 },
-    );
-  } catch (error: any) {
-    console.log("GET /api/tasks ERROR:", error);
-    return NextResponse.json(
-      { message: "Internal server error" },
-      { status: 500 },
+      {
+        error: err.message || "Internal Server Error",
+      },
+      {
+        status: 500,
+      },
     );
   }
-}
+};

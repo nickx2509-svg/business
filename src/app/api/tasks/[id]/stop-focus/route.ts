@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-
 import mongoose from "mongoose";
 import connectDB from "../../../../../lib/db";
 import { auth } from "../../../../../auth";
@@ -44,19 +43,29 @@ export async function POST(
       );
     }
 
-    //  CALCULATE SESSION TIME
+    // Freeze elapsed time: add however long THIS session ran to the
+    // running total, then clear the session start so the frontend timer
+    // stops ticking. focusAccumulatedSeconds is what survives the pause.
     const now = new Date();
-    let sessionMinutes = 0;
+    let sessionSeconds = 0;
 
-    if (task.startedAt) {
-      sessionMinutes = Math.floor(
-        (now.getTime() - new Date(task.startedAt).getTime()) / 60000,
+    if (task.focusSessionStartedAt) {
+      sessionSeconds = Math.max(
+        0,
+        Math.floor(
+          (now.getTime() - new Date(task.focusSessionStartedAt).getTime()) /
+            1000,
+        ),
       );
     }
 
-    task.actualMinutes = (task.actualMinutes || 0) + sessionMinutes;
-    task.startedAt = null;
-    task.status = "COMMITTED";
+    task.focusAccumulatedSeconds =
+      (task.focusAccumulatedSeconds || 0) + sessionSeconds;
+    task.focusSessionStartedAt = null;
+    task.status = "PAUSED";
+    task.actualMinutes = Math.round((task.focusAccumulatedSeconds || 0) / 60);
+    task.lastActivityAt = now;
+
     await task.save();
 
     await TaskEvent.create({
@@ -64,30 +73,23 @@ export async function POST(
       taskId: task._id,
       userId,
       type: "TASK_FOCUS_STOPPED",
-      message: "Focus stopped manually",
-      meta: { sessionMinutes },
+      message: "Focus paused",
+      meta: { sessionSeconds },
     });
+
     await Notification.create({
       companyId,
-
       receiverUserId: task.createdByUserId,
-
       senderUserId: userId,
-
       taskId: task._id,
-
       type: "SYSTEM",
-
-      title: "Focus Stopped",
-
-      message: `${task.title} focus session ended`,
-
+      title: "Focus Paused",
+      message: `${task.title} focus session paused`,
       priority: "LOW",
-
       isRead: false,
     });
 
-    return NextResponse.json({ message: "Focus stopped", task });
+    return NextResponse.json({ message: "Focus paused", task });
   } catch (error) {
     console.log("STOP FOCUS ERROR:", error);
     return NextResponse.json(

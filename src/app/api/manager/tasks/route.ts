@@ -4,6 +4,13 @@ import { auth } from "../../../../auth";
 import Team from "../../../../model/team.model";
 import TeamMember from "../../../../model/TeamMember";
 import Task from "../../../../model/task.model";
+import {
+  formatLastActivity,
+  formatMinutes,
+  formatSeconds,
+} from "../../../../lib/format/durations";
+import { formatDueDate } from "../../../../lib/format/formatDueDate";
+import { getActionLabel } from "../../../../lib/format/getActionLabel";
 
 export async function GET(req: NextRequest) {
   try {
@@ -192,6 +199,10 @@ export async function GET(req: NextRequest) {
         path: "projectId",
         select: "title",
       })
+      .populate({
+        path: "createdByUserId",
+        select: "name",
+      })
       .sort({
         createdAt: -1,
       })
@@ -200,58 +211,75 @@ export async function GET(req: NextRequest) {
     console.log("TASK COUNT", tasks.length);
 
     const formattedTasks = tasks.map((task: any) => ({
-      _id: task._id,
+      id: task._id.toString(),
 
       title: task.title,
+
+      description: task.description ?? "",
+
+      project: task.projectId
+        ? {
+            id: task.projectId._id.toString(),
+            title: task.projectId.title,
+          }
+        : null,
+
+      team: task.assignedToTeamId
+        ? {
+            id: task.assignedToTeamId._id.toString(),
+            name: task.assignedToTeamId.name,
+          }
+        : null,
+
+      assignedTo: task.assignedToUserId
+        ? {
+            id: task.assignedToUserId._id.toString(),
+            name: task.assignedToUserId.name,
+            image: task.assignedToUserId.image ?? "",
+          }
+        : null,
+
+      assignedBy: task.createdByUserId
+        ? {
+            id: task.createdByUserId._id.toString(),
+            name: task.createdByUserId.name,
+          }
+        : null,
 
       status: task.status,
 
       priority: task.priority,
 
-      completionPercentage: task.completionPercentage || 0,
+      progress: task.completionPercentage ?? 0,
 
-      expectedMinutes: task.expectedMinutes || 0,
+      expectedMinutes: task.expectedMinutes ?? 0,
+
+      expectedTime: formatMinutes(task.expectedMinutes),
 
       deadline: task.deadline,
 
-      assignedToUserId: task.assignedToUserId
-        ? {
-            _id: task.assignedToUserId._id,
-            name: task.assignedToUserId.name,
-            image: task.assignedToUserId.image,
-          }
-        : null,
+      dueLabel: formatDueDate(task.deadline),
 
-      assignedToTeamId: task.assignedToTeamId
-        ? {
-            _id: task.assignedToTeamId._id,
-            name: task.assignedToTeamId.name,
-          }
-        : null,
+      focusDuration: formatSeconds(task.focusAccumulatedSeconds),
 
-      projectId: task.projectId
-        ? {
-            _id: task.projectId._id,
-            title: task.projectId.title,
-          }
-        : null,
+      lastActivity: formatLastActivity(task.lastActivityAt),
+
+      actionLabel: getActionLabel(task.status),
     }));
-
     return NextResponse.json({
       success: true,
-
       tasks: formattedTasks,
 
       filters: {
         units: unitsData.map((unit: any) => ({
-          _id: unit._id,
+          id: unit._id.toString(),
           name: unit.name,
         })),
 
         people: peopleData
           .filter((person: any) => person.userId)
           .map((person: any) => ({
-            _id: person.userId._id,
+            id: person.userId._id.toString(),
             name: person.userId.name,
           })),
       },

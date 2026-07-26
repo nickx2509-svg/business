@@ -36,33 +36,44 @@ export async function POST(
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
-    if (task.status !== "COMMITTED") {
+    // Allow starting fresh (COMMITTED) or resuming after a pause (PAUSED).
+    if (!["COMMITTED", "PAUSED"].includes(task.status)) {
       return NextResponse.json(
         { message: `Cannot start focus from ${task.status}` },
         { status: 400 },
       );
     }
 
-    // 🔥 AUTO STOP OLD FOCUS
+    // 🔥 AUTO-PAUSE any other task this user currently has IN_FOCUS
     const oldFocus = await Task.findOne({
       companyId,
       assignedToUserId: userId,
       status: "IN_FOCUS",
+      _id: { $ne: task._id },
     });
 
     if (oldFocus) {
       const now = new Date();
+      let sessionSeconds = 0;
 
-      if (oldFocus.startedAt) {
-        const sessionMinutes = Math.floor(
-          (now.getTime() - new Date(oldFocus.startedAt).getTime()) / 60000,
+      if (oldFocus.focusSessionStartedAt) {
+        sessionSeconds = Math.max(
+          0,
+          Math.floor(
+            (now.getTime() -
+              new Date(oldFocus.focusSessionStartedAt).getTime()) /
+              1000,
+          ),
         );
-
-        oldFocus.actualMinutes = (oldFocus.actualMinutes || 0) + sessionMinutes;
       }
 
-      oldFocus.status = "COMMITTED";
-      oldFocus.startedAt = null;
+      oldFocus.focusAccumulatedSeconds =
+        (oldFocus.focusAccumulatedSeconds || 0) + sessionSeconds;
+      oldFocus.focusSessionStartedAt = null;
+      oldFocus.actualMinutes = Math.round(
+        (oldFocus.focusAccumulatedSeconds || 0) / 60,
+      );
+      oldFocus.status = "PAUSED";
       await oldFocus.save();
 
       await TaskEvent.create({
@@ -70,13 +81,20 @@ export async function POST(
         taskId: oldFocus._id,
         userId,
         type: "TASK_FOCUS_STOPPED",
-        message: "Auto stopped for new task",
+        message: "Auto-paused for new task",
       });
     }
 
-    // 🔥 START NEW FOCUS
+    // 🔥 START / RESUME THIS TASK
     task.status = "IN_FOCUS";
-    task.startedAt = new Date();
+    task.focusSessionStartedAt = new Date();
+
+    // Only stamp the overall "started" marker the first time — resuming
+    // shouldn't reset the deadline bar's start point.
+    if (!task.startedAt) {
+      task.startedAt = new Date();
+    }
+
     await task.save();
 
     await TaskEvent.create({
@@ -86,23 +104,16 @@ export async function POST(
       type: "TASK_STARTED",
       message: "Focus started",
     });
+
     await Notification.create({
       companyId,
-
       receiverUserId: task.createdByUserId,
-
       senderUserId: userId,
-
       taskId: task._id,
-
       type: "SYSTEM",
-
       title: "Task Started",
-
       message: `${task.title} is now in focus`,
-
       priority: "LOW",
-
       isRead: false,
     });
 

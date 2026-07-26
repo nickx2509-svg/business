@@ -1,5 +1,3 @@
-// types/entities.ts
-
 export type Priority = "low" | "medium" | "high" | "critical";
 
 export interface Option {

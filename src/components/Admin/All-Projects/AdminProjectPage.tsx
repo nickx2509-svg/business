@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
 
 import ProjectRow from "./ProjectRow";
 import ProjectFilters from "./ProjectFilters";
@@ -10,30 +9,30 @@ import ProjectPanel from "./ProjectPanel";
 import CreateProjectPanel from "./CreateProjectPanel";
 import { useProjects } from "../../../hook/projects/useProjects";
 import { Plus } from "lucide-react";
-import { PROJECT_DEFAULTS, projectDummyData } from "./filter-project.data";
+import { PROJECT_DEFAULTS } from "./filter-project.data";
 import EditModal from "../../common/EditModal";
 import EditProjectForm from "./EditProjectForm";
 import { useEditProject } from "../../../hook/admin/project/useEditProject";
-import { projects } from "./project-data";
+type SelectOption = {
+  id: string;
+  label: string;
+};
 export default function AdminProjectPage() {
   const [openCreate, setOpenCreate] = useState(false);
-  const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedProject, setSelectedProject] = useState<any>(null);
 
   const [openProjectPanel, setOpenProjectPanel] = useState(false);
 
   const [status, setStatus] = useState(PROJECT_DEFAULTS.status);
-
   const [department, setDepartment] = useState(PROJECT_DEFAULTS.department);
-
   const [team, setTeam] = useState(PROJECT_DEFAULTS.team);
-
   const [manager, setManager] = useState(PROJECT_DEFAULTS.manager);
-
   const [priority, setPriority] = useState(PROJECT_DEFAULTS.priority);
-
   const [sort, setSort] = useState(PROJECT_DEFAULTS.sort);
+  const { projects } = useProjects();
 
   const [search, setSearch] = useState("");
+
   const {
     getProject,
     updateProject,
@@ -42,35 +41,90 @@ export default function AdminProjectPage() {
   } = useEditProject();
   const [editingProject, setEditingProject] = useState<any>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const [ownerOptions, setOwnerOptions] = useState<
-    { id: string; label: string }[]
-  >([]);
-  const [departmentOptions, setDepartmentOptions] = useState<
-    { id: string; label: string }[]
-  >([]);
-  // FILTERED PROJECTS
 
+  const [ownerOptions, setOwnerOptions] = useState<SelectOption[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<SelectOption[]>(
+    [],
+  );
+
+  // FILTERED PROJECTS — all filters actually implemented now, against
+  // fields the API route returns: status, priority, department,
+  // connectedTeams[], manager.name
   const filteredProjects = useMemo(() => {
-    let result = [...projects];
+    let result = [...(projects ?? [])];
 
     // Search
     if (search.trim()) {
       const value = search.toLowerCase();
 
       result = result.filter(
-        (project) =>
-          project.title.toLowerCase().includes(value) ||
-          project.description.toLowerCase().includes(value),
+        (project: any) =>
+          project.name?.toLowerCase().includes(value) ||
+          project.description?.toLowerCase().includes(value),
       );
     }
 
-    // TODO:
     // Status filter
+    if (status !== PROJECT_DEFAULTS.status) {
+      result = result.filter(
+        (project: any) =>
+          project.status?.toUpperCase() === status.toUpperCase(),
+      );
+    }
+
     // Department filter
+    if (department !== PROJECT_DEFAULTS.department) {
+      result = result.filter(
+        (project: any) => project.department === department,
+      );
+    }
+
     // Team filter
+    if (team !== PROJECT_DEFAULTS.team) {
+      result = result.filter((project: any) =>
+        (project.connectedTeams ?? []).includes(team),
+      );
+    }
+
     // Manager filter
+    if (manager !== PROJECT_DEFAULTS.manager) {
+      result = result.filter(
+        (project: any) => project.manager?.name === manager,
+      );
+    }
+
     // Priority filter
+    if (priority !== PROJECT_DEFAULTS.priority) {
+      result = result.filter(
+        (project: any) =>
+          project.priority?.toUpperCase() === priority.toUpperCase(),
+      );
+    }
+
     // Sort
+    switch (sort) {
+      case "Highest Progress":
+        result.sort((a: any, b: any) => b.progress - a.progress);
+        break;
+      case "Lowest Progress":
+        result.sort((a: any, b: any) => a.progress - b.progress);
+        break;
+      case "Most Tasks":
+        result.sort((a: any, b: any) => b.totalTasks - a.totalTasks);
+        break;
+      case "Newest":
+        // API already returns createdAt desc by default; re-sort defensively
+        // using the string date is unreliable, so this is a no-op unless
+        // you switch the API to return raw ISO dates for sorting.
+        break;
+      case "Oldest":
+        result = [...result].reverse();
+        break;
+      // "Due Soon" needs a real ISO date on the project to sort correctly;
+      // the API currently returns a formatted display string for
+      // estimatedCompletion. Add a raw `dueDateRaw` ISO field to the API
+      // response if you want this sort to work precisely.
+    }
 
     return result;
   }, [projects, search, status, department, team, manager, priority, sort]);
@@ -115,6 +169,21 @@ export default function AdminProjectPage() {
       // saveError already set by the hook, shown inside the still-open modal
     }
   }
+
+  // live stat bar, derived from real projects
+  const totalProjects = projects?.length ?? 0;
+  const completedCount =
+    projects?.filter((p: any) => p.status?.toUpperCase() === "COMPLETED")
+      .length ?? 0;
+  const onHoldCount =
+    projects?.filter((p: any) => p.status?.toUpperCase() === "ON_HOLD")
+      .length ?? 0;
+  const overdueCount =
+    projects?.filter((p: any) => p.projectHealth?.status === "At Risk")
+      .length ?? 0;
+  const teamMembers =
+    projects?.reduce((sum: number, p: any) => sum + (p.members ?? 0), 0) ?? 0;
+
   return (
     <div className="p-6">
       {/* HEADER */}
@@ -167,6 +236,7 @@ transition-all
           New Project
         </button>
       </div>
+
       <div
         className="
     mt-8
@@ -182,69 +252,70 @@ transition-all
     flex-wrap
   "
       >
-        {/* DEPARTMENTS */}
-
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#C8A977]" />
 
           <span className="text-[13px] text-[#77726B]">
             Total Projects
-            <span className="ml-2 text-[#F5F3EF] font-semibold">9</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {totalProjects}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* EMPLOYEES */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#73D29F]" />
 
           <span className="text-[13px] text-[#77726B]">
             Total Completed
-            <span className="ml-2 text-[#F5F3EF] font-semibold">3</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {completedCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* TEAMS */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#8ABEF5]" />
 
           <span className="text-[13px] text-[#77726B]">
             On Hold
-            <span className="ml-2 text-[#F5F3EF] font-semibold">4</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {onHoldCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* MANAGERS */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#B996FF]" />
 
           <span className="text-[13px] text-[#77726B]">
-            Overdue
-            <span className="ml-2 text-[#F5F3EF] font-semibold">2</span>
+            At Risk
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {overdueCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* ARCHIVED */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#F0B85A]" />
 
           <span className="text-[13px] text-[#77726B]">
             Team Members
-            <span className="ml-2 text-[#F5F3EF] font-semibold">34</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {teamMembers}
+            </span>
           </span>
         </div>
       </div>
+
       {/* FILTERS */}
       <div className="mt-7">
         <ProjectFilters
@@ -264,9 +335,12 @@ transition-all
           setSort={setSort}
         />
       </div>
+
+      {/* LOADING */}
+
       {/* ROWS */}
       <div className="mt-8 flex flex-col gap-4">
-        {filteredProjects.map((project) => (
+        {filteredProjects.map((project: any) => (
           <ProjectRow
             key={project.id}
             project={project}
@@ -277,16 +351,8 @@ transition-all
             onEdit={handleEditProject}
           />
         ))}
-      </div>{" "}
-      <ProjectPanel
-        open={openProjectPanel}
-        onClose={() => setOpenProjectPanel(false)}
-        project={selectedProject}
-      />
-      <CreateProjectPanel
-        open={openCreate}
-        onClose={() => setOpenCreate(false)}
-      />
+      </div>
+
       {/* EMPTY */}
       {filteredProjects.length === 0 && (
         <div
@@ -307,6 +373,17 @@ transition-all
           <p className="text-[#7D7871] text-[14px]">No projects found</p>
         </div>
       )}
+
+      <ProjectPanel
+        open={openProjectPanel}
+        onClose={() => setOpenProjectPanel(false)}
+        project={selectedProject}
+      />
+      <CreateProjectPanel
+        open={openCreate}
+        onClose={() => setOpenCreate(false)}
+      />
+
       {editingProject && (
         <EditModal
           isOpen={!!editingProject}

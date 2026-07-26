@@ -85,15 +85,20 @@ export interface Team {
 
   connectedProjects: string[];
 
-  department: string;
-  budget: string;
-  currentSprint: string;
+  // NOTE: API can send these as null (not tracked on Team model yet,
+  // or departmentId not populated) — widened to match reality.
+  department: string | null;
+  budget: string | null;
+  currentSprint: string | null;
   createdAt: string;
 
   // right panel
-  topPerformer: TopPerformer;
+  // NOTE: API sends null when no task in the team has an assigned user yet,
+  // AND the aggregation may simply not produce a teamHealth object at all
+  // for some rows depending on upstream shape — so this must be optional too.
+  topPerformer: TopPerformer | null;
   membersPreview: MemberPreview[];
-  teamHealth: TeamHealth;
+  teamHealth?: TeamHealth | null;
   focusToday: string;
 
   updatedAt?: string;
@@ -262,6 +267,14 @@ function formatDate(iso: string) {
   } catch {
     return iso;
   }
+}
+
+// NOTE: real Mongo ObjectIds have no dashes, unlike the mock "TEAM-001" ids.
+// Falls back to the last 6 chars of the raw id so the "ID" chip still
+// shows something short and stable instead of the full 24-char string.
+function getShortId(id: string) {
+  if (id.includes("-")) return id.split("-").slice(-1)[0];
+  return id.slice(-6).toUpperCase();
 }
 
 const AVATAR_TONES = ["#9EC4F2", "#CE7253", "#6FA383", "#8A8780", "#D3A566"];
@@ -449,10 +462,13 @@ function ManagerTeamList({
       filteredTeams.sort((a, b) => b.activeTasks - a.activeTasks);
       break;
     case "Highest Completion":
-      filteredTeams.sort(
-        (a, b) =>
-          b.completedTasks / b.totalTasks - a.completedTasks / a.totalTasks,
-      );
+      // NOTE: guarded against totalTasks === 0 (real teams can have zero
+      // tasks) so this doesn't produce NaN and scramble the sort.
+      filteredTeams.sort((a, b) => {
+        const rateA = a.totalTasks > 0 ? a.completedTasks / a.totalTasks : 0;
+        const rateB = b.totalTasks > 0 ? b.completedTasks / b.totalTasks : 0;
+        return rateB - rateA;
+      });
       break;
   }
 
@@ -474,11 +490,26 @@ function ManagerTeamList({
     <div className="mt-6 flex flex-col gap-4">
       {filteredTeams.map((team) => {
         const statusStyle = getStatusStyle(team.status);
-        const healthStyle = getHealthStyle(team.teamHealth.status);
+
+        // NOTE: team.teamHealth itself (not just .status) can be undefined —
+        // this was the source of the crash. Computed once, safely, here.
+        const teamHealth = team.teamHealth ?? {
+          status: "Healthy",
+          message: "No health data available for this team yet.",
+        };
+        const healthStyle = getHealthStyle(teamHealth.status);
+
         const isHovered = hoveredId === team.id;
 
-        const visibleMembers = team.membersPreview.slice(0, 4);
-        const extraMembers = team.membersPreview.length - visibleMembers.length;
+        const membersPreview = team.membersPreview ?? [];
+
+        const visibleMembers = membersPreview.slice(0, 4);
+
+        const extraMembers = membersPreview.length - visibleMembers.length;
+
+        // NOTE: topPerformer can be null from the API — computed once here
+        // so nothing below has to null-check it repeatedly.
+        const topPerformer = team.topPerformer ?? null;
 
         return (
           <div
@@ -644,19 +675,25 @@ function ManagerTeamList({
                     Connected Projects
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {team.connectedProjects.map((p, i) => (
-                      <span
-                        key={i}
-                        className="px-3 h-[24px] rounded-[7px] inline-flex items-center text-[12px] font-medium"
-                        style={{
-                          background: "rgba(138,135,128,0.10)",
-                          border: "1px solid rgba(138,135,128,0.22)",
-                          color: "#C2BDB6",
-                        }}
-                      >
-                        {p}
+                    {(team.connectedProjects ?? []).length > 0 ? (
+                      (team.connectedProjects ?? []).map((p, i) => (
+                        <span
+                          key={i}
+                          className="px-3 h-[24px] rounded-[7px] inline-flex items-center text-[12px] font-medium"
+                          style={{
+                            background: "rgba(138,135,128,0.10)",
+                            border: "1px solid rgba(138,135,128,0.22)",
+                            color: "#C2BDB6",
+                          }}
+                        >
+                          {p}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[12px] text-[#56534D]">
+                        No connected projects
                       </span>
-                    ))}
+                    )}
                   </div>
                 </div>
 
@@ -666,7 +703,7 @@ function ManagerTeamList({
                   <InfoRow
                     icon={<Building2 size={12} />}
                     label="Department"
-                    value={team.department}
+                    value={team.department ?? "No department"}
                     tone={{
                       bg: "rgba(138,135,128,0.10)",
                       border: "rgba(138,135,128,0.22)",
@@ -735,15 +772,15 @@ function ManagerTeamList({
                         className="text-[11px] font-bold"
                         style={{ color: "#CE7253" }}
                       >
-                        {getInitials(team.topPerformer.name)}
+                        {getInitials(topPerformer?.name ?? "--")}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[13.5px] font-medium text-[#EDEBE6] truncate">
-                        {team.topPerformer.name}
+                        {topPerformer?.name ?? "No top performer yet"}
                       </p>
                       <p className="text-[11px] text-[#56534D] truncate">
-                        {team.topPerformer.role}
+                        {topPerformer?.role ?? "-"}
                       </p>
                     </div>
                   </div>
@@ -756,7 +793,7 @@ function ManagerTeamList({
                         color: "#6FA383",
                       }}
                     >
-                      {team.topPerformer.completedTasks} tasks done
+                      {topPerformer?.completedTasks ?? 0} tasks done
                     </span>
                     <span
                       className="px-2 h-[22px] rounded-[6px] flex items-center text-[10.5px] font-medium"
@@ -765,7 +802,7 @@ function ManagerTeamList({
                         color: "#9EC4F2",
                       }}
                     >
-                      {team.topPerformer.completionRate}% completion
+                      {topPerformer?.completionRate ?? 0}% completion
                     </span>
                   </div>
                 </div>
@@ -843,10 +880,10 @@ function ManagerTeamList({
                       className="w-[6px] h-[6px] rounded-full"
                       style={{ background: healthStyle.dot }}
                     />
-                    {team.teamHealth.status}
+                    {teamHealth.status}
                   </span>
                   <p className="text-[12px] text-[#8A8780] leading-relaxed">
-                    {team.teamHealth.message}
+                    {teamHealth.message}
                   </p>
                 </div>
 
@@ -884,7 +921,7 @@ function ManagerTeamList({
                 <MetaChip
                   icon={<Hash size={10} />}
                   label="ID"
-                  value={team.id.split("-").slice(-1)[0]}
+                  value={getShortId(team.id)}
                 />
                 <MetaDot />
                 <MetaChip

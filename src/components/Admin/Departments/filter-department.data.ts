@@ -64,268 +64,130 @@ export const DEPARTMENT_ROW_COLORS = {
   },
 };
 
-export const departmentDummyData = [
-  {
-    id: "dep_001",
-
-    name: "Engineering",
-
-    description:
-      "Responsible for software engineering, platform architecture and product development.",
-
-    head: "Sarah Johnson",
-
-    status: "ACTIVE",
-
-    employees: 148,
-
-    teams: 12,
-
-    projects: 34,
-
-    completedProjects: 21,
-
-    activeProjects: 13,
-
-    budget: "$4.8M",
-
-    location: "New York",
-
-    email: "engineering@company.com",
-
-    createdAt: "2025-01-12",
-
-    updatedAt: "2026-05-18",
-  },
-
-  {
-    id: "dep_002",
-
-    name: "Product",
-
-    description:
-      "Owns product roadmap, customer requirements and feature planning.",
-
-    head: "Alex Carter",
-
-    status: "ACTIVE",
-
-    employees: 43,
-
-    teams: 5,
-
-    projects: 18,
-
-    completedProjects: 10,
-
-    activeProjects: 8,
-
-    budget: "$1.6M",
-
-    location: "San Francisco",
-
-    email: "product@company.com",
-
-    createdAt: "2025-02-04",
-
-    updatedAt: "2026-06-02",
-  },
-
-  {
-    id: "dep_003",
-
-    name: "Design",
-
-    description:
-      "Creates user experience, interface systems and design language.",
-
-    head: "Emma Wilson",
-
-    status: "ACTIVE",
-
-    employees: 27,
-
-    teams: 3,
-
-    projects: 12,
-
-    completedProjects: 8,
-
-    activeProjects: 4,
-
-    budget: "$820K",
-
-    location: "London",
-
-    email: "design@company.com",
-
-    createdAt: "2025-03-01",
-
-    updatedAt: "2026-05-26",
-  },
-
-  {
-    id: "dep_004",
-
-    name: "Marketing",
-
-    description:
-      "Handles growth marketing, campaigns, branding and digital presence.",
-
-    head: "Sophia Lee",
-
-    status: "ACTIVE",
-
-    employees: 36,
-
-    teams: 4,
-
-    projects: 19,
-
-    completedProjects: 12,
-
-    activeProjects: 7,
-
-    budget: "$1.2M",
-
-    location: "Singapore",
-
-    email: "marketing@company.com",
-
-    createdAt: "2025-01-29",
-
-    updatedAt: "2026-06-11",
-  },
-
-  {
-    id: "dep_005",
-
-    name: "Sales",
-
-    description:
-      "Responsible for enterprise sales, customer acquisition and revenue growth.",
-
-    head: "David Chen",
-
-    status: "ACTIVE",
-
-    employees: 58,
-
-    teams: 6,
-
-    projects: 11,
-
-    completedProjects: 5,
-
-    activeProjects: 6,
-
-    budget: "$2.1M",
-
-    location: "Toronto",
-
-    email: "sales@company.com",
-
-    createdAt: "2025-02-20",
-
-    updatedAt: "2026-06-20",
-  },
-
-  {
-    id: "dep_006",
-
-    name: "Human Resources",
-
-    description:
-      "Manages hiring, employee engagement, payroll and company culture.",
-
-    head: "Olivia Brown",
-
-    status: "ACTIVE",
-
-    employees: 18,
-
-    teams: 2,
-
-    projects: 7,
-
-    completedProjects: 5,
-
-    activeProjects: 2,
-
-    budget: "$650K",
-
-    location: "Chicago",
-
-    email: "hr@company.com",
-
-    createdAt: "2025-01-16",
-
-    updatedAt: "2026-04-28",
-  },
-
-  {
-    id: "dep_007",
-
-    name: "Finance",
-
-    description:
-      "Oversees financial planning, accounting, reporting and compliance.",
-
-    head: "Michael Scott",
-
-    status: "ACTIVE",
-
-    employees: 22,
-
-    teams: 3,
-
-    projects: 8,
-
-    completedProjects: 7,
-
-    activeProjects: 1,
-
-    budget: "$980K",
-
-    location: "Dallas",
-
-    email: "finance@company.com",
-
-    createdAt: "2025-03-15",
-
-    updatedAt: "2026-05-30",
-  },
-
-  {
-    id: "dep_008",
-
-    name: "Operations",
-
-    description:
-      "Improves operational efficiency, internal processes and execution.",
-
-    head: "Daniel Moore",
-
-    status: "ARCHIVED",
-
-    employees: 31,
-
-    teams: 4,
-
-    projects: 10,
-
-    completedProjects: 10,
-
-    activeProjects: 0,
-
-    budget: "$1.4M",
-
-    location: "Berlin",
-
-    email: "operations@company.com",
-
-    createdAt: "2024-11-10",
-
-    updatedAt: "2026-02-08",
-  },
-];
+// adminDepartment.dummy.ts
+
+export interface AdminDepartment {
+  id: string;
+
+  // Basic
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+
+  status: "ACTIVE" | "INACTIVE";
+
+  // Leadership
+  departmentHead: {
+    id: string;
+    name: string;
+    avatar: string;
+    email: string;
+    designation: string;
+  };
+
+  // Organization
+  totalEmployees: number;
+  totalManagers: number;
+  totalTeams: number;
+  totalProjects: number;
+
+  // Hiring
+  openPositions: number;
+  newEmployeesThisMonth: number;
+  resignedEmployeesThisMonth: number;
+
+  // Work Overview
+  totalTasks: number;
+  queuedTasks: number;
+  committedTasks: number;
+  inFocusTasks: number;
+  pausedTasks: number;
+  proofSubmittedTasks: number;
+  blockedTasks: number;
+  rejectedTasks: number;
+  verifiedTasks: number;
+  closedTasks: number;
+
+  // Performance
+  productivity: number;
+  qualityScore: number;
+  completionRate: number;
+  onTimeRate: number;
+  utilization: number;
+  departmentHealth: number;
+
+  // Financial
+  budget: {
+    total: string;
+    spent: string;
+    remaining: string;
+    nextQuarter: string;
+  };
+
+  // Department Goals
+  goals: {
+    id: string;
+    title: string;
+    progress: number;
+  }[];
+
+  // Teams
+  teams: {
+    id: string;
+    name: string;
+    manager: string;
+    members: number;
+    activeProjects: number;
+    productivity: number;
+    health: number;
+  }[];
+
+  // Managers
+  managers: {
+    id: string;
+    name: string;
+    designation: string;
+    avatar: string;
+    employees: number;
+    teams: number;
+    productivity: number;
+    quality: number;
+  }[];
+
+  // Projects
+  projects: {
+    id: string;
+    name: string;
+    manager: string;
+    status: "Planning" | "Active" | "Completed";
+    progress: number;
+    members: number;
+    budget: string;
+  }[];
+
+  // Technology Stack
+  technologies: string[];
+
+  // Risks
+  risks: string[];
+
+  // AI Insights
+  aiInsights: string[];
+
+  // Announcements
+  announcements: {
+    id: string;
+    title: string;
+    date: string;
+  }[];
+
+  // Recent Activity
+  recentActivity: {
+    id: string;
+    text: string;
+    time: string;
+  }[];
+
+  createdAt: string;
+}

@@ -96,7 +96,7 @@ export default function Sidebar({
       title: "All-Departments",
       href: "/dashboard/all-departments",
       icon: Table,
-      roles: ["ADMIN"],
+      roles: ["ADMIN", "EMPLOYEE", "MANAGER"],
     },
   ];
 

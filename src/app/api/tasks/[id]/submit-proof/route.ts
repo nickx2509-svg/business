@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-
 import mongoose from "mongoose";
 import connectDB from "../../../../../lib/db";
 import { auth } from "../../../../../auth";
@@ -14,7 +13,6 @@ export async function POST(
 ) {
   try {
     await connectDB();
-
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -35,16 +33,17 @@ export async function POST(
       return NextResponse.json({ message: "Task not found" }, { status: 404 });
     }
 
-    if (task.assignedToUserId.toString() !== userId) {
+    if (task.assignedToUserId?.toString() !== userId.toString()) {
       return NextResponse.json(
         { message: "You are not assigned to this task" },
         { status: 403 },
       );
     }
 
-    if (task.status !== "IN_FOCUS") {
+    // Proof can be submitted while actively focused OR while paused.
+    if (!["IN_FOCUS", "PAUSED"].includes(task.status)) {
       return NextResponse.json(
-        { message: "Task must be IN_FOCUS to submit proof" },
+        { message: "Task must be in focus or paused to submit proof" },
         { status: 400 },
       );
     }
@@ -58,47 +57,42 @@ export async function POST(
 
     if (!file && !summary && !githubLink && !previewLink) {
       return NextResponse.json(
-        {
-          message: "At least one proof is required",
-        },
-        {
-          status: 400,
-        },
+        { message: "At least one proof is required" },
+        { status: 400 },
       );
     }
 
-    // ⭐ calculate focus time
-    if (task.startedAt) {
-      const now = new Date();
-      const minutes = Math.floor(
-        (now.getTime() - new Date(task.startedAt).getTime()) / 60000,
-      );
+    // ⭐ finalize focus time (same accumulated-seconds pattern as pause)
+    const now = new Date();
+    let sessionSeconds = 0;
 
-      task.actualMinutes = (task.actualMinutes || 0) + minutes;
-      task.startedAt = null;
-      task.endedAt = now;
+    if (task.status === "IN_FOCUS" && task.focusSessionStartedAt) {
+      sessionSeconds = Math.max(
+        0,
+        Math.floor(
+          (now.getTime() - new Date(task.focusSessionStartedAt).getTime()) /
+            1000,
+        ),
+      );
     }
+
+    task.focusAccumulatedSeconds =
+      (task.focusAccumulatedSeconds || 0) + sessionSeconds;
+    task.focusSessionStartedAt = null;
+    task.actualMinutes = Math.round((task.focusAccumulatedSeconds || 0) / 60);
+    task.endedAt = now;
 
     let fileUrl = "";
-
     if (file) {
       fileUrl = await uploadOnCloudinary(file);
     }
-    console.log("FILE", file);
-    console.log("SUMMARY", summary);
-    console.log("GITHUB", githubLink);
-    console.log("PREVIEW", previewLink);
+
     task.proofs.push({
       type: file ? "FILE" : "TEXT",
-
       summary: summary || "",
-
       githubLink: githubLink || "",
-
       previewLink: previewLink || "",
-
       url: fileUrl,
-
       createdAt: new Date(),
     });
 
@@ -117,21 +111,13 @@ export async function POST(
 
     await Notification.create({
       companyId: task.companyId,
-
       receiverUserId: task.createdByUserId,
-
       senderUserId: userId,
-
       taskId: task._id,
-
       type: "TASK_PROOF_SUBMITTED",
-
       title: "Proof Submitted",
-
       message: `${task.title} proof submitted for review`,
-
       priority: "MEDIUM",
-
       isRead: false,
     });
 
@@ -141,7 +127,6 @@ export async function POST(
     });
   } catch (error) {
     console.log("SUBMIT PROOF ERROR:", error);
-
     return NextResponse.json(
       { message: "Internal server error" },
       { status: 500 },

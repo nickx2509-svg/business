@@ -12,6 +12,7 @@ export type TaskStatus =
   | "QUEUED"
   | "COMMITTED"
   | "IN_FOCUS"
+  | "PAUSED"
   | "PROOF_SUBMITTED"
   | "VERIFIED"
   | "REJECTED"
@@ -28,19 +29,12 @@ export type ProofType = "TEXT" | "IMAGE" | "FILE" | "VOICE";
 
 export interface TaskProofI {
   type: ProofType;
-
   url?: string;
-
   text?: string;
-
   note?: string;
-
   summary?: string;
-
   githubLink?: string;
-
   previewLink?: string;
-
   createdAt?: Date;
 }
 
@@ -50,91 +44,63 @@ export interface TaskProofI {
 
 export interface TaskI {
   _id?: mongoose.Types.ObjectId;
+  departmentId?: mongoose.Types.ObjectId;
 
-  // Multi tenant
   companyId: mongoose.Types.ObjectId;
-
-  // Task type
   taskType: TaskType;
 
-  // Optional relations
   projectId?: mongoose.Types.ObjectId | null;
-
   assignedToTeamId?: mongoose.Types.ObjectId | null;
 
-  // Task details
   title: string;
-
   description?: string;
 
-  // Creator
   createdByUserId: mongoose.Types.ObjectId;
-
-  // Assignment
   assignedToUserId?: mongoose.Types.ObjectId | null;
 
-  // State
   priority: TaskPriority;
-
   status: TaskStatus;
 
-  // Dates
   deadline?: Date | null;
-
   committedAt?: Date | null;
-
   startedAt?: Date | null;
-
   endedAt?: Date | null;
-
   focusStoppedAt?: Date | null;
 
-  // Time tracking
   expectedMinutes?: number;
-
   actualMinutes?: number;
   workNotes?: {
     text: string;
     createdAt: Date;
   }[];
 
-  // Late tracking
   lateAt?: Date | null;
 
-  // Block system
   blockedAt?: Date | null;
-
   blockReason?: string;
 
-  // Proof system
   proofRequired?: boolean;
-
   proofs?: TaskProofI[];
 
-  // Review system
   reviewedByUserId?: mongoose.Types.ObjectId | null;
-
   qualityRating?: number | null;
-
   reviewNote?: string;
 
-  // AI
   aiSummary?: string;
-
   aiRiskFlag?: boolean;
 
-  // Archive
   isArchived?: boolean;
-  // ==============================
-  // ADD INSIDE TASK INTERFACE
-  // ==============================
 
   focusSessionStartedAt?: Date | null;
-
   focusTimeLimitMinutes?: number;
 
-  completionPercentage?: number;
+  // NEW — total seconds actually spent in focus across ALL past sessions
+  // for this task. This is what survives pause/resume. On pause we add
+  // (now - focusSessionStartedAt) to this. On resume we leave it alone
+  // and just start a fresh focusSessionStartedAt.
+  focusAccumulatedSeconds?: number;
 
+  completionPercentage?: number;
   lastActivityAt?: Date | null;
 
   createdAt?: Date;
@@ -151,41 +117,13 @@ const TaskProofSchema = new Schema<TaskProofI>({
     enum: ["TEXT", "IMAGE", "FILE", "VOICE"],
     required: true,
   },
-
-  url: {
-    type: String,
-    default: "",
-  },
-
-  text: {
-    type: String,
-    default: "",
-  },
-
-  note: {
-    type: String,
-    default: "",
-  },
-
-  summary: {
-    type: String,
-    default: "",
-  },
-
-  githubLink: {
-    type: String,
-    default: "",
-  },
-
-  previewLink: {
-    type: String,
-    default: "",
-  },
-
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
+  url: { type: String, default: "" },
+  text: { type: String, default: "" },
+  note: { type: String, default: "" },
+  summary: { type: String, default: "" },
+  githubLink: { type: String, default: "" },
+  previewLink: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now },
 });
 
 // ==============================
@@ -194,15 +132,17 @@ const TaskProofSchema = new Schema<TaskProofI>({
 
 const TaskSchema = new Schema<TaskI>(
   {
-    // Multi tenant
     companyId: {
       type: Schema.Types.ObjectId,
       ref: "Company",
       required: true,
       index: true,
     },
+    departmentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Department",
+    },
 
-    // Task type
     taskType: {
       type: String,
       enum: ["PERSONAL", "TEAM", "PROJECT"],
@@ -211,7 +151,6 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Relations
     projectId: {
       type: Schema.Types.ObjectId,
       ref: "Project",
@@ -226,7 +165,6 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Details
     title: {
       type: String,
       required: true,
@@ -240,7 +178,6 @@ const TaskSchema = new Schema<TaskI>(
       maxlength: 2000,
     },
 
-    // Creator
     createdByUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -248,28 +185,20 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Assignment
     assignedToUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       default: null,
       index: true,
     },
+
     workNotes: [
       {
-        text: {
-          type: String,
-          default: "",
-        },
-
-        createdAt: {
-          type: Date,
-          default: Date.now,
-        },
+        text: { type: String, default: "" },
+        createdAt: { type: Date, default: Date.now },
       },
     ],
 
-    // Priority
     priority: {
       type: String,
       enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
@@ -277,13 +206,13 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Status
     status: {
       type: String,
       enum: [
         "QUEUED",
         "COMMITTED",
         "IN_FOCUS",
+        "PAUSED",
         "PROOF_SUBMITTED",
         "VERIFIED",
         "REJECTED",
@@ -294,135 +223,44 @@ const TaskSchema = new Schema<TaskI>(
       index: true,
     },
 
-    // Dates
-    deadline: {
-      type: Date,
-      default: null,
-      index: true,
-    },
+    deadline: { type: Date, default: null, index: true },
+    committedAt: { type: Date, default: null },
+    startedAt: { type: Date, default: null },
+    endedAt: { type: Date, default: null },
+    focusStoppedAt: { type: Date, default: null },
 
-    committedAt: {
-      type: Date,
-      default: null,
-    },
+    expectedMinutes: { type: Number, default: 0, min: 0 },
+    actualMinutes: { type: Number, default: 0, min: 0 },
 
-    startedAt: {
-      type: Date,
-      default: null,
-    },
+    lateAt: { type: Date, default: null, index: true },
 
-    endedAt: {
-      type: Date,
-      default: null,
-    },
+    blockedAt: { type: Date, default: null },
+    blockReason: { type: String, default: "", maxlength: 500 },
 
-    focusStoppedAt: {
-      type: Date,
-      default: null,
-    },
+    proofRequired: { type: Boolean, default: false },
+    proofs: { type: [TaskProofSchema], default: [] },
 
-    // Time
-    expectedMinutes: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-
-    actualMinutes: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-
-    // Late tracking
-    lateAt: {
-      type: Date,
-      default: null,
-      index: true,
-    },
-
-    // Block system
-    blockedAt: {
-      type: Date,
-      default: null,
-    },
-
-    blockReason: {
-      type: String,
-      default: "",
-      maxlength: 500,
-    },
-
-    // Proof system
-    proofRequired: {
-      type: Boolean,
-      default: false,
-    },
-
-    proofs: {
-      type: [TaskProofSchema],
-      default: [],
-    },
-
-    // Review
     reviewedByUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       default: null,
     },
+    qualityRating: { type: Number, default: null, min: 1, max: 5 },
+    reviewNote: { type: String, default: "", maxlength: 1000 },
 
-    qualityRating: {
-      type: Number,
-      default: null,
-      min: 1,
-      max: 5,
-    },
+    aiSummary: { type: String, default: "" },
+    aiRiskFlag: { type: Boolean, default: false, index: true },
 
-    reviewNote: {
-      type: String,
-      default: "",
-      maxlength: 1000,
-    },
+    isArchived: { type: Boolean, default: false, index: true },
 
-    // AI
-    aiSummary: {
-      type: String,
-      default: "",
-    },
+    focusSessionStartedAt: { type: Date, default: null },
+    focusTimeLimitMinutes: { type: Number, default: 45 },
 
-    aiRiskFlag: {
-      type: Boolean,
-      default: false,
-      index: true,
-    },
+    // NEW FIELD
+    focusAccumulatedSeconds: { type: Number, default: 0, min: 0 },
 
-    // Archive
-    isArchived: {
-      type: Boolean,
-      default: false,
-      index: true,
-    },
-    focusSessionStartedAt: {
-      type: Date,
-      default: null,
-    },
-
-    focusTimeLimitMinutes: {
-      type: Number,
-      default: 45,
-    },
-
-    completionPercentage: {
-      type: Number,
-      default: 0,
-      min: 0,
-      max: 100,
-    },
-
-    lastActivityAt: {
-      type: Date,
-      default: Date.now,
-    },
+    completionPercentage: { type: Number, default: 0, min: 0, max: 100 },
+    lastActivityAt: { type: Date, default: Date.now },
   },
   {
     timestamps: true,
@@ -433,21 +271,9 @@ const TaskSchema = new Schema<TaskI>(
 // INDEXES
 // ==============================
 
-TaskSchema.index({
-  companyId: 1,
-  assignedToUserId: 1,
-  status: 1,
-});
-
-TaskSchema.index({
-  companyId: 1,
-  projectId: 1,
-});
-
-TaskSchema.index({
-  companyId: 1,
-  assignedToTeamId: 1,
-});
+TaskSchema.index({ companyId: 1, assignedToUserId: 1, status: 1 });
+TaskSchema.index({ companyId: 1, projectId: 1 });
+TaskSchema.index({ companyId: 1, assignedToTeamId: 1 });
 
 // ==============================
 // MODEL

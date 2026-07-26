@@ -1,150 +1,145 @@
-export const projects = [
+export const people = [
+  // ============================
+  // EMPLOYEE
+  // ============================
   {
-    id: "proj_001",
+    id: "EMP-001",
 
     // Basic
-    name: "AI Workforce Assistant",
+    name: "Meet Jain",
+    email: "meet@company.com",
+    avatar: "/avatars/avatar-1.png",
 
-    description:
-      "Building intelligent workforce automation for operational execution.",
+    // Organization
+    role: "EMPLOYEE",
+
+    globalJobTitle: "Software Engineer",
+
+    department: "Engineering",
+
+    reportingManager: "Emma Wilson",
 
     status: "ACTIVE",
 
-    priority: "HIGH",
+    executionHealth: "Healthy",
 
-    progress: 62,
+    // Performance
+    productivity: 94,
+
+    quality: 92,
+
+    workload: 71,
+
+    focusToday: "5h 12m",
+
+    // Teams
+    teams: [
+      {
+        name: "Frontend Team",
+        teamRole: "Frontend Engineer",
+      },
+      {
+        name: "AI Platform",
+        teamRole: "Authentication Lead",
+      },
+    ],
+
+    // Projects
+    projects: ["Workforce OS", "AI Dashboard", "Employee Mobile App"],
+
+    // Task Metrics
+    totalTasks: 148,
+
+    completedTasks: 129,
+
+    activeTasks: 15,
+
+    blockedTasks: 4,
+
+    pendingReviews: 2,
+
+    // Current Work
+    currentTask: "Dashboard Widgets",
+
+    currentProject: "Workforce OS",
+
+    // Activity
+    lastActive: "2 min ago",
+
+    joinedAt: "12 Jan 2025",
+  },
+
+  // ============================
+  // MANAGER
+  // ============================
+  {
+    id: "MGR-001",
+
+    // Basic
+    name: "Emma Wilson",
+
+    email: "emma@company.com",
+
+    avatar: "/avatars/avatar-5.png",
 
     // Organization
+    role: "MANAGER",
+
+    globalJobTitle: "Engineering Manager",
+
     department: "Engineering",
 
-    manager: {
-      name: "Sarah Johnson",
-      role: "Engineering Manager",
-    },
+    reportingManager: "Sarah Johnson",
 
-    connectedTeams: ["Frontend Team", "Backend Team", "AI Team", "QA Team"],
+    status: "ACTIVE",
 
-    members: 18,
+    executionHealth: "Healthy",
 
-    // Metrics
-    totalTasks: 84,
+    // Performance
+    productivity: 91,
 
-    completedTasks: 52,
+    quality: 95,
 
-    activeTasks: 26,
+    workload: 83,
 
-    blockedTasks: 6,
+    focusToday: "3h 48m",
 
-    activeSprints: 2,
+    // Teams Managed
+    managingTeams: ["Frontend Team", "Backend Team", "AI Platform"],
 
-    pendingApprovals: 5,
-
-    pendingReviews: 11,
-
-    completionRate: 92,
-
-    // Timeline
-    createdAt: "12 Jan 2026",
-
-    lastUpdated: "2 hours ago",
-
-    estimatedCompletion: "24 Aug 2026",
-
-    currentSprint: "Sprint 18",
-
-    // Budget
-    budget: "$148,000",
-
-    budgetUsed: "$97,400",
-
-    // Health
-    risk: "Low",
-
-    deploymentStatus: "Testing",
-
-    projectHealth: {
-      status: "Healthy",
-      message:
-        "Project execution is progressing on schedule with no major blockers.",
-    },
-
-    // Productivity
-    focusToday: "61h",
-
-    weeklyVelocity: 43,
-
-    // Milestone
-    milestone: {
-      title: "Authentication & Permissions",
-      progress: 82,
-    },
-
-    // Top Performer
-    topPerformer: {
-      name: "Meet Jain",
-      role: "Frontend Engineer",
-      completedTasks: 26,
-      completionRate: 97,
-    },
-
-    // Team Preview
-    membersPreview: [
-      {
-        name: "Meet Jain",
-        role: "Frontend Engineer",
-        currentTask: "Dashboard Widgets",
-      },
-      {
-        name: "Emily Brown",
-        role: "UI Designer",
-        currentTask: "Design Review",
-      },
-      {
-        name: "Ryan Cooper",
-        role: "Flutter Developer",
-        currentTask: "Authentication Flow",
-      },
-      {
-        name: "David Wilson",
-        role: "QA Engineer",
-        currentTask: "Regression Testing",
-      },
-      {
-        name: "Sophia Lee",
-        role: "UX Designer",
-        currentTask: "Prototype Updates",
-      },
+    // Projects Managed
+    managingProjects: [
+      "Workforce OS",
+      "Employee Mobile App",
+      "Authentication Service",
     ],
 
-    // Recent Activity
-    recentActivity: [
-      {
-        user: "Meet Jain",
-        action: "completed Dashboard Widgets",
-        time: "8 min ago",
-      },
-      {
-        user: "Emily Brown",
-        action: "submitted Design Review",
-        time: "22 min ago",
-      },
-      {
-        user: "Ryan Cooper",
-        action: "resolved Authentication Flow issue",
-        time: "1 hour ago",
-      },
-      {
-        user: "David Wilson",
-        action: "approved Regression Testing",
-        time: "2 hours ago",
-      },
-      {
-        user: "Sarah Johnson",
-        action: "started Sprint 18",
-        time: "Today",
-      },
-    ],
+    // Leadership Metrics
+    directReports: 18,
 
-    totalActivityCount: 37,
+    pendingApprovals: 9,
+
+    pendingReviews: 14,
+
+    activeProjects: 3,
+
+    // Team Metrics
+    totalTasks: 418,
+
+    completedTasks: 337,
+
+    activeTasks: 63,
+
+    blockedTasks: 18,
+
+    // Current Work
+    currentPriority: "Sprint 18 Planning",
+
+    currentProject: "Workforce OS",
+
+    // Activity
+    lastActive: "Now",
+
+    joinedAt: "01 Aug 2023",
   },
 ];

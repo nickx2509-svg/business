@@ -105,7 +105,62 @@ export const TEAM_ROW_COLORS = {
   },
 };
 
-export const teamDummyData = [
+/* ── types for AdminTeamList.tsx ── */
+export interface TeamManager {
+  name: string;
+  role: string;
+}
+
+export interface TopPerformer {
+  name: string;
+  role: string;
+  completedTasks: number;
+  completionRate: number;
+}
+
+export interface MemberPreview {
+  name: string;
+  role: string;
+  activity: string;
+}
+
+export interface TeamHealth {
+  status: string;
+  message: string;
+}
+
+export interface AdminTeam {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  department: string;
+  manager: TeamManager;
+
+  totalTasks: number;
+  completedTasks: number;
+  activeTasks: number;
+  overdueTasks: number;
+  pendingApprovals: number;
+  pendingReviews: number;
+
+  members: number;
+  activeProjects: number;
+  connectedProjects: string[];
+
+  budget: string;
+  currentSprint: string;
+  createdAt: string;
+  updatedAt?: string;
+
+  focusToday: string;
+
+  topPerformer: TopPerformer;
+  membersPreview: MemberPreview[];
+  teamHealth: TeamHealth;
+}
+
+export const teamDummyData: AdminTeam[] = [
   {
     id: "team_001",
 
@@ -146,6 +201,7 @@ export const teamDummyData = [
     currentSprint: "Sprint 18",
 
     createdAt: "2025-01-12",
+    updatedAt: "2026-07-02",
 
     focusToday: "38h",
 
@@ -191,6 +247,156 @@ export const teamDummyData = [
     teamHealth: {
       status: "Healthy",
       message: "Delivery is on schedule with no critical blockers.",
+    },
+  },
+
+  {
+    id: "team_002",
+
+    name: "Product Design",
+
+    description:
+      "Owns product experience, design systems, prototyping and user research.",
+
+    status: "ON_HOLD",
+
+    department: "Design",
+
+    manager: {
+      name: "Emma Wilson",
+      role: "Design Manager",
+    },
+
+    totalTasks: 96,
+    completedTasks: 58,
+    activeTasks: 21,
+    overdueTasks: 9,
+    pendingApprovals: 4,
+    pendingReviews: 6,
+
+    members: 9,
+
+    activeProjects: 3,
+
+    connectedProjects: ["Workforce OS", "Employee Mobile App"],
+
+    budget: "$132,000",
+
+    currentSprint: "Sprint 11",
+
+    createdAt: "2025-03-04",
+    updatedAt: "2026-06-28",
+
+    focusToday: "22h",
+
+    topPerformer: {
+      name: "Aria Kapoor",
+      role: "Product Designer",
+      completedTasks: 19,
+      completionRate: 91,
+    },
+
+    membersPreview: [
+      {
+        name: "Grace Hall",
+        role: "Product Designer",
+        activity: "Redesigning onboarding flow",
+      },
+      {
+        name: "Ryan Cooper",
+        role: "UX Researcher",
+        activity: "Running usability interviews",
+      },
+      {
+        name: "Henry Adams",
+        role: "Design Systems Lead",
+        activity: "Updating component library tokens",
+      },
+      {
+        name: "Aria Kapoor",
+        role: "Product Designer",
+        activity: "Prototyping dashboard v2",
+      },
+    ],
+
+    teamHealth: {
+      status: "At Risk",
+      message: "Two workstreams are blocked on pending stakeholder review.",
+    },
+  },
+
+  {
+    id: "team_003",
+
+    name: "Data & Analytics",
+
+    description:
+      "Builds data pipelines, dashboards, and analytics infrastructure for product decisions.",
+
+    status: "ACTIVE",
+
+    department: "Engineering",
+
+    manager: {
+      name: "David Chen",
+      role: "Data Manager",
+    },
+
+    totalTasks: 74,
+    completedTasks: 41,
+    activeTasks: 20,
+    overdueTasks: 13,
+    pendingApprovals: 5,
+    pendingReviews: 9,
+
+    members: 7,
+
+    activeProjects: 2,
+
+    connectedProjects: ["Business Dashboard", "Analytics Platform"],
+
+    budget: "$98,500",
+
+    currentSprint: "Sprint 9",
+
+    createdAt: "2025-05-19",
+    updatedAt: "2026-07-05",
+
+    focusToday: "16h",
+
+    topPerformer: {
+      name: "Elena Rossi",
+      role: "Data Analyst",
+      completedTasks: 15,
+      completionRate: 88,
+    },
+
+    membersPreview: [
+      {
+        name: "Elena Rossi",
+        role: "Data Analyst",
+        activity: "Building revenue attribution model",
+      },
+      {
+        name: "Omar Farouk",
+        role: "Data Engineer",
+        activity: "Migrating ETL jobs to Airflow",
+      },
+      {
+        name: "Nina Petrov",
+        role: "Analytics Engineer",
+        activity: "Cleaning up warehouse schema",
+      },
+      {
+        name: "Leo Tanaka",
+        role: "BI Developer",
+        activity: "Building exec-level KPI dashboard",
+      },
+    ],
+
+    teamHealth: {
+      status: "At Risk",
+      message: "Pipeline delays are pushing back two dashboard deliverables.",
     },
   },
 ];

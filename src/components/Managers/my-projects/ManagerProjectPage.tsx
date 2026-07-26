@@ -6,9 +6,10 @@ import ProjectList from "./ProjectList";
 import ProjectDrawer from "./ProjectDrawer";
 import CreateProjectPanel from "./CreateProjectPanel";
 import { useManagerProjects } from "../../../hook/manager/projects/useManagerProjects";
-import { projects } from "./project-filter-data";
 
 function ManagerProjectPage() {
+  const { projects, loading, error, fetchProjects } = useManagerProjects();
+
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [priorityFilter, setPriorityFilter] = useState("All Priority");
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
@@ -17,6 +18,22 @@ function ManagerProjectPage() {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+
+  // live stat bar numbers, derived from real projects instead of hardcoded
+  const totalProjects = projects.length;
+  const activeCount = projects.filter(
+    (p: any) => p.status?.toUpperCase() === "ACTIVE",
+  ).length;
+  const completedCount = projects.filter(
+    (p: any) => p.status?.toUpperCase() === "COMPLETED",
+  ).length;
+  const atRiskCount = projects.filter(
+    (p: any) => p.projectHealth?.status === "At Risk",
+  ).length;
+  const contributors = projects.reduce(
+    (sum: number, p: any) => sum + (p.members ?? 0),
+    0,
+  );
 
   return (
     <div className="p-3">
@@ -68,8 +85,8 @@ transition-all
           Create Project
         </button>
       </div>
-      {/* PROJECT STATS */}
 
+      {/* PROJECT STATS */}
       <div
         className="
     mt-6
@@ -89,69 +106,65 @@ transition-all
     flex-wrap
   "
       >
-        {/* TOTAL PROJECTS */}
-
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#6DB2F8]" />
-
           <span className="text-[13px] text-[#77726B]">
             Total Projects
-            <span className="ml-2 text-[#F5F3EF] font-semibold">18</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {totalProjects}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* ACTIVE */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#52C48A]" />
-
           <span className="text-[13px] text-[#77726B]">
             Active
-            <span className="ml-2 text-[#F5F3EF] font-semibold">12</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {activeCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* COMPLETED */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#A78BFA]" />
-
           <span className="text-[13px] text-[#77726B]">
             Completed
-            <span className="ml-2 text-[#F5F3EF] font-semibold">4</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {completedCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
-
-        {/* AT RISK */}
 
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#E86060]" />
-
           <span className="text-[13px] text-[#77726B]">
             At Risk
-            <span className="ml-2 text-[#F5F3EF] font-semibold">2</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {atRiskCount}
+            </span>
           </span>
         </div>
 
         <div className="w-[1px] h-[18px] bg-[#343431]" />
 
-        {/* MEMBERS */}
-
         <div className="flex items-center gap-2">
           <div className="w-[7px] h-[7px] rounded-full bg-[#E8A030]" />
-
           <span className="text-[13px] text-[#77726B]">
             Contributors
-            <span className="ml-2 text-[#F5F3EF] font-semibold">73</span>
+            <span className="ml-2 text-[#F5F3EF] font-semibold">
+              {contributors}
+            </span>
           </span>
         </div>
       </div>
+
       <div className="mt-7">
         <Filter
           statusFilter={statusFilter}
@@ -166,18 +179,34 @@ transition-all
           setSearch={setSearch}
         />
       </div>
-      <ProjectList
-        projects={projects}
-        search={search}
-        statusFilter={statusFilter}
-        priorityFilter={priorityFilter}
-        departmentFilter={departmentFilter}
-        sortFilter={sortFilter}
-        onSelectProject={(project) => {
-          setSelectedProject(project);
-          setDrawerOpen(true);
-        }}
-      />
+
+      {/* ── ERROR ── */}
+      {error && (
+        <div className="mt-6 rounded-[16px] border border-[#3A2320] bg-[#241A19] px-5 py-3">
+          <p className="text-[13px] text-[#C97B76]">{error}</p>
+        </div>
+      )}
+
+      {/* ── LOADING ── */}
+      {loading ? (
+        <div className="mt-10 h-[140px] rounded-[24px] border border-[#242220] bg-[#1A1A18] flex items-center justify-center">
+          <p className="text-[#77726B] text-[13px]">Loading projects…</p>
+        </div>
+      ) : (
+        <ProjectList
+          projects={projects}
+          search={search}
+          statusFilter={statusFilter}
+          priorityFilter={priorityFilter}
+          departmentFilter={departmentFilter}
+          sortFilter={sortFilter}
+          onSelectProject={(project) => {
+            setSelectedProject(project);
+            setDrawerOpen(true);
+          }}
+        />
+      )}
+
       <ProjectDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -185,7 +214,10 @@ transition-all
       />
       <CreateProjectPanel
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          fetchProjects(); // refresh list after a new project is created
+        }}
       />
     </div>
   );

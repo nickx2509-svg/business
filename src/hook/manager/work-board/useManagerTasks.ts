@@ -6,6 +6,8 @@ import axios from "axios";
 export function useManagerTasks(
   statusFilter: string,
   priorityFilter: string,
+  unitFilter: string,
+  peopleFilter: string,
   search: string,
 ) {
   const [tasks, setTasks] = useState([]);
@@ -21,12 +23,25 @@ export function useManagerTasks(
 
       const params = new URLSearchParams();
 
-      if (search) params.append("search", search);
+      if (search) {
+        params.append("search", search);
+      }
 
-      if (statusFilter !== "All Status") params.append("status", statusFilter);
+      if (statusFilter !== "All Status") {
+        params.append("status", statusFilter);
+      }
 
-      if (priorityFilter !== "All Priority")
+      if (priorityFilter !== "All Priority") {
         params.append("priority", priorityFilter);
+      }
+
+      if (unitFilter !== "All Units") {
+        params.append("unit", unitFilter);
+      }
+
+      if (peopleFilter !== "My Team") {
+        params.append("person", peopleFilter);
+      }
 
       const res = await axios.get(`/api/manager/tasks?${params.toString()}`);
 
@@ -42,7 +57,7 @@ export function useManagerTasks(
 
   useEffect(() => {
     loadTasks();
-  }, [statusFilter, priorityFilter, search]);
+  }, [statusFilter, priorityFilter, unitFilter, peopleFilter, search]);
 
   return {
     tasks,
