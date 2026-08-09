@@ -1,3 +1,6 @@
+// filter-department.data.ts
+// Muted to match the flat card system — no more bright saturated pills.
+
 export const DEPARTMENT_DEFAULTS = {
   status: "All Status",
   head: "All Heads",
@@ -27,43 +30,38 @@ export const departmentSortOptions = [
   { label: "Recently Updated" },
 ];
 
+/* Flat, desaturated — same family as the department card accents:
+   blue #9EC4F2 / green #6FA383 / lavender #A79FC7 (replaces the old
+   bright purple) / red #C97B76 reserved for destructive actions only. */
 export const DEPARTMENT_PILL_COLORS = {
   status: {
-    bg: "rgba(109,178,248,0.12)",
-    border: "rgba(109,178,248,0.22)",
-    text: "#8ABEF5",
+    bg: "rgba(158,196,242,0.12)",
+    border: "rgba(158,196,242,0.25)",
+    text: "#9EC4F2",
   },
-
   head: {
-    bg: "rgba(82,196,138,0.12)",
-    border: "rgba(82,196,138,0.22)",
-    text: "#73D29F",
+    bg: "rgba(111,163,131,0.12)",
+    border: "rgba(111,163,131,0.25)",
+    text: "#6FA383",
   },
-
   sort: {
-    bg: "rgba(168,139,250,0.12)",
-    border: "rgba(168,139,250,0.22)",
-    text: "#BDA5FF",
+    bg: "rgba(167,159,199,0.12)",
+    border: "rgba(167,159,199,0.25)",
+    text: "#A79FC7",
   },
 };
 
 export const DEPARTMENT_ROW_COLORS = {
-  status: {
-    bg: "rgba(109,178,248,0.10)",
-    text: "#8ABEF5",
-  },
-
-  head: {
-    bg: "rgba(82,196,138,0.10)",
-    text: "#73D29F",
-  },
-
-  sort: {
-    bg: "rgba(168,139,250,0.10)",
-    text: "#BDA5FF",
-  },
+  status: { bg: "rgba(158,196,242,0.10)", text: "#9EC4F2" },
+  head: { bg: "rgba(111,163,131,0.10)", text: "#6FA383" },
+  sort: { bg: "rgba(167,159,199,0.10)", text: "#A79FC7" },
 };
 
+export const DEPARTMENT_DESTRUCTIVE = {
+  bg: "rgba(201,123,118,0.08)",
+  border: "rgba(201,123,118,0.22)",
+  text: "#C97B76",
+};
 // adminDepartment.dummy.ts
 
 export interface AdminDepartment {

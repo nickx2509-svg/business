@@ -1,8 +1,10 @@
+// model/project.model.ts
+
 import mongoose, { Schema, model, models } from "mongoose";
 
-// ==============================
+// ============================================================
 // TYPES
-// ==============================
+// ============================================================
 
 export type ProjectStatus =
   | "DRAFT"
@@ -17,71 +19,215 @@ export type ProjectHealth = "HEALTHY" | "AT_RISK" | "CRITICAL";
 
 export type ProjectApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 
-// ==============================
+export type ProjectVisibility = "PRIVATE" | "COMPANY";
+
+export type ProjectRiskLevel = "LOW" | "MEDIUM" | "HIGH";
+
+export type ProjectStage =
+  | "PLANNING"
+  | "EXECUTION"
+  | "PAUSED"
+  | "COMPLETION"
+  | "ARCHIVED";
+
+// ============================================================
 // INTERFACE
-// ==============================
+// ============================================================
 
 export interface ProjectI {
   _id?: mongoose.Types.ObjectId;
 
-  // Multi tenant
+  // ==========================================================
+  // MULTI-TENANT
+  // ==========================================================
+
   companyId: mongoose.Types.ObjectId;
 
-  // Owner
+  // ==========================================================
+  // OWNERSHIP
+  // ==========================================================
+
   ownerId: mongoose.Types.ObjectId;
 
-  // Creator
   createdByUserId: mongoose.Types.ObjectId;
 
-  // Main fields
+  // ==========================================================
+  // MAIN PROJECT INFORMATION
+  // ==========================================================
+
   title: string;
+
   description?: string;
+
   budget?: number;
 
-  // State
+  // ==========================================================
+  // PROJECT IDENTITY
+  // ==========================================================
+
+  projectCode?: string;
+
+  // ==========================================================
+  // STATE
+  // ==========================================================
+
   status: ProjectStatus;
 
   priority: ProjectPriority;
 
   health: ProjectHealth;
 
-  // Approval
+  currentStage?: ProjectStage;
+
+  // ==========================================================
+  // APPROVAL
+  // ==========================================================
+
   approvalStatus: ProjectApprovalStatus;
+
+  approvalRequestedAt?: Date | null;
+
+  approvalRequestedByUserId?: mongoose.Types.ObjectId | null;
 
   approvedByUserId?: mongoose.Types.ObjectId | null;
 
-  // Dates
+  approvedAt?: Date | null;
+
+  approvalComment?: string;
+
+  rejectedAt?: Date | null;
+
+  rejectedByUserId?: mongoose.Types.ObjectId | null;
+
+  rejectionReason?: string;
+
+  // ==========================================================
+  // PAUSE INFORMATION
+  // ==========================================================
+
+  pausedAt?: Date | null;
+
+  pausedByUserId?: mongoose.Types.ObjectId | null;
+
+  pauseReason?: string;
+
+  // ==========================================================
+  // COMPLETION INFORMATION
+  // ==========================================================
+
+  completedAt?: Date | null;
+
+  completedByUserId?: mongoose.Types.ObjectId | null;
+
+  // ==========================================================
+  // ARCHIVE INFORMATION
+  // ==========================================================
+
+  archivedAt?: Date | null;
+
+  archivedByUserId?: mongoose.Types.ObjectId | null;
+
+  // ==========================================================
+  // DATES
+  // ==========================================================
+
   startDate?: Date | null;
 
   endDate?: Date | null;
 
-  // Search tags
-  tags?: string[];
+  // ==========================================================
+  // ORGANIZATION
+  // ==========================================================
 
-  // Archive
-  isArchived?: boolean;
   department?: string;
 
   departmentId?: mongoose.Types.ObjectId | null;
+
   teamIds?: mongoose.Types.ObjectId[];
 
-  // timestamps
+  // ==========================================================
+  // TAGS
+  // ==========================================================
+
+  tags?: string[];
+
+  // ==========================================================
+  // VISIBILITY
+  // ==========================================================
+
+  visibility?: ProjectVisibility;
+
+  // ==========================================================
+  // RISK
+  // ==========================================================
+
+  riskLevel?: ProjectRiskLevel;
+
+  // ==========================================================
+  // PROGRESS
+  // ==========================================================
+
+  progress?: number;
+
+  // ==========================================================
+  // TASK STATISTICS
+  // ==========================================================
+
+  totalTasks?: number;
+
+  completedTasks?: number;
+
+  activeTasks?: number;
+
+  overdueTasks?: number;
+
+  // ==========================================================
+  // ACTIVITY
+  // ==========================================================
+
+  lastActivityAt?: Date | null;
+
+  // ==========================================================
+  // ADMIN NOTES
+  // ==========================================================
+
+  adminNotes?: string;
+
+  // ==========================================================
+  // ARCHIVE FLAG
+  // ==========================================================
+
+  isArchived?: boolean;
+
+  // ==========================================================
+  // TIMESTAMPS
+  // ==========================================================
+
   createdAt?: Date;
+
   updatedAt?: Date;
 }
 
-// ==============================
+// ============================================================
 // SCHEMA
-// ==============================
+// ============================================================
 
 const ProjectSchema = new Schema<ProjectI>(
   {
+    // ========================================================
+    // MULTI-TENANT
+    // ========================================================
+
     companyId: {
       type: Schema.Types.ObjectId,
       ref: "Company",
       required: true,
       index: true,
     },
+
+    // ========================================================
+    // OWNERSHIP
+    // ========================================================
 
     ownerId: {
       type: Schema.Types.ObjectId,
@@ -94,7 +240,24 @@ const ProjectSchema = new Schema<ProjectI>(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
+
+    // ========================================================
+    // PROJECT CODE
+    // ========================================================
+
+    projectCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      sparse: true,
+      index: true,
+    },
+
+    // ========================================================
+    // MAIN INFORMATION
+    // ========================================================
 
     title: {
       type: String,
@@ -108,6 +271,16 @@ const ProjectSchema = new Schema<ProjectI>(
       default: "",
       maxlength: 2000,
     },
+
+    budget: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // ========================================================
+    // PROJECT STATUS
+    // ========================================================
 
     status: {
       type: String,
@@ -127,7 +300,19 @@ const ProjectSchema = new Schema<ProjectI>(
       type: String,
       enum: ["HEALTHY", "AT_RISK", "CRITICAL"],
       default: "HEALTHY",
+      index: true,
     },
+
+    currentStage: {
+      type: String,
+      enum: ["PLANNING", "EXECUTION", "PAUSED", "COMPLETION", "ARCHIVED"],
+      default: "PLANNING",
+      index: true,
+    },
+
+    // ========================================================
+    // APPROVAL WORKFLOW
+    // ========================================================
 
     approvalStatus: {
       type: String,
@@ -136,45 +321,240 @@ const ProjectSchema = new Schema<ProjectI>(
       index: true,
     },
 
+    approvalRequestedAt: {
+      type: Date,
+      default: null,
+    },
+
+    approvalRequestedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
     approvedByUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       default: null,
     },
 
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+
+    approvalComment: {
+      type: String,
+      default: "",
+      maxlength: 1000,
+    },
+
+    rejectedAt: {
+      type: Date,
+      default: null,
+    },
+
+    rejectedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    rejectionReason: {
+      type: String,
+      default: "",
+      maxlength: 1000,
+    },
+
+    // ========================================================
+    // PAUSE WORKFLOW
+    // ========================================================
+
+    pausedAt: {
+      type: Date,
+      default: null,
+    },
+
+    pausedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    pauseReason: {
+      type: String,
+      default: "",
+      maxlength: 1000,
+    },
+
+    // ========================================================
+    // COMPLETION
+    // ========================================================
+
+    completedAt: {
+      type: Date,
+      default: null,
+    },
+
+    completedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // ========================================================
+    // ARCHIVE
+    // ========================================================
+
+    archivedAt: {
+      type: Date,
+      default: null,
+    },
+
+    archivedByUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // ========================================================
+    // DATES
+    // ========================================================
+
     startDate: {
       type: Date,
       default: null,
+      index: true,
     },
 
     endDate: {
       type: Date,
       default: null,
+      index: true,
     },
 
-    tags: {
-      type: [String],
-      default: [],
+    // ========================================================
+    // ORGANIZATION
+    // ========================================================
+
+    department: {
+      type: String,
+      default: "",
+      trim: true,
     },
 
-    isArchived: {
-      type: Boolean,
-      default: false,
+    departmentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Department",
+      default: null,
+      index: true,
     },
+
     teamIds: [
       {
         type: Schema.Types.ObjectId,
         ref: "Team",
       },
     ],
-    budget: {
+
+    // ========================================================
+    // TAGS
+    // ========================================================
+
+    tags: {
+      type: [String],
+      default: [],
+    },
+
+    // ========================================================
+    // VISIBILITY
+    // ========================================================
+
+    visibility: {
+      type: String,
+      enum: ["PRIVATE", "COMPANY"],
+      default: "COMPANY",
+      index: true,
+    },
+
+    // ========================================================
+    // RISK
+    // ========================================================
+
+    riskLevel: {
+      type: String,
+      enum: ["LOW", "MEDIUM", "HIGH"],
+      default: "LOW",
+      index: true,
+    },
+
+    // ========================================================
+    // PROGRESS
+    // ========================================================
+
+    progress: {
       type: Number,
       default: 0,
+      min: 0,
+      max: 100,
     },
-    departmentId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Department",
-      default: null,
+
+    // ========================================================
+    // TASK COUNTERS
+    // ========================================================
+
+    totalTasks: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    completedTasks: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    activeTasks: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    overdueTasks: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // ========================================================
+    // ACTIVITY
+    // ========================================================
+
+    lastActivityAt: {
+      type: Date,
+      default: Date.now,
+      index: true,
+    },
+
+    // ========================================================
+    // ADMIN NOTES
+    // ========================================================
+
+    adminNotes: {
+      type: String,
+      default: "",
+      maxlength: 3000,
+    },
+
+    // ========================================================
+    // ARCHIVE FLAG
+    // ========================================================
+
+    isArchived: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
   },
   {
@@ -182,9 +562,56 @@ const ProjectSchema = new Schema<ProjectI>(
   },
 );
 
-// ==============================
+// ============================================================
+// INDEXES
+// ============================================================
+
+// Company + status
+ProjectSchema.index({
+  companyId: 1,
+  status: 1,
+});
+
+// Company + approval
+ProjectSchema.index({
+  companyId: 1,
+  approvalStatus: 1,
+});
+
+// Company + owner
+ProjectSchema.index({
+  companyId: 1,
+  ownerId: 1,
+});
+
+// Company + department
+ProjectSchema.index({
+  companyId: 1,
+  departmentId: 1,
+});
+
+// Company + priority
+ProjectSchema.index({
+  companyId: 1,
+  priority: 1,
+});
+
+// Company + activity
+ProjectSchema.index({
+  companyId: 1,
+  lastActivityAt: -1,
+});
+
+// Company + dates
+ProjectSchema.index({
+  companyId: 1,
+  startDate: 1,
+  endDate: 1,
+});
+
+// ============================================================
 // MODEL
-// ==============================
+// ============================================================
 
 const Project =
   (models.Project as mongoose.Model<ProjectI>) ||

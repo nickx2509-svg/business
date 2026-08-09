@@ -20,19 +20,6 @@ export interface EmployeeDepartment {
     designation: string;
   };
 
-  myManager: {
-    id: string;
-    name: string;
-    avatar: string;
-    designation: string;
-  };
-
-  myTeam: {
-    id: string;
-    name: string;
-    totalMembers: number;
-  };
-
   // Organization
   totalEmployees: number;
   totalTeams: number;
@@ -61,9 +48,6 @@ export interface EmployeeDepartment {
   // Mission
   mission: string;
 
-  // Technologies
-  technologies: string[];
-
   // Current Projects
   projects: {
     id: string;
@@ -78,20 +62,6 @@ export interface EmployeeDepartment {
     name: string;
     manager: string;
     members: number;
-  }[];
-
-  // Department Announcements
-  announcements: {
-    id: string;
-    title: string;
-    date: string;
-  }[];
-
-  // Recent Activity
-  recentActivity: {
-    id: string;
-    text: string;
-    time: string;
   }[];
 
   createdAt: string;
@@ -117,19 +87,6 @@ export const employeeDepartment: EmployeeDepartment = {
     avatar: "/avatars/rahul.png",
     email: "rahul@argus.ai",
     designation: "Head of Engineering",
-  },
-
-  myManager: {
-    id: "USR-014",
-    name: "Rahul Shah",
-    avatar: "/avatars/rahul.png",
-    designation: "Engineering Manager",
-  },
-
-  myTeam: {
-    id: "TEAM-001",
-    name: "Backend Engineering",
-    totalMembers: 14,
   },
 
   totalEmployees: 62,
@@ -163,17 +120,6 @@ export const employeeDepartment: EmployeeDepartment = {
 
   mission:
     "Build world-class workforce software that helps companies execute work efficiently.",
-
-  technologies: [
-    "React",
-    "Next.js",
-    "TypeScript",
-    "Node.js",
-    "MongoDB",
-    "Docker",
-    "AWS",
-    "OpenAI",
-  ],
 
   projects: [
     {
@@ -232,47 +178,6 @@ export const employeeDepartment: EmployeeDepartment = {
       name: "QA Engineering",
       manager: "Ryan Cooper",
       members: 18,
-    },
-  ],
-
-  announcements: [
-    {
-      id: "ANN-001",
-      title: "Engineering Town Hall this Friday at 4:00 PM",
-      date: "Today",
-    },
-    {
-      id: "ANN-002",
-      title: "New coding standards released",
-      date: "Yesterday",
-    },
-    {
-      id: "ANN-003",
-      title: "Hackathon registrations are now open",
-      date: "3 days ago",
-    },
-  ],
-
-  recentActivity: [
-    {
-      id: "ACT-001",
-      text: "Rahul Shah approved 12 submitted tasks.",
-      time: "15 min ago",
-    },
-    {
-      id: "ACT-002",
-      text: "Backend Engineering reached 94% productivity.",
-      time: "1 hour ago",
-    },
-    {
-      id: "ACT-003",
-      text: "Argus Workforce OS reached 86% completion.",
-      time: "Today",
-    },
-    {
-      id: "ACT-004",
-      text: "Three new engineers joined the department.",
-      time: "Yesterday",
     },
   ],
 

@@ -1,497 +1,263 @@
+// DepartmentFilter.tsx
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, X, Check, SlidersHorizontal } from "lucide-react";
 
 import {
+  DEPARTMENT_DEFAULTS,
   departmentStatusOptions,
   departmentHeadOptions,
   departmentSortOptions,
+  DEPARTMENT_PILL_COLORS,
+  DEPARTMENT_DESTRUCTIVE,
 } from "./filter-department.data";
 
 type Props = {
   search: string;
   setSearch: React.Dispatch<React.SetStateAction<string>>;
-
   status: string;
   setStatus: React.Dispatch<React.SetStateAction<string>>;
-
   head: string;
   setHead: React.Dispatch<React.SetStateAction<string>>;
-
   sort: string;
   setSort: React.Dispatch<React.SetStateAction<string>>;
 };
 
+type ColorToken = { bg: string; border: string; text: string };
+type DropdownKey = "status" | "head" | "sort";
+
+/* ── one dropdown primitive, reused for status / head / sort ──
+   Fixing hover/spacing/behaviour here fixes it everywhere, instead
+   of drifting across three hand-written copies. ── */
+function FilterDropdown({
+  name,
+  value,
+  defaultValue,
+  options,
+  colorToken,
+  isOpen,
+  onToggle,
+  onSelect,
+  width = 230,
+}: {
+  name: DropdownKey;
+  value: string;
+  defaultValue: string;
+  options: { label: string }[];
+  colorToken: ColorToken;
+  isOpen: boolean;
+  onToggle: () => void;
+  onSelect: (value: string) => void;
+  width?: number;
+}) {
+  const isActive = value !== defaultValue;
+
+  return (
+    <div className="relative">
+      <button
+        onClick={onToggle}
+        className="h-[44px] px-4 rounded-[12px] flex items-center gap-2 text-[13px] font-medium transition-colors duration-150"
+        style={
+          isActive
+            ? {
+                background: colorToken.bg,
+                border: `1px solid ${colorToken.border}`,
+                color: colorToken.text,
+              }
+            : {
+                background: "#201E1D",
+                border: "1px solid #2C2C2B",
+                color: "#C2BDB6",
+              }
+        }
+      >
+        {isActive && (
+          <span
+            className="w-[6px] h-[6px] rounded-full shrink-0"
+            style={{ background: colorToken.text }}
+          />
+        )}
+        {value}
+        <ChevronDown
+          size={14}
+          className={`transition-transform duration-200 shrink-0 ${isOpen ? "rotate-180" : ""}`}
+          style={{ color: isActive ? colorToken.text : "#56534D" }}
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          className="absolute top-[52px] left-0 rounded-[14px] overflow-hidden z-50"
+          style={{ width, background: "#201E1D", border: "1px solid #2C2C2B" }}
+        >
+          <button
+            onClick={() => onSelect(defaultValue)}
+            className="w-full h-[38px] px-4 flex items-center justify-between text-[12.5px] text-[#8A8780] hover:bg-[#262421] transition-colors duration-150"
+          >
+            {defaultValue}
+            {value === defaultValue && (
+              <Check size={13} style={{ color: colorToken.text }} />
+            )}
+          </button>
+
+          <div className="h-[1px] bg-[#2C2C2B]" />
+
+          {options.map((item) => (
+            <button
+              key={item.label}
+              onClick={() => onSelect(item.label)}
+              className="w-full h-[38px] px-4 flex items-center justify-between text-[12.5px] text-[#C2BDB6] hover:bg-[#262421] transition-colors duration-150"
+            >
+              {item.label}
+              {value === item.label && (
+                <Check size={13} style={{ color: colorToken.text }} />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DepartmentFilter({
   search,
   setSearch,
-
   status,
   setStatus,
-
   head,
   setHead,
-
   sort,
   setSort,
 }: Props) {
-  const [open, setOpen] = useState<null | "status" | "head" | "sort">(null);
-
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<null | DropdownKey>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
       ) {
         setOpen(null);
       }
     }
-
     window.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      window.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => window.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function toggleDropdown(name: "status" | "head" | "sort") {
-    setOpen((prev) => (prev === name ? null : name));
-  }
-
-  function selectStatus(value: string) {
-    setStatus(value);
-    setOpen(null);
-  }
-
-  function selectHead(value: string) {
-    setHead(value);
-    setOpen(null);
-  }
-
-  function selectSort(value: string) {
-    setSort(value);
-    setOpen(null);
-  }
-
-  const hasFilters =
-    status !== "All Status" || head !== "All Heads" || sort !== "Sort By";
+  const activeCount = [
+    status !== DEPARTMENT_DEFAULTS.status,
+    head !== DEPARTMENT_DEFAULTS.head,
+    sort !== DEPARTMENT_DEFAULTS.sort,
+  ].filter(Boolean).length;
 
   function clearFilters() {
-    setStatus("All Status");
-    setHead("All Heads");
-    setSort("Sort By");
+    setStatus(DEPARTMENT_DEFAULTS.status);
+    setHead(DEPARTMENT_DEFAULTS.head);
+    setSort(DEPARTMENT_DEFAULTS.sort);
   }
 
   return (
     <div
-      ref={dropdownRef}
-      className="
-    flex
-    items-center
-    justify-between
-    gap-4
-    flex-wrap
-  "
+      ref={containerRef}
+      className="flex items-center justify-between gap-4 flex-wrap px-4 py-3.5 rounded-[16px]"
+      style={{ background: "#1C1A19", border: "1px solid #2C2C2B" }}
     >
-      {/* LEFT */}
-
-      <div className="flex items-center gap-3 flex-wrap">
-        {/* STATUS */}
-
-        <div className="relative">
-          <button
-            onClick={() => toggleDropdown("status")}
-            className={`
-h-[46px]
-px-6
-
-rounded-[14px]
-
-flex items-center gap-2
-
-text-[13px]
-font-medium
-
-transition-all
-
-${
-  status !== "All Status"
-    ? "bg-[rgba(109,178,248,0.12)] border border-[rgba(109,178,248,0.28)] text-[#8ABEF5]"
-    : "bg-[#232320] border border-[#343431] text-[#CFC9C1] hover:bg-[#2A2A27] hover:border-[#4B4B46] hover:text-[#F5F3EF]"
-}
-`}
-          >
-            {status}
-
-            <ChevronDown
-              size={15}
-              className={`
-            transition-all duration-200
-            ${open === "status" ? "rotate-180" : ""}
-          `}
-            />
-          </button>
-
-          {open === "status" && (
-            <div
-              className="
-            absolute
-            top-[50px]
-            left-0
-
-            w-[230px]
-
-            rounded-[16px]
-
-            border border-[#343431]
-
-            bg-[#232320]
-
-            overflow-hidden
-
-            shadow-2xl
-
-            z-50
-          "
-            >
-              <button
-                onClick={() => selectStatus("All Status")}
-                className="
-              w-full
-              h-[42px]
-
-              px-4
-
-              flex items-center
-
-              text-[13px]
-              text-[#CFC9C1]
-
-              hover:bg-[rgba(109,178,248,0.10)]
-              hover:text-[#8ABEF5]
-
-              transition-all
-            "
-              >
-                All Status
-              </button>
-
-              {departmentStatusOptions.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => selectStatus(item.label)}
-                  className="
-                w-full
-                h-[42px]
-
-                px-4
-
-                flex items-center
-
-                text-[13px]
-                text-[#CFC9C1]
-
-                hover:bg-[rgba(109,178,248,0.10)]
-                hover:text-[#8ABEF5]
-
-                transition-all
-              "
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
+      {/* LEFT: filters */}
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 pr-1 text-[#56534D] shrink-0">
+          <SlidersHorizontal size={13} />
         </div>
 
-        {/* HEAD */}
+        <FilterDropdown
+          name="status"
+          value={status}
+          defaultValue={DEPARTMENT_DEFAULTS.status}
+          options={departmentStatusOptions}
+          colorToken={DEPARTMENT_PILL_COLORS.status}
+          isOpen={open === "status"}
+          onToggle={() => setOpen((p) => (p === "status" ? null : "status"))}
+          onSelect={(v) => {
+            setStatus(v);
+            setOpen(null);
+          }}
+        />
 
-        <div className="relative">
-          <button
-            onClick={() => toggleDropdown("head")}
-            className={`
-h-[46px]
-px-6
+        <FilterDropdown
+          name="head"
+          value={head}
+          defaultValue={DEPARTMENT_DEFAULTS.head}
+          options={departmentHeadOptions}
+          colorToken={DEPARTMENT_PILL_COLORS.head}
+          isOpen={open === "head"}
+          onToggle={() => setOpen((p) => (p === "head" ? null : "head"))}
+          onSelect={(v) => {
+            setHead(v);
+            setOpen(null);
+          }}
+          width={220}
+        />
 
-rounded-[14px]
+        <FilterDropdown
+          name="sort"
+          value={sort}
+          defaultValue={DEPARTMENT_DEFAULTS.sort}
+          options={departmentSortOptions}
+          colorToken={DEPARTMENT_PILL_COLORS.sort}
+          isOpen={open === "sort"}
+          onToggle={() => setOpen((p) => (p === "sort" ? null : "sort"))}
+          onSelect={(v) => {
+            setSort(v);
+            setOpen(null);
+          }}
+          width={220}
+        />
 
-flex items-center gap-2
-
-text-[13px]
-font-medium
-
-transition-all
-
-${
-  head !== "All Heads"
-    ? "bg-[rgba(82,196,138,0.12)] border border-[rgba(82,196,138,0.28)] text-[#73D29F]"
-    : "bg-[#232320] border border-[#343431] text-[#CFC9C1] hover:bg-[#2A2A27] hover:border-[#4B4B46] hover:text-[#F5F3EF]"
-}
-`}
-          >
-            {head}
-
-            <ChevronDown
-              size={15}
-              className={`
-            transition-all duration-200
-            ${open === "head" ? "rotate-180" : ""}
-          `}
-            />
-          </button>
-
-          {open === "head" && (
-            <div
-              className="
-            absolute
-            top-[50px]
-            left-0
-
-            w-[240px]
-
-            rounded-[16px]
-
-            border border-[#343431]
-
-            bg-[#232320]
-
-            overflow-hidden
-
-            shadow-2xl
-
-            z-50
-          "
-            >
-              <button
-                onClick={() => selectHead("All Heads")}
-                className="
-w-full
-h-[44px]
-
-px-4
-
-flex items-center
-
-text-[13px]
-
-text-[#CFC9C1]
-
-transition-all
-
-hover:bg-[rgba(82,196,138,0.10)]
-hover:text-[#73D29F]
-"
-              >
-                All Heads
-              </button>
-
-              {departmentHeadOptions.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => selectHead(item.label)}
-                  className="
-                w-full
-                h-[42px]
-
-                px-4
-
-                flex items-center
-
-                text-[13px]
-                text-[#CFC9C1]
-
-                hover:bg-[rgba(82,196,138,0.10)]
-                hover:text-[#73D29F]
-
-                transition-all
-              "
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* SORT */}
-
-        <div className="relative">
-          <button
-            onClick={() => toggleDropdown("sort")}
-            className={`
-h-[46px]
-px-6
-
-rounded-[14px]
-
-flex items-center gap-2
-
-text-[13px]
-font-medium
-
-transition-all
-
-${
-  sort !== "Sort By"
-    ? "bg-[rgba(168,139,250,0.12)] border border-[rgba(168,139,250,0.28)] text-[#BDA5FF]"
-    : "bg-[#232320] border border-[#343431] text-[#CFC9C1] hover:bg-[#2A2A27] hover:border-[#4B4B46] hover:text-[#F5F3EF]"
-}
-`}
-          >
-            {sort}
-
-            <ChevronDown
-              size={15}
-              className={`
-            transition-all duration-200
-            ${open === "sort" ? "rotate-180" : ""}
-          `}
-            />
-          </button>
-
-          {open === "sort" && (
-            <div
-              className="
-            absolute
-            top-[50px]
-            left-0
-
-            w-[240px]
-
-            rounded-[16px]
-
-            border border-[#343431]
-
-            bg-[#232320]
-
-            overflow-hidden
-
-            shadow-2xl
-
-            z-50
-          "
-            >
-              <button
-                onClick={() => selectSort("Sort By")}
-                className="
-              w-full
-              h-[42px]
-
-              px-4
-
-              flex items-center
-
-              text-[13px]
-              text-[#CFC9C1]
-
-              hover:bg-[rgba(168,139,250,0.10)]
-              hover:text-[#BDA5FF]
-
-              transition-all
-            "
-              >
-                Sort By
-              </button>
-
-              {departmentSortOptions.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => selectSort(item.label)}
-                  className="
-                w-full
-                h-[42px]
-
-                px-4
-
-                flex items-center
-
-                text-[13px]
-                text-[#CFC9C1]
-
-                hover:bg-[rgba(168,139,250,0.10)]
-                hover:text-[#BDA5FF]
-
-                transition-all
-              "
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {hasFilters && (
+        {activeCount > 0 && (
           <button
             onClick={clearFilters}
-            className="
-      h-[42px]
-      px-5
-
-      rounded-[14px]
-
-      border border-[rgba(232,96,96,0.20)]
-      bg-[rgba(232,96,96,0.08)]
-
-      text-[#E87B7B]
-      text-[13px]
-      font-medium
-
-      hover:bg-[rgba(232,96,96,0.12)]
-      hover:border-[rgba(232,96,96,0.30)]
-
-      transition-all
-    "
+            className="h-[38px] px-3.5 rounded-[10px] text-[12px] font-medium flex items-center gap-1.5 transition-colors duration-150"
+            style={{
+              background: DEPARTMENT_DESTRUCTIVE.bg,
+              border: `1px solid ${DEPARTMENT_DESTRUCTIVE.border}`,
+              color: DEPARTMENT_DESTRUCTIVE.text,
+            }}
           >
-            Clear Filters
+            <X size={12} />
+            Clear ({activeCount})
           </button>
         )}
       </div>
-      {/* SEARCH */}
 
-      <div className="relative w-full max-w-[340px]">
+      {/* RIGHT: search */}
+      <div className="relative w-full max-w-[300px]">
         <Search
-          size={16}
-          className="
-            absolute
-            left-4
-            top-1/2
-            -translate-y-1/2
-
-           
-          "
+          size={15}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-150"
+          style={{ color: searchFocused ? "#9EC4F2" : "#56534D" }}
         />
 
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           placeholder="Search departments..."
-          className="
-            w-full
-            h-[42px]
-
-            pl-11
-            pr-4
-
-            rounded-[14px]
-
-            bg-transparent
-
-border border-transparent
-            text-[#F5F3EF]
-            placeholder:text-[#74706A]
-
-            outline-none
-
-            hover:border-[rgba(109,178,248,0.35)]
-
-            focus:border-[#6DB2F8]
-
-            transition-all
-          "
+          className="w-full h-[40px] pl-10 pr-9 rounded-[11px] bg-[#201E1D] text-[#EDEBE6] text-[13px] placeholder:text-[#56534D] outline-none border transition-colors duration-150"
+          style={{ borderColor: searchFocused ? "#9EC4F2" : "#2C2C2B" }}
         />
+
+        {search && (
+          <button
+            onClick={() => setSearch("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#56534D] hover:text-[#8A8780] transition-colors duration-150"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
     </div>
   );

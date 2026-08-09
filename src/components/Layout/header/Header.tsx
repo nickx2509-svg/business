@@ -61,6 +61,7 @@ export default function Header() {
     "/dashboard/all-projects": "All projects",
     "/dashboard/all-reports": "All reports",
     "/dashboard/all-departments": "All departments",
+    "/dashboard/ai-chatbot": "Company chat",
   };
   const title = titleMap[pathname] ?? "Dashboard";
 

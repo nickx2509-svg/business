@@ -120,156 +120,29 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export const GET = async () => {
   try {
     await connectDB();
-
     const session = await auth();
-
-    // -------------------------
-    // AUTH
-    // -------------------------
-
-    if (!session?.user) {
-      return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        },
-      );
+    if (!session || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "UNAUTHORISED" }, { status: 404 });
     }
-
-    // -------------------------
-    // COMPANY
-    // -------------------------
-
+    const userId = session.user.id;
     const companyId = session.user.companyId;
+    const role = session.user.role;
 
     if (!companyId) {
-      return NextResponse.json(
-        {
-          error: "Company not found",
-        },
-        {
-          status: 400,
-        },
-      );
+      return NextResponse.json({ error: "no company found" }, { status: 404 });
     }
-
-    // -------------------------
-    // GET ALL DEPARTMENTS
-    // -------------------------
-
-    const departments = await departmentModel
+    const department = await departmentModel
       .find({
         companyId,
       })
-      .populate({
-        path: "headId",
-        select: "name email avatar",
-      })
-      .sort({
-        createdAt: -1,
-      })
-      .lean();
-
-    // -------------------------
-    // FORMAT RESPONSE
-    // -------------------------
-
-    const formattedDepartments = await Promise.all(
-      departments.map(async (department: any) => {
-        const employees = await Membership.countDocuments({
-          companyId,
-          departmentId: department._id,
-          status: "ACTIVE",
-        });
-
-        const teams = await Team.countDocuments({
-          companyId,
-          departmentId: department._id,
-        });
-
-        const projects = await Project.countDocuments({
-          companyId,
-          departmentId: department._id,
-        });
-
-        const activeProjects = await Project.countDocuments({
-          companyId,
-          departmentId: department._id,
-          status: "ACTIVE",
-        });
-
-        const completedProjects = await Project.countDocuments({
-          companyId,
-          departmentId: department._id,
-          status: "COMPLETED",
-        });
-
-        return {
-          _id: department._id,
-
-          name: department.name,
-
-          description: department.description,
-
-          status: department.status,
-
-          budget: department.budget,
-
-          location: department.officeLocation,
-
-          createdAt: department.createdAt,
-
-          updatedAt: department.updatedAt,
-
-          head: department.headId
-            ? {
-                id: department.headId._id,
-                name: department.headId.name,
-                email: department.headId.email,
-                avatar: department.headId.avatar,
-              }
-            : null,
-
-          employees,
-
-          teams,
-
-          projects,
-
-          activeProjects,
-
-          completedProjects,
-        };
-      }),
-    );
-
-    // -------------------------
-    // RETURN
-    // -------------------------
-
+      .select("name description status budget");
+  } catch (err: any) {
     return NextResponse.json(
-      {
-        departments: formattedDepartments,
-      },
-      {
-        status: 200,
-      },
-    );
-  } catch (error) {
-    console.error(error);
-
-    return NextResponse.json(
-      {
-        error: "Internal Server Error",
-      },
-      {
-        status: 500,
-      },
+      { error: "Internal server Error", err },
+      { status: 500 },
     );
   }
-}
+};

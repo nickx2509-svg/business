@@ -11,7 +11,9 @@ import {
   FolderKanban,
   Settings2,
   CheckSquare,
-  BarChart3,
+  Sparkles,
+  BarCh,
+  Sparklesart3,
   Table,
 } from "lucide-react";
 
@@ -96,6 +98,12 @@ export default function Sidebar({
       title: "All-Departments",
       href: "/dashboard/all-departments",
       icon: Table,
+      roles: ["ADMIN", "EMPLOYEE", "MANAGER"],
+    },
+    {
+      title: "AI Chatbot",
+      href: "/dashboard/ai-chatbot",
+      icon: Sparkles,
       roles: ["ADMIN", "EMPLOYEE", "MANAGER"],
     },
   ];
