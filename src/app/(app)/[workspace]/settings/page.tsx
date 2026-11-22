@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { auth } from "../../../../auth";
 import connectDB from "../../../../lib/db";
 import Company from "../../../../model/company.model";
 import Membership from "../../../../model/membership.model";
 import SettingsModal from "../../../../components/settings/SettingsModal";
 import type { Ctx, Role } from "../../../../components/settings/settingsConfig";
+import { auth } from "../../../../lib/auth/session";
 
 export default async function SettingsPage({
   params,
