@@ -50,14 +50,16 @@ export const POST = api(async (req: NextRequest) => {
     throw new AuthError(400, "VALIDATION_ERROR", "Enter your name (2 to 60 characters).", { name: "Enter your name (2 to 60 characters)." });
   }
 
-  const company = await Company.findById(invite.companyId).select("maxUsers maxManagers").lean<{ maxUsers?: number; maxManagers?: number }>();
-  if (!company) throw invalid();
+const company = await Company.findById(invite.companyId)
+  .select("maxUser maxManager")
+  .lean<{ maxUser?: number; maxManager?: number }>();
+    if (!company) throw invalid();
   const [members, managers] = await Promise.all([
     Membership.countDocuments({ companyId: invite.companyId, status: "ACTIVE" }),
     Membership.countDocuments({ companyId: invite.companyId, status: "ACTIVE", role: "MANAGER" }),
   ]);
-  if (members >= (company.maxUsers ?? 3)) throw new AuthError(409, "NO_SEATS", "This workspace has no free seats. Ask the admin.");
-  if (invite.role === "MANAGER" && managers >= (company.maxManagers ?? 1)) throw new AuthError(409, "NO_MANAGER_SEATS", "This workspace has no manager seats left. Ask the admin.");
+  if (members >= (company.maxUser ?? 3)) throw new AuthError(409, "NO_SEATS", "This workspace has no free seats. Ask the admin.");
+  if (invite.role === "MANAGER" && managers >= (company.maxManager ?? 1)) throw new AuthError(409, "NO_MANAGER_SEATS", "This workspace has no manager seats left. Ask the admin.");
 
   // Only one request can win this
   const claimed = await inviteModel.findOneAndUpdate({ _id: invite._id, status: "PENDING", expiresAt: { $gt: new Date() } }, { $set: { status: "ACCEPTED", acceptedAt: new Date() } }, { new: true });

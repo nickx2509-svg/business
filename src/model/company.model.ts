@@ -1,4 +1,6 @@
+
 import mongoose from "mongoose";
+
 interface CompanyI {
   _id?: mongoose.Types.ObjectId;
   name: string;
@@ -6,11 +8,12 @@ interface CompanyI {
   plan: "FREE" | "PRO" | "ENTERPRISE";
   status: "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELLED";
   maxUser: number;
-  slug:string;
+  slug: string;
   maxManager: number;
   createdAt?: Date;
   updatedAt?: Date;
 }
+
 const CompanySchema = new mongoose.Schema<CompanyI>(
   {
     name: {
@@ -41,17 +44,20 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
       default: 1,
     },
     slug: {
-  type: String,
-  required: true,
-  unique: true,      // the database refuses duplicates
-  lowercase: true,
-  trim: true,
-  minlength: 3,
-  maxlength: 30,
-},
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 30,
+    },
   },
-  { timestamps: true },
+  { timestamps: true }
 );
+
 const Company =
-  mongoose.models.Company || mongoose.model<CompanyI>("Company", CompanySchema);
+  (mongoose.models.Company as mongoose.Model<CompanyI> | undefined) ??
+  mongoose.model<CompanyI>("Company", CompanySchema);
+
 export default Company;
