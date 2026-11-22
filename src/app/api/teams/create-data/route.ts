@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import connectDB from "../../../../lib/db";
-import { auth } from "../../../../auth";
 
 import User from "../../../../model/user.model";
 import departmentModel from "../../../../model/department.model";
 import Membership from "../../../../model/membership.model";
+import { auth } from "../../../../lib/auth/session";
 
 export async function GET() {
   try {

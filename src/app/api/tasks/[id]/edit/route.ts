@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
 import connectDB from "../../../../../lib/db";
-import { auth } from "../../../../../auth";
 
 import Task from "../../../../../model/task.model";
 import TaskEvent from "../../../../../model/taskEvent";
+import { auth } from "../../../../../lib/auth/session";
 
 export async function POST(
   req: NextRequest,
