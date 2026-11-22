@@ -1,63 +1,18 @@
-import mongoose, { Schema, model, models } from "mongoose";
+import { Schema, models, model } from "mongoose";
 
-export interface ProjectFileI {
-  companyId: mongoose.Types.ObjectId;
-
-  projectId: mongoose.Types.ObjectId;
-
-  uploadedByUserId: mongoose.Types.ObjectId;
-
-  name: string;
-
-  url: string;
-
-  size?: number;
-
-  mimeType?: string;
-
-  createdAt?: Date;
-}
-
-const ProjectFileSchema = new Schema<ProjectFileI>(
+const s = new Schema(
   {
-    companyId: {
-      type: Schema.Types.ObjectId,
-      ref: "Company",
-      required: true,
-      index: true,
-    },
-
-    projectId: {
-      type: Schema.Types.ObjectId,
-      ref: "Project",
-      required: true,
-      index: true,
-    },
-
-    uploadedByUserId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-
-    name: {
-      type: String,
-      required: true,
-    },
-
-    url: {
-      type: String,
-      required: true,
-    },
-
-    size: Number,
-
-    mimeType: String,
+    companyId: { type: Schema.Types.ObjectId, required: true },
+    projectId: { type: Schema.Types.ObjectId, required: true },
+    name: { type: String, required: true, maxlength: 120 },
+    ext: { type: String, required: true },
+    mime: { type: String, required: true },
+    size: { type: Number, required: true },
+    key: { type: String, required: true, unique: true }, // never sent to the browser
+    uploadedBy: { type: Schema.Types.ObjectId, required: true },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: { createdAt: true, updatedAt: false } },
 );
+s.index({ projectId: 1, createdAt: -1 });
 
-export default models.ProjectFile ||
-  model<ProjectFileI>("ProjectFile", ProjectFileSchema);
+export default models.ProjectFile || model("ProjectFile", s);

@@ -1,145 +1,163 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Chrome } from "lucide-react";
+import { useState } from "react";
 import axios from "axios";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 type Props = {
-  onFocus: () => void;
+  onFocus?: () => void;
 };
 
-const RegisterForm = ({ onFocus }: Props) => {
-  const router = useRouter();
+const MIN_PASSWORD = 8;
 
-  // 🧾 Form state
+const inputClass =
+  "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-disabled disabled:opacity-60";
+
+export default function RegisterForm({ onFocus }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
-  // 🎭 Reveal password after name + email
-  useEffect(() => {
-    setShowPassword(!!name.trim() && !!email.trim());
-  }, [name, email]);
-
-  // 🚀 Register handler
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setServerError(null);
 
-    if (!name || !email || !password) {
-      setServerError("All fields are required");
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || !cleanEmail || !password) {
+      setServerError("All fields are required.");
+      return;
+    }
+    if (password.length < MIN_PASSWORD) {
+      setServerError(`Password must be at least ${MIN_PASSWORD} characters.`);
       return;
     }
 
     try {
       setLoading(true);
 
-      // 1️⃣ Create user (GLOBAL identity only)
+      // 1. Create the global user identity
       await axios.post("/api/auth/register", {
-        name,
-        email,
+        name: cleanName,
+        email: cleanEmail,
         password,
       });
 
-      // 2️⃣ Auto login
+      // 2. Auto login (no redirect, we handle it)
       const res = await signIn("credentials", {
         redirect: false,
-        email,
+        email: cleanEmail,
         password,
       });
 
       if (res?.error) {
-        setServerError("Login failed after registration");
+        setServerError("Account created, but sign-in failed. Please log in.");
+        setLoading(false);
         return;
       }
 
-      // ✅ ALWAYS go to dashboard
-      // middleware decides onboarding vs dashboard
-      router.replace("/dashboard");
+      // 3. Full page load so the fresh cookie is used.
+      //    Middleware decides: onboarding or dashboard.
+      window.location.assign("/dashboard");
     } catch (err: any) {
       setServerError(
         err?.response?.data?.message ||
           err?.response?.data?.error ||
-          "Something went wrong",
+          "Something went wrong. Please try again.",
       );
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black">
-      <form
-        onSubmit={handleRegister}
-        className="w-full max-w-md bg-black border border-white/10 rounded-xl p-6 space-y-4"
+    <form onSubmit={handleRegister} noValidate className="w-full max-w-sm">
+      <h1 className="text-xl font-semibold text-fg">Create your account</h1>
+      <p className="mt-1 mb-6 text-sm text-fg-secondary">
+        Next, you will set up your company workspace.
+      </p>
+
+      <button
+        type="button"
+        disabled={loading}
+        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+        className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base font-medium text-fg transition-colors hover:bg-hover disabled:opacity-60"
       >
-        <h1 className="text-2xl font-semibold text-white text-center">
-          Create Account
-        </h1>
+        Continue with Google
+      </button>
 
-        {/* Google */}
-        <button
-          type="button"
-          onClick={() => signIn("google")}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-white/20 rounded-lg text-white hover:bg-white/5"
-        >
-          <Chrome className="w-4 h-4" />
-          Continue with Google
-        </button>
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-line" />
+        <span className="text-xs text-fg-muted">or</span>
+        <div className="h-px flex-1 bg-line" />
+      </div>
 
-        <div className="h-px bg-white/10" />
-
-        {/* Name */}
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onFocus={onFocus}
-          placeholder="Your name"
-          className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
-        />
-
-        {/* Email */}
-        <input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onFocus={onFocus}
-          placeholder="Email"
-          className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
-        />
-
-        {/* Password */}
-        {showPassword && (
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-fg">
+            Full name
+          </label>
           <input
+            id="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onFocus={onFocus}
+            autoComplete="name"
+            disabled={loading}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-fg">
+            Work email
+          </label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onFocus={onFocus}
+            autoComplete="email"
+            disabled={loading}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-fg">
+            Password
+          </label>
+          <input
+            id="password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onFocus={onFocus}
-            placeholder="Password"
-            className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded text-white"
+            autoComplete="new-password"
+            disabled={loading}
+            className={inputClass}
           />
-        )}
+          <p className="mt-1 text-xs text-fg-muted">At least {MIN_PASSWORD} characters.</p>
+        </div>
+      </div>
 
-        {/* Error */}
-        {serverError && (
-          <p className="text-sm text-red-500 text-center">{serverError}</p>
-        )}
+      {serverError && (
+        <p role="alert" className="mt-4 text-sm text-danger">
+          {serverError}
+        </p>
+      )}
 
-        {/* Submit */}
-        <button
-          disabled={loading}
-          className="w-full py-2 bg-white text-black rounded font-medium disabled:opacity-50"
-        >
-          {loading ? "Creating..." : "Create Account"}
-        </button>
-      </form>
-    </div>
+      <button
+        type="submit"
+        disabled={loading}
+        className="mt-5 w-full rounded-md bg-accent px-3 py-2 text-base font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
+      >
+        {loading ? "Creating account…" : "Create account"}
+      </button>
+    </form>
   );
-};
-
-export default RegisterForm;
+}

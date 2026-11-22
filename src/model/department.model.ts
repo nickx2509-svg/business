@@ -1,67 +1,16 @@
-import mongoose, { Schema, models, model } from "mongoose";
+import { Schema, models, model } from "mongoose";
 
-const DepartmentSchema = new Schema(
+const departmentSchema = new Schema(
   {
-    companyId: {
-      type: Schema.Types.ObjectId,
-      ref: "Company",
-      required: true,
-      index: true,
-    },
-
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    description: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
-    headId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
-    },
-
-    status: {
-      type: String,
-      enum: ["ACTIVE", "ARCHIVED"],
-      default: "ACTIVE",
-    },
-
-    budget: {
-      type: Number,
-      default: null,
-    },
-
-    color: {
-      type: String,
-      default: "#6DB2F8",
-    },
-
-    createdBy: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+    companyId: { type: Schema.Types.ObjectId, ref: "Company", required: true, index: true },
+    name: { type: String, required: true, trim: true, minlength: 2, maxlength: 50 },
+    description: { type: String, default: "", trim: true, maxlength: 200 },
+    headId: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 );
 
-DepartmentSchema.index(
-  {
-    companyId: 1,
-    name: 1,
-  },
-  {
-    unique: true,
-  },
-);
+// No two departments with the same name in one company (case-insensitive). The database enforces it.
+departmentSchema.index({ companyId: 1, name: 1 }, { unique: true, collation: { locale: "en", strength: 2 } });
 
-export default models.Department || model("Department", DepartmentSchema);
+export default models.Department || model("Department", departmentSchema);

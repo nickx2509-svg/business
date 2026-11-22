@@ -1,43 +1,56 @@
-import { Inter, JetBrains_Mono, Manrope, Sora } from "next/font/google";
+import type { Metadata } from "next";
 import "./globals.css";
+import AuthProvider from "../Provider";
 
-const ManropeFont = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  weight: ["400", "500", "600", "700"],
-  display:"swap"
-});
 
-const SoraFont = Sora({
+import { Hanken_Grotesk, Geist_Mono, Noto_Sans } from "next/font/google";
+
+const hanken = Hanken_Grotesk({
   subsets: ["latin"],
-  variable: "--font-sora",
-  weight: ["400", "500", "600", "700"],
-  display:"swap"
+  variable: "--font-hanken",
 });
-const inter = Inter({
+ 
+
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  weight: ["400", "500", "600", "700"],
+const noto = Noto_Sans({
+  subsets: ["latin", "devanagari"],
+  variable: "--font-noto",
   display: "swap",
 });
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const metadata: Metadata = {
+  title: { default: "Argus", template: "%s · ARGUS" },
+  description: "The operating system for accountable, verifiable work.",
+};
+
+const themeInitScript = `
+(function () {
+  try {
+    var saved = localStorage.getItem("argus-theme") || "system";
+    var dark = saved === "dark" ||
+      (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+  } catch (e) {}
+})();
+`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable} ${ManropeFont.variable} ${SoraFont.variable}`} suppressHydrationWarning>
-  <body>
-    {children}
-  </body>
-</html>
+    <html
+      lang="en"
+className={`${hanken.variable} ${geistMono.variable} ${noto.variable}`}      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
   );
 }

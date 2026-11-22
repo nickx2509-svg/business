@@ -7,13 +7,14 @@ interface UserI {
   email: string;
   password: string;
   status: "ACTIVE" | "DISABLED";
-  companyId: mongoose.Types.ObjectId;
+  companyId?: mongoose.Types.ObjectId;
   image?: string;
   createdAt?: Date;
   updatedAt?: Date;
+  
 }
 
-const userSchema = new mongoose.Schema<UserI>(
+const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
@@ -43,9 +44,11 @@ const userSchema = new mongoose.Schema<UserI>(
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",
-      required: true,
       index: true,
     },
+    emailVerifiedAt: { type: Date, default: null },
+googleId: { type: String, default: undefined, index: { unique: true, sparse: true } },
+lastLoginAt: { type: Date },
   },
   { timestamps: true },
 );
@@ -57,6 +60,6 @@ userSchema.pre("save", async function () {
 
 const User =
   (mongoose.models.User as mongoose.Model<UserI>) ||
-  mongoose.model<UserI>("User", userSchema);
+  mongoose.model("User", userSchema);
 
 export default User;

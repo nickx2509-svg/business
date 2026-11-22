@@ -1,10 +1,3 @@
-import RegisterContainer from "../../../components/auth/RegisterContainer";
-
-const RegisterPage = () => {
-  return (
-    <>
-      <RegisterContainer />
-    </>
-  );
-};
-export default RegisterPage;
+// src/app/auth/register/page.tsx
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/auth/login"); }

@@ -6,6 +6,7 @@ interface CompanyI {
   plan: "FREE" | "PRO" | "ENTERPRISE";
   status: "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELLED";
   maxUser: number;
+  slug:string;
   maxManager: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -39,6 +40,15 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
       type: Number,
       default: 1,
     },
+    slug: {
+  type: String,
+  required: true,
+  unique: true,      // the database refuses duplicates
+  lowercase: true,
+  trim: true,
+  minlength: 3,
+  maxlength: 30,
+},
   },
   { timestamps: true },
 );

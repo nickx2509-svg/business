@@ -1,79 +1,23 @@
-import mongoose from "mongoose";
-interface TeamI {
-  _id?: mongoose.Types.ObjectId;
-  companyId: mongoose.Types.ObjectId;
-  name: string;
-  managerId: mongoose.Types.ObjectId;
-  createdBy: mongoose.Types.ObjectId;
-  active?: boolean;
-  status: "PENDING" | "ACTIVE" | "REJECTED";
-  memberIds: mongoose.Types.ObjectId[];
+import { Schema, models, model } from "mongoose";
 
-  approvedBy?: mongoose.Schema.Types.ObjectId;
-  departmentId?: mongoose.Schema.Types.ObjectId;
-
-  approvedAt: Date;
-  createdAt?: Date;
-  description?: string;
-  updatedAt?: Date;
-}
-
-const teamSchema = new mongoose.Schema<TeamI>(
+const teamSchema = new Schema(
   {
-    companyId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Company",
-      required: true,
-    },
-    name: {
-      type: String,
-      required: true,
-    },
-    managerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-    description: {
-      type: String,
-    },
-    createdBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-    },
-    active: {
-      type: Boolean,
-    },
-    status: {
-      type: String,
-      enum: ["PENDING", "ACTIVE", "REJECTED"],
-      default: "PENDING",
-    },
-    approvedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-    },
-    approvedAt: {
-      type: Date,
-    },
-    departmentId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Department",
-      default: null,
-    },
-
-    memberIds: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-      },
-    ],
+    companyId: { type: Schema.Types.ObjectId, ref: "Company", required: true, index: true },
+    name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
+    description: { type: String, default: "", trim: true, maxlength: 200 },
+    departmentId: { type: Schema.Types.ObjectId, ref: "Department", default: null },
+    leadId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    status: { type: String, enum: ["ACTIVE", "ARCHIVED"], default: "ACTIVE" },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true },
 );
 
-const Team =
-  (mongoose.models.Team as mongoose.Model<TeamI>) ||
-  mongoose.model<TeamI>("Team", teamSchema);
+teamSchema.index({ companyId: 1, status: 1, name: 1 });
+// One active team per name in a company (case-insensitive). The database enforces it.
+teamSchema.index(
+  { companyId: 1, name: 1 },
+  { unique: true, partialFilterExpression: { status: "ACTIVE" }, collation: { locale: "en", strength: 2 } },
+);
 
-export default Team;
+export default models.Team || model("Team", teamSchema);

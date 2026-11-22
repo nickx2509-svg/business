@@ -1,97 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import axios from "axios";
+import { api, get, post, toFailure } from "../../lib/api/api-client";
 
-// ======================================================
-// TYPES
-// ======================================================
-
-export interface ReportItem {
-  id: string;
-
-  title: string;
-
-  description: string;
-
-  type: string;
-
-  health: string;
-
-  progress: number;
-
-  totalTasks: number;
-
-  completed: number;
-
-  blocked: number;
-
-  overdue: number;
-
-  activePeople: number;
-
-  updatedAt: string;
-}
-
-type Filters = {
-  type: string;
-
-  status: string;
-
-  time: string;
-
-  search: string;
+export type ColInfo = { key: string; label: string; type: string; on: boolean };
+export type TypeInfo = { id: string; label: string; desc: string; scoped: boolean; dateLabel: string | null; statusFilter: boolean; columns: ColInfo[] };
+export type Meta = {
+  meRole: "ADMIN" | "MANAGER" | "EMPLOYEE"; types: TypeInfo[]; maxRows: number;
+  scope: { teams: { id: string; name: string }[]; departments: { id: string; name: string }[]; people: { id: string; name: string }[] };
+  statuses: { id: string; label: string }[]; formats: { id: string; label: string }[];
+};
+export type Preview = { title: string; lines: string[]; columns: { key: string; label: string; type: string }[]; rows: string[][]; total: number; shown: number; tooBig: boolean };
+export type HistoryRow = { id: string; by: string; at: string; type: string; format: string; rows: number };
+export type ReportBody = {
+  type: string; columns: string[]; from?: string; to?: string; status?: string[]; title?: string; tz: string;
+  scope?: { teamId?: string; departmentId?: string; personId?: string };
 };
 
-// ======================================================
-// HOOK
-// ======================================================
-
-export function useReports(filters: Filters) {
-  const [reports, setReports] = useState<ReportItem[]>([]);
-
-  const [loading, setLoading] = useState(false);
-
-  const [error, setError] = useState("");
-
-  async function fetchReports() {
-    try {
-      setLoading(true);
-
-      setError("");
-
-      const params = new URLSearchParams({
-        type: filters.type,
-
-        status: filters.status,
-
-        search: filters.search,
-      });
-
-      const res = await axios.get(`/api/reports?${params.toString()}`);
-
-      setReports(res.data.reports || []);
-    } catch (err: any) {
-      console.log(err);
-
-      setError(err?.response?.data?.message || "Failed to fetch reports");
-    } finally {
-      setLoading(false);
-    }
+/* Errors from the export download arrive as a blob, so they need opening first */
+export async function reportError(e: unknown) {
+  if (axios.isAxiosError(e) && e.response?.data instanceof Blob) {
+    try { return (JSON.parse(await e.response.data.text()).error?.message as string) || "The export failed."; } catch { return "The export failed."; }
   }
-
-  useEffect(() => {
-    fetchReports();
-  }, [filters.type, filters.status, filters.search]);
-
-  return {
-    reports,
-
-    loading,
-
-    error,
-
-    refetch: fetchReports,
-  };
+  return toFailure(e).message;
 }
+
+export const reportApi = {
+  meta: () => get<Meta>("/api/reports/meta"),
+  preview: (b: ReportBody) => post<Preview>("/api/reports/preview", b),
+  history: () => get<{ exports: HistoryRow[] }>("/api/reports/history"),
+  async download(b: ReportBody & { format: string }) {
+    const res = await api.post("/api/reports/export", b, { responseType: "blob" });
+    const name = /filename="([^"]+)"/.exec(String(res.headers["content-disposition"] ?? ""))?.[1] ?? `report.${b.format}`;
+    const url = URL.createObjectURL(res.data as Blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return name;
+  },
+};

@@ -1,0 +1,36 @@
+.mk {
+  --blue: #459FF1;
+  --ink: #2A2A2A;
+  --paper: #FFFFFF;
+  --soft: #F5F6F7;
+  --line: #E3E5E8;
+  --gray: #C8CACD;
+  --muted: #5F6368;
+  color: var(--ink);
+  background: var(--paper);
+}
+.dark .mk {
+  --ink: #F2F3F4;
+  --paper: #141414;
+  --soft: #1B1B1B;
+  --line: #2E2E2E;
+  --muted: #A3A6AA;
+}
+
+.rv { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; transition-delay: var(--d, 0ms); }
+.rv.in { opacity: 1; transform: none; }
+.rv-zoom { transform: scale(.97); }
+.rv-left { transform: translateX(-24px); }
+.rv-right { transform: translateX(24px); }
+
+.mk-card { background: var(--paper); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.mk-card:hover { border-color: var(--blue); transform: translateY(-3px); }
+
+@keyframes slide { to { transform: translateX(-50%); } }
+.marquee { animation: slide 36s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv, .rv-zoom, .rv-left, .rv-right { opacity: 1; transform: none; transition: none; }
+  .marquee { animation: none; }
+}

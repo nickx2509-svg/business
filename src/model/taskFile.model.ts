@@ -1,67 +1,20 @@
-// model/taskFile.model.ts
+import { Schema, models, model } from "mongoose";
 
-import mongoose, { Schema, model, models } from "mongoose";
-
-export interface TaskFileI {
-  companyId: mongoose.Types.ObjectId;
-
-  taskId: mongoose.Types.ObjectId;
-
-  uploadedByUserId: mongoose.Types.ObjectId;
-
-  name: string;
-
-  url: string;
-
-  size?: number;
-
-  mimeType?: string;
-
-  createdAt?: Date;
-}
-
-const TaskFileSchema = new Schema<TaskFileI>(
+const s = new Schema(
   {
-    companyId: {
-      type: Schema.Types.ObjectId,
-      ref: "Company",
-      required: true,
-      index: true,
-    },
-
-    taskId: {
-      type: Schema.Types.ObjectId,
-      ref: "Task",
-      required: true,
-      index: true,
-    },
-
-    uploadedByUserId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-
-    name: {
-      type: String,
-      required: true,
-    },
-
-    url: {
-      type: String,
-      required: true,
-    },
-
-    size: Number,
-
-    mimeType: String,
+    companyId: { type: Schema.Types.ObjectId, required: true },
+    taskId: { type: Schema.Types.ObjectId, required: true },
+    kind: { type: String, enum: ["MATERIAL", "PROOF"], required: true },
+    name: { type: String, required: true, maxlength: 120 },
+    ext: { type: String, required: true },
+    mime: { type: String, required: true },
+    size: { type: Number, required: true },
+    key: { type: String, required: true, unique: true }, // where the bytes live. Never sent to the browser.
+    uploadedBy: { type: Schema.Types.ObjectId, required: true },
+    locked: { type: Boolean, default: false }, // proof becomes locked when it is submitted
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: { createdAt: true, updatedAt: false } },
 );
+s.index({ taskId: 1, createdAt: 1 });
 
-const TaskFile =
-  models.TaskFile || model<TaskFileI>("TaskFile", TaskFileSchema);
-
-export default TaskFile;
+export default models.TaskFile || model("TaskFile", s);

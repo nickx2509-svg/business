@@ -1,13 +1,5 @@
-'use client'
-import { SessionProvider } from 'next-auth/react'
-import React from 'react'
+"use client";
 
-function Provider({children}:{children:React.ReactNode}) {
-  return (
-    <SessionProvider>
-      {children}
-    </SessionProvider>
-  )
+export default function AuthProvider({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
 }
-
-export default Provider

@@ -1,12 +1,4 @@
-import React from "react";
-import LoginForm from "../../../components/auth/LoginForm";
-
-function Login() {
-  return (
-    <div>
-      <LoginForm />
-    </div>
-  );
-}
-
-export default Login;
+// src/app/auth/login/page.tsx
+import { Suspense } from "react";
+import AuthPage from "../../../components/auth/AuthPage";
+export default function Page() { return <Suspense fallback={null}><AuthPage /></Suspense>; }

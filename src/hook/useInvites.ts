@@ -1,93 +1,59 @@
 "use client";
 
-import axios from "axios";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { del, get, post, toFailure } from "../lib/api/api-client";
 
-export function useInvites() {
-  const [loading, setLoading] = useState(false);
+export const errorMessage = (err: unknown, fallback = "Something went wrong") => toFailure(err).message || fallback;
 
-  const [error, setError] = useState("");
+export type InviteRow = {
+  id: string; email: string; role: "MANAGER" | "EMPLOYEE"; status: "PENDING" | "EXPIRED"; jobTitle: string;
+  teamId: string | null; teamName: string | null; departmentName: string | null; invitedByName: string;
+  createdAt: string; expiresAt: string;
+};
+export type CreateData = {
+  canInviteManagers: boolean;
+  teams: { id: string; name: string; departmentId: string | null }[];
+  departments: { id: string; name: string }[];
+  seats: { used: number; max: number; managersUsed: number; maxManagers: number };
+};
+export type SendPayload = { emails: string[]; role: "EMPLOYEE" | "MANAGER"; jobTitle?: string; departmentId?: string | null; teamId?: string | null };
+export type SendResult = { created: { id: string; email: string; link: string }[]; skipped: { email: string; reason: string }[] };
 
-  const [invites, setInvites] = useState<any[]>([]);
+/* enabled=false for employees, so they never call these routes */
+export function useInvites(enabled = true) {
+  const [invites, setInvites] = useState<InviteRow[]>([]);
+  const [data, setData] = useState<CreateData | null>(null);
+  const [loading, setLoading] = useState(enabled);
+  const [error, setError] = useState<string | null>(null);
 
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [teams, setTeams] = useState<any[]>([]);
-  const [companyUsesDepartments, setCompanyUsesDepartments] = useState(false);
-
-  // SEND INVITE
-  async function sendInvite({
-    email,
-    role,
-    jobTitle,
-    departmentId,
-    teamId,
-  }: {
-    email: string;
-    role: string;
-    jobTitle: string;
-    departmentId?: string | null;
-    teamId?: string | null;
-  }) {
-    const res = await axios.post("/api/invite-link", {
-      email,
-      role,
-      jobTitle,
-      departmentId,
-      teamId,
-    });
-
-    await fetchInvites();
-
-    return res.data;
-  }
-  // FETCH INVITES
-
-  async function fetchInvites() {
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    setError(null);
     try {
-      const res = await axios.get("/api/invite-link");
-
-      setInvites(res.data.invites || []);
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to fetch invites");
+      const [a, b] = await Promise.all([get<{ invites: InviteRow[] }>("/api/invite-link"), get<CreateData>("/api/invite-link/create-data")]);
+      setInvites(a.invites ?? []);
+      setData(b);
+    } catch (e) {
+      setError(toFailure(e).message);
+    } finally {
+      setLoading(false);
     }
-  }
+  }, [enabled]);
 
-  async function fetchInviteCreateData() {
-    try {
-      const res = await axios.get("/api/invite-link/create-data");
+  useEffect(() => { refresh(); }, [refresh]);
 
-      setDepartments(res.data.departments || []);
-      setTeams(res.data.teams || []);
-      setCompanyUsesDepartments(res.data.companyUsesDepartments ?? false);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.error || "Failed to load invite create data",
-      );
-    }
-  }
-
-  useEffect(() => {
-    fetchInvites();
-    fetchInviteCreateData();
-  }, []);
-
-  return {
-    sendInvite,
-
-    fetchInvites,
-
-    fetchInviteCreateData,
-
-    invites,
-
-    departments,
-
-    teams,
-
-    companyUsesDepartments,
-
-    loading,
-
-    error,
+  /* These throw on failure. The caller shows errorMessage(err). */
+  const sendInvites = async (p: SendPayload) => {
+    const r = await post<SendResult>("/api/invite-link", p);
+    await refresh();
+    return r;
   };
+  const revoke = async (id: string) => { await del(`/api/invite-link/${id}`); await refresh(); };
+  const resend = async (id: string) => {
+    const r = await post<{ link: string }>(`/api/invite-link/${id}/resend`);
+    await refresh();
+    return r.link;
+  };
+
+  return { invites, data, loading, error, refresh, sendInvites, revoke, resend };
 }

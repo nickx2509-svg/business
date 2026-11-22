@@ -1,127 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { api, readBody } from "../../../../lib/auth/auth.http";
+import { gate } from "../../../../lib/auth/gate";
+import { exportReport } from "../../../../lib/reports/reports.service";
 
-import connectDB from "../../../../lib/db";
 
-import { auth } from "../../../../auth";
+export const runtime = "nodejs"; // PDFKit and ExcelJS need Node
 
-import Project from "../../../../model/project.model";
-
-export async function POST(req: NextRequest) {
-  try {
-    await connectDB();
-
-    const session = await auth();
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        {
-          message: "Unauthorized",
-        },
-        {
-          status: 401,
-        },
-      );
-    }
-
-    const body = await req.json();
-
-    const { format, reportId } = body;
-
-    // GET REPORT
-
-    const report = await Project.findById(reportId).lean();
-
-    if (!report) {
-      return NextResponse.json(
-        {
-          message: "Report not found",
-        },
-        {
-          status: 404,
-        },
-      );
-    }
-
-    // =========================================
-    // CSV
-    // =========================================
-
-    if (format === "CSV") {
-      const csv = `
-Title,Description
-${report.title},${report.description}
-      `;
-
-      return new Response(csv, {
-        headers: {
-          "Content-Type": "text/csv",
-
-          "Content-Disposition": `attachment; filename="report.csv"`,
-        },
-      });
-    }
-
-    // =========================================
-    // PDF
-    // =========================================
-
-    if (format === "PDF") {
-      // LATER:
-      // real pdf generation
-
-      const fakePdf = `
-        REPORT PDF
-
-        ${report.title}
-      `;
-
-      return new Response(fakePdf, {
-        headers: {
-          "Content-Type": "application/pdf",
-
-          "Content-Disposition": `attachment; filename="report.pdf"`,
-        },
-      });
-    }
-
-    // =========================================
-    // EXCEL
-    // =========================================
-
-    if (format === "Excel") {
-      const fakeExcel = `
-        REPORT EXCEL
-
-        ${report.title}
-      `;
-
-      return new Response(fakeExcel, {
-        headers: {
-          "Content-Type": "application/vnd.ms-excel",
-
-          "Content-Disposition": `attachment; filename="report.xlsx"`,
-        },
-      });
-    }
-
-    return NextResponse.json(
-      {
-        message: "Invalid format",
-      },
-      {
-        status: 400,
-      },
-    );
-  } catch (error) {
-    console.log(error);
-
-    return NextResponse.json(
-      {
-        message: "Internal server error",
-      },
-      {
-        status: 500,
-      },
-    );
-  }
-}
+export const POST = api(async (req) => {
+  const me = await gate(req);
+  const f = await exportReport(me, await readBody(req));
+  const res = new NextResponse(new Uint8Array(f.buf), { status: 200 });
+  res.headers.set("Content-Type", f.mime);
+  res.headers.set("Content-Length", String(f.buf.length));
+  res.headers.set("Content-Disposition", `attachment; filename="${f.filename}"`);
+  res.headers.set("Cache-Control", "private, no-store");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  return res;
+});

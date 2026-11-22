@@ -1,12 +1,10 @@
-import React from "react";
-import OnboardingForm from "../../../components/auth/OnBoardingForm";
+import React from 'react'
+import OnboardingForm from '../../../components/auth/OnBoardingForm'
 
-function OnBoarding() {
+function Onboardin() {
   return (
-    <div>
-      <OnboardingForm />
-    </div>
-  );
+    <div><OnboardingForm /></div>
+  )
 }
 
-export default OnBoarding;
+export default Onboardin
