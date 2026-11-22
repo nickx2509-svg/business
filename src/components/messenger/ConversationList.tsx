@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { BellOff, Megaphone, Pin, Plus, Search, UserRound, Users } from "lucide-react";
 import { useDropdown } from "../Layout/useDropdown";
-import { MENU_DIVIDER, MENU_ITEM, MENU_MUTED, MENU_PANEL } from "../layout/menuStyles";
+import { MENU_DIVIDER, MENU_ITEM, MENU_MUTED, MENU_PANEL } from "../Layout/menuStyles";
 import { ConvAvatar, shortAgo } from "./messengerUi";
 import type { ConvRow } from "../../hook/messenger/useMessenger";
 
