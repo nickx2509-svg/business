@@ -1,36 +1,49 @@
-.mk {
-  --blue: #459FF1;
-  --ink: #2A2A2A;
-  --paper: #FFFFFF;
-  --soft: #F5F6F7;
-  --line: #E3E5E8;
-  --gray: #C8CACD;
-  --muted: #5F6368;
-  color: var(--ink);
-  background: var(--paper);
-}
-.dark .mk {
-  --ink: #F2F3F4;
-  --paper: #141414;
-  --soft: #1B1B1B;
-  --line: #2E2E2E;
-  --muted: #A3A6AA;
+.mk { --blue:#459FF1; --ink:#2A2A2A; --paper:#FFFFFF; --soft:#F5F6F7; --line:#E3E5E8; --muted:#5F6368; color:var(--ink); background:var(--paper); font-weight:500; }
+.dark .mk { --ink:#F2F3F4; --paper:#141414; --soft:#1B1B1B; --line:#2E2E2E; --muted:#A3A6AA; }
+
+/* Text selection (highlight to copy) */
+.mk ::selection,
+.mk::selection {
+  background-color: #B85A3B;
+  color: #FFFFFF;
 }
 
-.rv { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; transition-delay: var(--d, 0ms); }
-.rv.in { opacity: 1; transform: none; }
-.rv-zoom { transform: scale(.97); }
-.rv-left { transform: translateX(-24px); }
-.rv-right { transform: translateX(24px); }
+.dark .mk ::selection,
+.dark .mk::selection {
+  background-color: #B85A3B;
+  color: #FFFFFF;
+}
 
-.mk-card { background: var(--paper); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
-.mk-card:hover { border-color: var(--blue); transform: translateY(-3px); }
+/* Headings and documentation: Georgia, bold. anthropicSerif is first so a licensed file wins if you add one. */
+.mk-serif { font-family: anthropicSerif, "anthropicSerif Fallback", Georgia, "Times New Roman", serif; font-weight:700; letter-spacing:-0.02em; }
+.mk-long  { font-family: Georgia, "Times New Roman", serif; font-weight:400; }
+.mk button, .mk a { font-weight:600; }
 
-@keyframes slide { to { transform: translateX(-50%); } }
-.marquee { animation: slide 36s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
+.rv { opacity:0; transform:translateY(22px); transition:opacity .7s ease, transform .7s ease; transition-delay:var(--d,0ms); }
+.rv.in { opacity:1; transform:none; }
+.rv-zoom { transform:scale(.97); } .rv-left { transform:translateX(-26px); } .rv-right { transform:translateX(26px); }
+
+.mk-card { background:var(--paper); border:1px solid var(--line); transition:border-color .2s, transform .2s; }
+.mk-card:hover { border-color:var(--blue); transform:translateY(-3px); }
+
+.sheet { background-image: repeating-linear-gradient(transparent 0 15px, rgba(127,122,105,.28) 15px 16px); }
+
+@keyframes caret { 50% { opacity:0; } }
+.caret { display:inline-block; width:2px; height:1.05em; margin-left:2px; vertical-align:-2px; background:currentColor; animation:caret 1s steps(1) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv, .rv-zoom, .rv-left, .rv-right { opacity: 1; transform: none; transition: none; }
-  .marquee { animation: none; }
+  .rv,.rv-zoom,.rv-left,.rv-right { opacity:1; transform:none; transition:none; }
+  .caret { animation:none; }
 }
+
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ring { 0%,100% { box-shadow: 0 0 0 0 rgba(69,159,241,.0); } 50% { box-shadow: 0 0 0 4px rgba(69,159,241,.55); } }
+@keyframes dash { to { stroke-dashoffset: 0; } }
+@keyframes pulse-dot { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+.a-pop { animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
+.a-rise { animation: rise .5s ease both; }
+.a-ring { animation: ring 1.6s ease-in-out infinite; }
+.a-pulse { animation: pulse-dot 1.4s ease-in-out infinite; }
+.draw { stroke-dasharray: var(--len, 300); stroke-dashoffset: var(--len, 300); animation: dash 1s ease forwards; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) { .a-pop,.a-rise,.a-ring,.a-pulse { animation: none; } .draw { animation: none; stroke-dashoffset: 0; } }

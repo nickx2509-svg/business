@@ -25,12 +25,12 @@ type TaskDoc = {
   _id: Id; key: string; title: string; description: string; status: Status; priority: Priority; priorityRank: number;
   assigneeId: Id; createdById: Id; dueAt: Date | null; dueKey: Date; proofRequired: boolean; createdAt: Date;
   save: () => Promise<unknown>;
-  startAt?: Date | null; doFirst?: boolean;
+  startAt?: Date | null; doFirst?: boolean; teamId?: Id | null;
 };
 
 const sid = (v: unknown) => String(v);
 const valid = (v: unknown): v is string => typeof v === "string" && Types.ObjectId.isValid(v);
-const nf = () => new AuthError(404, "NOT_FOUND", "Task not found.");
+const nf = (name = "Task") => new AuthError(404, "NOT_FOUND", `${name} not found.`);
 const bad = (m: string, f?: string) => new AuthError(400, "VALIDATION_ERROR", m, f ? { [f]: m } : undefined);
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ").slice(0, max) : "");
 const NO_DATE = new Date("2999-12-31T00:00:00Z");
@@ -58,7 +58,7 @@ async function scope(me: Me): Promise<Record<string, unknown>> {
 /* A task outside your scope looks exactly like a task that does not exist */
 export async function getTask(me: Me, id: string) {
   if (!valid(id)) throw nf();
-  const t = await Task.findOne({ $and: [{ _id: id }, await scope(me)] });
+  const t = await taskModel.findOne({ $and: [{ _id: id }, await scope(me)] });
   if (!t) throw nf();
   return t as unknown as TaskDoc;
 }
@@ -82,13 +82,6 @@ async function names(ids: unknown[]) {
   const u = await User.find({ _id: { $in: Array.from(new Set(ids.map(sid))) } }).select("name").lean<{ _id: Id; name: string }[]>();
   return new Map(u.map((x) => [sid(x._id), x.name]));
 }
-// function parseStart(v: unknown): Date | null {
-//   if (v === null || v === undefined || v === "") return null;
-//   if (typeof v !== "string") throw bad("Choose a valid start date.", "startAt");
-//   const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v);
-//   if (Number.isNaN(d.getTime()) || d.getFullYear() < 2000 || d.getFullYear() > 2100) throw bad("Choose a valid start date.", "startAt");
-//   return d;
-// }
 
 /* ------------------------------------------------------------------
    LIST
@@ -125,17 +118,19 @@ export async function listTasks(me: Me, qs: URLSearchParams) {
   const asg = qs.get("assignee");
   if (valid(asg)) and.push({ assigneeId: asg });
   const prj = qs.get("project");
-if (prj === "none") and.push({ projectId: null });
-else if (valid(prj)) and.push({ projectId: prj });
+  if (prj === "none") and.push({ projectId: null });
+  else if (valid(prj)) and.push({ projectId: prj });
+  
   const sortKey = qs.get("sort") ?? "due";
   const sort: Record<string, 1 | -1> =
-sortKey === "newest" ? { createdAt: -1 } : sortKey === "priority" ? { priorityRank: 1, dueKey: 1 } : sortKey === "title" ? { title: 1 } : { doFirst: -1, dueKey: 1, _id: 1 };  const page = Math.max(1, Math.min(1000, parseInt(qs.get("page") ?? "1", 10) || 1));
+    sortKey === "newest" ? { createdAt: -1 } : sortKey === "priority" ? { priorityRank: 1, dueKey: 1 } : sortKey === "title" ? { title: 1 } : { doFirst: -1, dueKey: 1, _id: 1 };
+  const page = Math.max(1, Math.min(1000, parseInt(qs.get("page") ?? "1", 10) || 1));
 
   const where = { $and: and };
   const [rows, total, countsArr] = await Promise.all([
-    Task.find(where).sort(sort).collation({ locale: "en", strength: 2 }).skip((page - 1) * PAGE).limit(PAGE).lean<TaskDoc[]>(),
-    Task.countDocuments(where),
-    Promise.all(tabs.map(async (t) => [t, await Task.countDocuments({ $and: [sc, tabFilter(me, t)] })] as const)),
+    taskModel.find(where).sort(sort).collation({ locale: "en", strength: 2 }).skip((page - 1) * PAGE).limit(PAGE).lean<TaskDoc[]>(),
+    taskModel.countDocuments(where),
+    Promise.all(tabs.map(async (t) => [t, await taskModel.countDocuments({ $and: [sc, tabFilter(me, t)] })] as const)),
   ]);
 
   const nm = await names(rows.flatMap((r) => [r.assigneeId, r.createdById]));
@@ -167,7 +162,7 @@ export async function searchAssignees(me: Me, q: string) {
   const users = await User.find({ _id: { $in: ms.map((m) => m.userId) } }).select("name").lean<{ _id: Id; name: string }[]>();
   const nm = new Map(users.map((u) => [sid(u._id), u.name]));
 
-  const load = await Task.aggregate<{ _id: Id; n: number }>([
+  const load = await taskModel.aggregate<{ _id: Id; n: number }>([
     { $match: { companyId: new Types.ObjectId(me.companyId), assigneeId: { $in: ms.map((m) => m.userId) }, status: { $nin: DONE } } },
     { $group: { _id: "$assigneeId", n: { $sum: 1 } } },
   ]);
@@ -197,6 +192,7 @@ function parseDue(v: unknown): Date | null {
   if (Number.isNaN(t) || t < Date.now() - 36 * 3600_000 || t > Date.now() + 5 * 365 * 86400_000) throw bad("The due date must be today or later.", "dueAt");
   return d;
 }
+
 function parseStart(v: unknown): Date | null {
   if (v === null || v === undefined || v === "") return null;
   if (typeof v !== "string") throw bad("Choose a valid start date.", "startAt");
@@ -204,13 +200,14 @@ function parseStart(v: unknown): Date | null {
   if (Number.isNaN(d.getTime()) || d.getFullYear() < 2000 || d.getFullYear() > 2100) throw bad("Choose a valid start date.", "startAt");
   return d;
 }
+
 async function nextSeq(companyId: string): Promise<number> {
   for (let i = 0; i < 2; i++) {
     try {
       const c = await Counter.findOneAndUpdate({ companyId, name: "task" }, { $inc: { seq: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
       return c.seq;
     } catch (e) {
-      if ((e as { code?: number }).code !== 11000) throw e; // two first-ever creates at once: try again
+      if ((e as { code?: number }).code !== 11000) throw e;
     }
   }
   throw new AuthError(500, "COUNTER", "Could not number the task. Try again.");
@@ -226,19 +223,33 @@ export async function createTask(me: Me, body: Record<string, unknown>) {
   if (!PRIORITIES.includes(priority)) throw bad("Choose a valid priority.", "priority");
   const assigneeId = await checkAssignee(me, body.assigneeId ?? me.userId);
   const dueAt = parseDue(body.dueAt);
+  const startAt = parseStart(body.startAt);
+  if (startAt && dueAt && startAt.getTime() > dueAt.getTime()) throw bad("The start date is after the due date.", "startAt");
+
+  const projectId = body.projectId ? await assertCanAddTask(me, body.projectId) : null;
+
+  let teamId: Types.ObjectId | null = null;
+  if (body.teamId) {
+    if (!valid(body.teamId)) throw bad("Choose a valid team.", "teamId");
+    const ok = await Team.exists({ _id: body.teamId, companyId: me.companyId, status: "ACTIVE" });
+    if (!ok) throw nf("Team");
+    if (me.role !== "ADMIN" && !(await TeamMember.exists({ companyId: me.companyId, teamId: body.teamId, userId: me.userId }))) {
+      throw new AuthError(403, "FORBIDDEN", "You can only use teams you belong to.");
+    }
+    if (!(await TeamMember.exists({ companyId: me.companyId, teamId: body.teamId, userId: assigneeId }))) {
+      throw bad("The assignee is not in that team.", "assigneeId");
+    }
+    teamId = new Types.ObjectId(body.teamId as string);
+  }
 
   const seq = await nextSeq(me.companyId);
-  const projectId = body.projectId ? await assertCanAddTask(me, body.projectId) : null;
-  const t = await Task.create({
+  const t = await taskModel.create({
     companyId: me.companyId, seq, key: `ARG-${seq}`, title, description: clean(body.description, 2000), status: "QUEUED",
     priority, priorityRank: RANK[priority], assigneeId, createdById: me.userId, dueAt, dueKey: dueAt ?? NO_DATE,
-    proofRequired: body.proofRequired === true,
+    proofRequired: body.proofRequired === true, projectId, startAt, teamId,
   });
   await taskEvent.create({ companyId: me.companyId, taskId: t._id, kind: "EVENT", actorId: me.userId, text: "created this task" });
   return { id: sid(t._id), key: t.key };
-
-  const startAt = parseStart(body.startAt);
-if (startAt && dueAt && startAt.getTime() > dueAt.getTime()) throw bad("The start date is after the due date.", "startAt");
 }
 
 /* ------------------------------------------------------------------
@@ -255,7 +266,9 @@ export async function taskDetail(me: Me, id: string) {
   const who = (v: unknown) => ({ id: sid(v), name: nm.get(sid(v)) ?? "Unknown" });
   const p = perms(me, t);
   const pid = (t as unknown as { projectId?: Id | null }).projectId;
-const proj = pid ? await projectModel.findOne({ _id: pid, companyId: me.companyId }).select("name key").lean<{ name: string; key: string }>() : null;
+  const proj = pid ? await projectModel.findOne({ _id: pid, companyId: me.companyId }).select("name key").lean<{ name: string; key: string }>() : null;
+  void proj;
+
   return {
     task: {
       id: sid(t._id), key: t.key, title: t.title, description: t.description, status: t.status, priority: t.priority,
@@ -308,19 +321,19 @@ export async function updateTask(me: Me, id: string, body: Record<string, unknow
     notes.push(`reassigned this task to ${nm.get(next) ?? "someone"}`);
   }
   if (body.projectId !== undefined) {
-  const next = body.projectId ? sid(body.projectId) : null;
-  const cur = (t as unknown as { projectId?: Id | null }).projectId;
-  if (next !== (cur ? sid(cur) : null)) {
-    const pid = next ? await assertCanAddTask(me, next) : null;
-    (t as unknown as { projectId?: Id | null }).projectId = pid;
-    notes.push(pid ? "moved this task to another project" : "removed this task from its project");
+    const next = body.projectId ? sid(body.projectId) : null;
+    const cur = (t as unknown as { projectId?: Id | null }).projectId;
+    if (next !== (cur ? sid(cur) : null)) {
+      const pid = next ? await assertCanAddTask(me, next) : null;
+      (t as unknown as { projectId?: Id | null }).projectId = pid;
+      notes.push(pid ? "moved this task to another project" : "removed this task from its project");
+    }
   }
-}
-if (body.startAt !== undefined) {
-  const s = parseStart(body.startAt);
-  if (s && t.dueAt && s.getTime() > t.dueAt.getTime()) throw bad("The start date is after the due date.", "startAt");
-  t.startAt = s;
-}
+  if (body.startAt !== undefined) {
+    const s = parseStart(body.startAt);
+    if (s && t.dueAt && s.getTime() > t.dueAt.getTime()) throw bad("The start date is after the due date.", "startAt");
+    t.startAt = s;
+  }
   await t.save();
   await taskEvent.create({ companyId: me.companyId, taskId: t._id, kind: "EVENT", actorId: me.userId, text: notes[0] ?? "edited the details" });
   return { id: sid(t._id) };
@@ -350,8 +363,7 @@ export async function transition(me: Me, id: string, actionId: unknown, noteRaw:
   if (action.id === "reopen") { Object.assign(set, { closedAt: null, verifiedAt: null, verifiedById: null }); }
   void unset;
 
-  // Only wins if nobody changed the status in the meantime
-  const done = await Task.findOneAndUpdate({ _id: t._id, companyId: me.companyId, status: t.status }, { $set: set });
+  const done = await taskModel.findOneAndUpdate({ _id: t._id, companyId: me.companyId, status: t.status }, { $set: set });
   if (!done) throw new AuthError(409, "CONFLICT", "This task just changed. Refresh and try again.");
 
   if (action.id === "submit") {
@@ -375,7 +387,6 @@ export async function addComment(me: Me, id: string, textRaw: unknown) {
   return { added: true };
 }
 
-/* The assignee can pin up to 3 open tasks to do first */
 export async function setDoFirst(me: Me, id: string, value: unknown) {
   await connectDB();
   const t = await getTask(me, id);
@@ -386,6 +397,6 @@ export async function setDoFirst(me: Me, id: string, value: unknown) {
     const n = await taskModel.countDocuments({ companyId: me.companyId, assigneeId: me.userId, doFirst: true, status: { $nin: DONE } });
     if (n >= 3 && !t.doFirst) throw new AuthError(409, "LIMIT", "You can pin up to 3 tasks. Unpin one first.");
   }
-  await Task.updateOne({ _id: t._id, companyId: me.companyId }, { $set: { doFirst: on } });
+  await taskModel.updateOne({ _id: t._id, companyId: me.companyId }, { $set: { doFirst: on } });
   return { doFirst: on };
 }

@@ -13,6 +13,7 @@ const s = new Schema(
     teamIds: [{ type: Schema.Types.ObjectId, ref: "Team" }],
     startAt: { type: Date, required: true },
     dueAt: { type: Date, required: true },
+    statusLog: [{ from: String, to: String, by: { type: Schema.Types.ObjectId }, at: { type: Date, default: Date.now }, note: { type: String, maxlength: 200 } }],
     milestones: [{ name: { type: String, required: true, maxlength: 80 }, dueAt: { type: Date, default: null }, done: { type: Boolean, default: false } }],
   },
   { timestamps: true },

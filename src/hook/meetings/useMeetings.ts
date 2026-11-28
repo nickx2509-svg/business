@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { del, get, patch, post, toFailure } from "../../lib/api/api-client";
-
+import { useRealtime } from "../messenger/useRealtime";
 export type Kind = "MEETING" | "HUDDLE" | "VERIFICATION";
 export type Phase = "upcoming" | "open" | "ended" | "cancelled";
 export type MeetingItem = {
@@ -40,6 +40,7 @@ export function useMeetingList() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { reload(); }, [reload]);
+  useRealtime({ "meeting:update": (() => reload()) as never }, reload);
   return { data, loading, error, reload };
 }
 
@@ -56,5 +57,6 @@ export function useMeeting(id: string) {
       .finally(() => !stale && setLoading(false));
     return () => { stale = true; };
   }, [id, tick]);
+  useRealtime({ "meeting:update": ((p: { id: string }) => { if (p.id === id) setTick((t) => t + 1); }) as never }, () => setTick((t) => t + 1));
   return { detail, loading, error, refresh: useCallback(() => setTick((t) => t + 1), []) };
 }

@@ -1,25 +1,92 @@
+
 import { hash, verify } from "@node-rs/argon2";
 import bcrypt from "bcryptjs";
 
-/* OWASP-recommended Argon2id settings. The algorithm defaults to Argon2id. */
-const OPTS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+// Argon2id configuration
 
-export const hashPassword = (plain: string) => hash(plain, OPTS);
+const OPTS = {
+  memoryCost: 19456,
+  timeCost: 2,
+  parallelism: 1,
+};
 
-/* A real hash to compare against when the user does not exist, so timing does not reveal accounts */
+// ============================================================
+// HASH NEW PASSWORD
+// ============================================================
+
+export const hashPassword = (plain: string) =>
+  hash(plain, OPTS);
+
+// ============================================================
+// TIMING PROTECTION
+// ============================================================
+
 let dummy: Promise<string> | null = null;
-const dummyHash = () => (dummy ??= hash("argus-timing-padding", OPTS));
 
-export async function verifyPassword(stored: string | undefined | null, plain: string) {
+const dummyHash = () =>
+  (dummy ??= hash("argus-timing-padding", OPTS));
+
+// ============================================================
+// VERIFY PASSWORD
+// ============================================================
+
+export async function verifyPassword(
+  stored: string | undefined | null,
+  plain: string
+): Promise<{
+  ok: boolean;
+  needsRehash: boolean;
+}> {
+  // Missing password or user.
+
   if (!stored) {
-    await verify(await dummyHash(), plain).catch(() => false);
-    return { ok: false, needsRehash: false };
+    await verify(
+      await dummyHash(),
+      plain
+    ).catch(() => false);
+
+    return {
+      ok: false,
+      needsRehash: false,
+    };
   }
+
+  // Current Argon2 password format.
+
   if (stored.startsWith("$argon2")) {
-    const ok = await verify(stored, plain).catch(() => false);
-    return { ok, needsRehash: false };
+    const ok = await verify(
+      stored,
+      plain
+    ).catch(() => false);
+
+    return {
+      ok,
+      needsRehash: false,
+    };
   }
-  // legacy bcrypt hash from the old system
-  const ok = await bcrypt.compare(plain, stored).catch(() => false);
-  return { ok, needsRehash: ok };
+
+  // Legacy bcrypt password format.
+
+  if (/^\$2[aby]\$/.test(stored)) {
+    const ok = await bcrypt
+      .compare(plain, stored)
+      .catch(() => false);
+
+    return {
+      ok,
+      needsRehash: ok,
+    };
+  }
+
+  // Unsupported password format.
+
+  await verify(
+    await dummyHash(),
+    plain
+  ).catch(() => false);
+
+  return {
+    ok: false,
+    needsRehash: false,
+  };
 }

@@ -1,617 +1,161 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  GanttChartSquare,
-  LayoutList,
-  Lock,
-  Plus,
-  Search,
-  RefreshCw,
-  ArrowUpRight,
-  CalendarDays,
-  FolderKanban,
-} from "lucide-react";
-
-import {
-  Bar,
-  HEALTH,
-  HEALTH_ORDER,
-  HealthTag,
-  dueIn,
-  shortDate,
-  STATUS_LABEL,
-} from "./projectUi";
-
-import {
-  useProjectList,
-  type ProjectRow,
-  type Health,
-} from "../../hook/projects/useProjects";
+import { Pin, Plus, Search } from "lucide-react";
+import SlidingTabs from "../ui/SlidingTabs";
+import Dropdown from "../ui/Dropdown";
+import { HEALTH, HealthMark, shortDate } from "./projectUi";
+import { HL } from "../tasks/taskMarks";
+import { projectApi, useProjectList, type ProjectRow } from "../../hook/projects/useProjects";
+import { toFailure } from "../../lib/api/api-client";
 import ProjectForm from "./projectForm";
 
-type View = "portfolio" | "timeline";
+const DAY = 864e5;
+const COLS = "grid-cols-[minmax(260px,1fr)_140px_210px_100px_90px_44px]";
+const HEALTH_OPTS = [{ v: "", l: "Any health" }, { v: "AT_RISK", l: "At risk" }, { v: "ON_TRACK", l: "On track" }, { v: "PLANNING", l: "Planned" }, { v: "PAUSED", l: "On hold" }, { v: "DONE", l: "Completed" }];
 
-const sel =
-  "h-11 rounded-lg border border-line bg-surface px-3 text-[14px] text-fg outline-none focus:border-line-strong";
-
-function Timeline({
-  slug,
-  rows,
-}: {
-  slug: string;
-  rows: ProjectRow[];
-}) {
+function Timeline({ rows, slug, months }: { rows: ProjectRow[]; slug: string; months: number }) {
+  const router = useRouter();
   const now = Date.now();
+  const span = months * 30 * DAY;
+  const start = now - span * 0.25;
+  const pos = (ms: number) => ((ms - start) / span) * 100;
 
-  if (!rows.length) {
-    return (
-      <div className="rounded-2xl border border-line bg-surface py-16 text-center">
-        <CalendarDays className="mx-auto mb-3 text-fg-muted" size={28} />
-        <p className="text-[16px] font-medium text-fg">
-          No projects to display
-        </p>
-        <p className="mt-1 text-sm text-fg-muted">
-          Projects will appear here when they are available.
-        </p>
-      </div>
-    );
+  const ticks: { x: number; label: string }[] = [];
+  const t = new Date(start); t.setDate(1); t.setHours(0, 0, 0, 0);
+  while (t.getTime() < start) t.setMonth(t.getMonth() + 1);
+  for (; t.getTime() < start + span; t.setMonth(t.getMonth() + 1)) {
+    ticks.push({ x: pos(t.getTime()), label: new Intl.DateTimeFormat(undefined, t.getMonth() === 0 ? { month: "short", year: "numeric" } : { month: "short" }).format(t) });
   }
 
-  const t = (s: string) => new Date(s).getTime();
-
-  const start =
-    Math.min(...rows.map((r) => t(r.startAt)), now) -
-    7 * 86400000;
-
-  const end =
-    Math.max(...rows.map((r) => t(r.dueAt)), now) +
-    7 * 86400000;
-
-  const span = Math.max(end - start, 1);
-
-  const pos = (ms: number) =>
-    Math.min(100, Math.max(0, ((ms - start) / span) * 100));
-
-  const ticks = Array.from(
-    { length: 6 },
-    (_, i) => start + (span * i) / 5
-  );
-
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-      <div className="min-w-[900px]">
-        <div className="flex border-b border-line bg-inset/50">
-          <div className="w-[260px] shrink-0 px-5 py-3 text-sm text-fg-muted">
-            Project
-          </div>
-
-          <div className="relative h-11 flex-1">
-            {ticks.map((x, i) => (
-              <span
-                key={i}
-                style={{ left: `${pos(x)}%` }}
-                className="absolute top-3 border-l border-line pl-2 text-xs text-fg-muted"
-              >
-                {shortDate(new Date(x).toISOString())}
-              </span>
-            ))}
-          </div>
+    <div className="overflow-x-auto">
+      <div className="relative min-w-[820px]">
+        <div className="flex border-b border-line">
+          <div className="w-[240px] shrink-0 px-4 py-3 text-[12.5px] font-medium text-[#7F7A69]">Project</div>
+          <div className="relative h-10 flex-1">{ticks.map((k, i) => <span key={i} style={{ left: `${k.x}%` }} className="absolute top-3 whitespace-nowrap border-l border-line pl-2 text-[12.5px] text-[#7F7A69]">{k.label}</span>)}</div>
         </div>
 
-        <div className="relative">
-          <div className="pointer-events-none absolute inset-y-0 left-[260px] right-0 z-10">
-            <span
-              style={{ left: `${pos(now)}%` }}
-              className="absolute inset-y-0 w-px bg-olive"
-            />
-
-            <span
-              style={{ left: `${pos(now)}%` }}
-              className="absolute top-0 -translate-x-1/2 rounded-b-md bg-olive px-2 py-0.5 text-xs font-medium text-app"
-            >
-              Today
-            </span>
-          </div>
-
-          {rows.map((p, i) => {
-            const left = pos(t(p.startAt));
-            const right = pos(t(p.dueAt));
-            const width = Math.max(1.5, right - left);
-
-            return (
-              <Link
-                key={p.id}
-                href={`/${slug}/projects/${p.id}`}
-                className={`flex items-stretch hover:bg-hover ${
-                  i ? "border-t border-line" : ""
-                }`}
-              >
-                <div className="flex w-[260px] shrink-0 items-center gap-3 px-5 py-4">
-                  <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                      HEALTH[p.health].dot
-                    }`}
-                  />
-
-                  <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-medium text-fg">
-                      {p.name}
-                    </span>
-
-                    <span className="block text-xs text-fg-muted">
-                      {p.progress}% complete
-                    </span>
-                  </span>
-                </div>
-
-                <div className="relative flex-1">
-                  <span
-                    style={{
-                      left: `${left}%`,
-                      width: `${width}%`,
-                    }}
-                    className="absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-md"
-                    title={`${p.name}: ${p.progress}% complete`}
-                  >
-                    <span
-                      className={`absolute inset-0 opacity-25 ${
-                        HEALTH[p.health].bar
-                      }`}
-                    />
-
-                    <span
-                      className={`absolute inset-y-0 left-0 ${
-                        HEALTH[p.health].bar
-                      }`}
-                      style={{ width: `${p.progress}%` }}
-                    />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
+        <div className="pointer-events-none absolute bottom-0 left-[240px] right-0 top-0 z-10">
+          {pos(now) >= 0 && pos(now) <= 100 && <><span style={{ left: `${pos(now)}%` }} className="absolute bottom-0 top-0 w-px transition-[left] duration-500" ><i className="block h-full w-px" style={{ background: HL.blue }} /></span>
+            <span style={{ left: `${pos(now)}%`, background: HL.blue }} className="absolute top-0 -translate-x-1/2 rounded-b px-1.5 py-0.5 text-[11px] font-semibold text-[#1F1F1F] transition-[left] duration-500">Today</span></>}
         </div>
+
+        {rows.map((p) => {
+          const s = new Date(p.startAt).getTime(), e = new Date(p.dueAt).getTime();
+          const l = Math.max(0, pos(s)), r = Math.min(100, pos(e));
+          const shown = r > 0 && l < 100;
+          const c = HEALTH[p.health].c;
+          return (
+            <div key={p.id} onClick={() => router.push(`/${slug}/projects/${p.id}`)} className="flex cursor-pointer items-center border-b border-line transition-colors hover:bg-hover">
+              <div className="w-[240px] shrink-0 px-4 py-3.5">
+                <p className="flex items-center gap-2 truncate text-[14.5px] font-medium text-fg">{p.pinned && <Pin size={13} fill={HL.blue} style={{ color: HL.blue }} />}{p.name}</p>
+                <p className="mt-0.5 text-[12.5px] text-[#7F7A69]">{p.progress}% done · {shortDate(p.startAt)} to {shortDate(p.dueAt)}</p>
+              </div>
+              <div className="relative h-[52px] flex-1">
+                {shown ? (
+                  <span title={`${p.name}: ${p.progress}% done`} className="absolute top-1/2 h-2.5 -translate-y-1/2 overflow-hidden rounded-full transition-[left,width] duration-500 ease-out" style={{ left: `${l}%`, width: `${Math.max(0.6, r - l)}%`, background: "rgba(127,122,105,.28)" }}>
+                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p.progress}%`, background: c }} />
+                  </span>
+                ) : <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12.5px] text-[#5A5D61]">{e < start ? "Finished before this range" : "Starts after this range"}</span>}
+              </div>
+            </div>
+          );
+        })}
       </div>
-
-      <p className="border-t border-line px-5 py-3 text-sm text-fg-muted">
-        The darker part of each bar represents completed work.
-      </p>
     </div>
   );
 }
 
-function ProjectCard({
-  project,
-  slug,
-}: {
-  project: ProjectRow;
-  slug: string;
-}) {
-  return (
-    <Link
-      href={`/${slug}/projects/${project.id}`}
-      className="group block rounded-xl border border-line bg-surface p-5 transition-colors hover:border-line-strong hover:bg-hover/50"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-inset text-fg-secondary">
-            <FolderKanban size={20} strokeWidth={1.7} />
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-[17px] font-semibold text-fg">
-                {project.name}
-              </h3>
-
-              {project.visibility === "PRIVATE" && (
-                <Lock
-                  size={14}
-                  className="shrink-0 text-fg-muted"
-                  aria-label="Private project"
-                />
-              )}
-            </div>
-
-            <p className="mt-1 text-xs text-fg-muted">
-              {project.key} · Owned by {project.ownerName}
-            </p>
-          </div>
-        </div>
-
-        <HealthTag h={project.health} />
-      </div>
-
-      {project.description && (
-        <p className="mt-4 line-clamp-2 text-sm leading-6 text-fg-secondary">
-          {project.description}
-        </p>
-      )}
-
-      <div className="mt-5">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm text-fg-muted">
-            Project progress
-          </span>
-
-          <span className="text-sm font-semibold tabular-nums text-fg">
-            {project.progress}%
-          </span>
-        </div>
-
-        <Bar
-          value={project.progress}
-          tone={HEALTH[project.health].bar}
-        />
-      </div>
-
-      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
-        <div>
-          <p className="text-xs text-fg-muted">Tasks</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums text-fg">
-            {project.total}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-xs text-fg-muted">Completed</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums text-fg">
-            {project.done}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-xs text-fg-muted">Overdue</p>
-          <p
-            className={`mt-1 text-lg font-semibold tabular-nums ${
-              project.overdue > 0 ? "text-clay" : "text-fg"
-            }`}
-          >
-            {project.overdue}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-        <span className="flex items-center gap-1.5">
-          <CalendarDays size={14} />
-          {dueIn(project.dueAt, project.status === "COMPLETED")}
-        </span>
-
-        <span className="flex items-center gap-1.5">
-          {project.memberCount} people
-          <ArrowUpRight
-            size={15}
-            className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          />
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-export default function ProjectsPage({
-  slug,
-}: {
-  slug: string;
-}) {
+export default function ProjectsPage({ slug }: { slug: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const list = useProjectList();
-
-  const [view, setView] = useState<View>("portfolio");
-  const [q, setQ] = useState("");
+  const [view, setView] = useState<"portfolio" | "timeline">("portfolio");
+  const [text, setText] = useState("");
   const [health, setHealth] = useState("");
-  const [creating, setCreating] = useState(
-    params.get("new") === "1"
-  );
+  const [months, setMonths] = useState(6);
+  const [creating, setCreating] = useState(params.get("new") === "1");
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3000); return () => clearTimeout(t); }, [toast]);
 
   const d = list.data;
+  const rows = useMemo(() => {
+    const n = text.trim().toLowerCase();
+    return (d?.projects ?? [])
+      .filter((p) => (!health || p.health === health) && (!n || `${p.name} ${p.ownerName}`.toLowerCase().includes(n)))
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(a.dueAt) - +new Date(b.dueAt));
+  }, [d, text, health]);
 
-  const shown = useMemo(() => {
-    const search = q.trim().toLowerCase();
+  const pin = async (p: ProjectRow) => {
+    try { await projectApi.pin(p.id, !p.pinned); list.reload(); } catch (e) { setToast(toFailure(e).message); }
+  };
 
-    return (d?.projects ?? []).filter((p) => {
-      const matchesHealth =
-        !health || p.health === health;
+  if (list.loading) return <div className="page-width px-5 pt-2 md:px-8" aria-busy="true"><div className="mb-8 h-12 w-48 animate-pulse rounded bg-active" />{Array.from({ length: 6 }).map((_, i) => <div key={i} className="mb-px h-14 animate-pulse bg-active/60" />)}</div>;
+  if (!d) return <div className="page-width px-5 pt-6 md:px-8"><div className="rounded-xl border border-line px-4 py-16 text-center"><p className="text-[16px] text-fg">Could not load projects</p><p className="mt-1 text-[14px] text-[#7F7A69]">{list.error}</p><button type="button" onClick={list.reload} className="btn-solid mt-5">Try again</button></div></div>;
 
-      const matchesSearch =
-        !search ||
-        `${p.name} ${p.description} ${p.ownerName} ${p.key}`
-          .toLowerCase()
-          .includes(search);
-
-      return matchesHealth && matchesSearch;
-    });
-  }, [d, q, health]);
-
-  if (list.loading) {
-    return (
-      <div
-        className="page-width px-5 pt-2 md:px-6"
-        aria-busy="true"
-      >
-        <div className="mb-8 h-14 w-64 animate-pulse rounded bg-active" />
-
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="mb-3 h-32 animate-pulse rounded-xl bg-active"
-          />
-        ))}
-      </div>
-    );
-  }
-
-  if (!d) {
-    return (
-      <div className="page-width px-5 pt-6 md:px-6">
-        <div className="rounded-2xl border border-dashed border-line px-4 py-16 text-center">
-          <FolderKanban
-            size={30}
-            className="mx-auto mb-4 text-fg-muted"
-          />
-
-          <p className="text-lg font-medium text-fg">
-            Could not load projects
-          </p>
-
-          <p className="mt-2 text-sm text-fg-muted">
-            {list.error}
-          </p>
-
-          <button
-            type="button"
-            onClick={list.reload}
-            className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-fg px-5 text-sm font-medium text-app"
-          >
-            <RefreshCw size={15} />
-            Try again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const groups = HEALTH_ORDER
-    .map((h) => ({
-      health: h,
-      items: shown.filter((p) => p.health === h),
-    }))
-    .filter((g) => g.items.length > 0);
-
-  const live = d.projects.filter(
-    (p) =>
-      p.status === "ACTIVE" ||
-      p.status === "PLANNING"
-  ).length;
-
-  const attention = d.projects.filter(
-    (p) => p.health === "AT_RISK"
-  ).length;
-
-  const completed = d.projects.filter(
-    (p) => p.status === "COMPLETED"
-  ).length;
+  const all = d.projects;
+  const running = all.filter((p) => p.status === "ACTIVE" || p.status === "PLANNING").length;
+  const risk = all.filter((p) => p.health === "AT_RISK").length;
+  const done = all.filter((p) => p.status === "COMPLETED").length;
 
   return (
-    <div className="page-width page-pad px-5 pb-16 pt-2 md:px-6">
-      {/* HEADER */}
+    <div className="page-width page-pad px-5 pb-20 pt-3 md:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-fg">
-            Projects
-          </h1>
-
-          <p className="mt-1 text-[16px] text-fg-muted">
-            {d.meRole === "EMPLOYEE"
-              ? "Projects you can see."
-              : "Goals, deadlines and how each project is progressing."}
-          </p>
+          <h1 className="text-[24px] font-semibold tracking-tight text-fg">Projects</h1>
+          <p className="mt-1.5 text-[14.5px] text-[#7F7A69]">{running} running{risk > 0 && <> · <span style={{ color: HL.rose }}>{risk} at risk</span></>} · {done} completed</p>
         </div>
+        {d.canCreate && <button type="button" onClick={() => setCreating(true)} className="btn-solid btn-rect"><Plus size={18} /> Create project</button>}
+      </div>
 
-        {d.canCreate && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="flex h-12 items-center gap-2 rounded-lg bg-fg px-6 text-sm font-medium text-app hover:opacity-90"
-          >
-            <Plus size={18} />
-            New project
-          </button>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <SlidingTabs label="View" value={view} onChange={setView} items={[{ id: "portfolio", label: "Portfolio" }, { id: "timeline", label: "Timeline" }]} />
+        <div className="relative w-full sm:ml-2 sm:w-72">
+          <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7F7A69]" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search projects" aria-label="Search projects" className="h-10 w-full rounded-lg bg-[var(--tab-bg)] pl-10 pr-3 text-[14px] text-fg outline-none" />
+        </div>
+        <Dropdown label="Health" value={health} onChange={setHealth} options={HEALTH_OPTS} />
+        {view === "timeline" && (
+          <label className="flex items-center gap-3 text-[13.5px] text-[#7F7A69] sm:ml-auto">
+            Range <input type="range" min={1} max={12} step={1} value={months} onChange={(e) => setMonths(Number(e.target.value))} aria-label="Timeline range in months" className="zoom" />
+            <span className="tabular w-14 text-fg">{months} {months === 1 ? "month" : "months"}</span>
+          </label>
         )}
       </div>
 
-      {/* OVERVIEW */}
-      <div className="mb-7 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
-        {[
-          { label: "Running", value: live },
-          { label: "Need attention", value: attention },
-          { label: "Completed", value: completed },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="bg-surface px-4 py-5 sm:px-6"
-          >
-            <p className="text-sm text-fg-muted">
-              {item.label}
-            </p>
-
-            <p className="mt-2 text-3xl font-semibold leading-none tabular-nums text-fg">
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* TOOLBAR */}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div
-          role="tablist"
-          aria-label="Project view"
-          className="flex gap-0.5 rounded-lg bg-inset p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === "portfolio"}
-            onClick={() => setView("portfolio")}
-            className={`flex h-9 items-center gap-2 rounded-md px-4 text-sm ${
-              view === "portfolio"
-                ? "bg-active font-medium text-fg"
-                : "text-fg-muted hover:text-fg"
-            }`}
-          >
-            <LayoutList size={16} />
-            Portfolio
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === "timeline"}
-            onClick={() => setView("timeline")}
-            className={`flex h-9 items-center gap-2 rounded-md px-4 text-sm ${
-              view === "timeline"
-                ? "bg-active font-medium text-fg"
-                : "text-fg-muted hover:text-fg"
-            }`}
-          >
-            <GanttChartSquare size={16} />
-            Timeline
-          </button>
-        </div>
-
-        <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-          <Search
-            size={17}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted"
-          />
-
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search projects..."
-            className={`${sel} w-full pl-10`}
-          />
-        </div>
-
-        <select
-          value={health}
-          onChange={(e) => setHealth(e.target.value)}
-          aria-label="Filter by project health"
-          className={sel}
-        >
-          <option value="">All health</option>
-
-          {HEALTH_ORDER.map((h) => (
-            <option key={h} value={h}>
-              {HEALTH[h].label}
-            </option>
-          ))}
-        </select>
-
-        {(q || health) && (
-          <button
-            type="button"
-            onClick={() => {
-              setQ("");
-              setHealth("");
-            }}
-            className="h-10 px-2 text-sm text-fg-muted hover:text-fg"
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
-
-      {/* RESULTS */}
-      {shown.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-surface px-5 py-16 text-center">
-          <FolderKanban
-            size={30}
-            className="mx-auto mb-4 text-fg-muted"
-          />
-
-          <h2 className="text-lg font-semibold text-fg">
-            {d.projects.length === 0
-              ? "No projects yet"
-              : "No matching projects"}
-          </h2>
-
-          <p className="mt-2 text-sm text-fg-muted">
-            {d.projects.length === 0
-              ? "Create your first project to start organizing company work."
-              : "Try changing your search or filters."}
-          </p>
-
-          {d.canCreate && d.projects.length === 0 && (
-            <button
-              type="button"
-              onClick={() => setCreating(true)}
-              className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-fg px-5 text-sm font-medium text-app"
-            >
-              <Plus size={16} />
-              Create project
-            </button>
-          )}
-        </div>
+      {rows.length === 0 ? (
+        <div className="py-24 text-center"><p className="text-[16px] text-fg">{all.length === 0 ? "No projects yet" : "No projects match"}</p><p className="mt-1 text-[14px] text-[#7F7A69]">{all.length === 0 ? "A project groups tasks toward one goal and one deadline." : "Try a different search or filter."}</p></div>
       ) : view === "timeline" ? (
-        <Timeline slug={slug} rows={shown} />
+        <Timeline rows={rows} slug={slug} months={months} />
       ) : (
-        <div className="space-y-8">
-          {groups.map((group) => (
-            <section key={group.health}>
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      HEALTH[group.health].dot
-                    }`}
-                  />
-
-                  <h2 className="text-lg font-semibold text-fg">
-                    {HEALTH[group.health].label}
-                  </h2>
-
-                  <span className="text-sm text-fg-muted">
-                    {group.items.length}
+        <div className="overflow-x-auto">
+          <div className="min-w-[900px]">
+            <div className={`grid ${COLS} items-center gap-x-5 border-b border-line px-4 py-3 text-[12.5px] font-medium text-[#7F7A69]`}><span>Project</span><span>Health</span><span>Progress</span><span>Due</span><span>People</span><span /></div>
+            <ul>
+              {rows.map((p) => (
+                <li key={p.id} onClick={() => router.push(`/${slug}/projects/${p.id}`)} className={`group grid ${COLS} cursor-pointer items-center gap-x-5 border-b border-line px-4 py-4 transition-colors hover:bg-hover`}>
+                  <span className="min-w-0"><span className="block truncate text-[14.5px] font-medium text-fg">{p.name}</span><span className="mt-0.5 block truncate text-[13px] text-[#7F7A69]">{p.ownerName}{p.visibility === "PRIVATE" ? " · Private" : ""}</span></span>
+                  <span><HealthMark h={p.health} /></span>
+                  <span><span className="flex items-center gap-3"><span className="h-1 flex-1 overflow-hidden rounded-full bg-active"><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${p.progress}%`, background: HEALTH[p.health].c }} /></span><span className="tabular w-9 text-right text-[13px] text-fg">{p.progress}%</span></span><span className="mt-1 block text-[12.5px] text-[#7F7A69]">{p.done} of {p.total} tasks{p.reason && <span style={{ color: HL.rose }}> · {p.reason}</span>}</span></span>
+                  <span className="text-[13.5px]" style={p.health === "AT_RISK" && new Date(p.dueAt) < new Date() ? { color: HL.rose } : undefined}>{shortDate(p.dueAt)}</span>
+                  <span className="text-[13.5px] text-[#7F7A69]">{p.memberCount}</span>
+                  <span className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" onClick={() => pin(p)} aria-pressed={p.pinned} aria-label={p.pinned ? `Unpin ${p.name}` : `Pin ${p.name}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition-opacity hover:bg-[#303030] ${p.pinned ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}>
+                      <Pin size={16} fill={p.pinned ? HL.blue : "none"} style={{ color: p.pinned ? HL.blue : "#7F7A69" }} />
+                    </button>
                   </span>
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {group.items.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    slug={slug}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
-      {/* CREATE PROJECT MODAL */}
-      {creating && (
-        <ProjectForm
-          mode="create"
-          teams={d.options.teams}
-          owners={d.options.owners}
-          pickOwner={d.meRole === "ADMIN"}
-          onClose={() => setCreating(false)}
-          onDone={(id) => {
-            setCreating(false);
-            router.push(`/${slug}/projects/${id}`);
-          }}
-        />
-      )}
+      {creating && <ProjectForm mode="create" teams={d.options.teams} owners={d.options.owners} pickOwner={d.meRole === "ADMIN"} onClose={() => setCreating(false)} onDone={(id) => router.push(`/${slug}/projects/${id}`)} />}
+      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[90] -translate-x-1/2 rounded-xl bg-[#303030] px-5 py-3 text-[14.5px] font-medium text-[#EDEDED] shadow-pop">{toast}</div>}
     </div>
   );
 }

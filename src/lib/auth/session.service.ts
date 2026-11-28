@@ -76,19 +76,39 @@ export async function rotateSession(token: unknown, client: ClientInfo): Promise
 
   const doc = await AuthSession.findOne({ refreshTokenHash: hashToken(token) });
   if (!doc || doc.revokedAt || doc.expiresAt <= new Date()) throw bad();
+if (doc.rotatedAt) {
+  const elapsed =
+    Date.now() - doc.rotatedAt.getTime();
 
-  if (doc.rotatedAt) {
-    // This token was already exchanged. Outside the grace window it means a stolen copy: end the whole device login.
-    if (Date.now() - doc.rotatedAt.getTime() > ROTATE_GRACE_MS) {
-      await revokeFamily(doc.familyId);
-      console.warn("[auth] refresh token reuse detected for user", String(doc.userId));
-    }
-    throw bad();
+  // Another request recently rotated this token.
+  // Do not clear cookies or revoke the session.
+  if (elapsed <= ROTATE_GRACE_MS) {
+    throw new AuthError(
+      409,
+      "REFRESH_CONFLICT",
+      "Another request is refreshing your session."
+    );
   }
 
-  const claimed = await AuthSession.findOneAndUpdate({ _id: doc._id, rotatedAt: null, revokedAt: null }, { $set: { rotatedAt: new Date() } });
-  if (!claimed) throw bad(); // lost a race with a parallel refresh
+  // Token reuse outside the grace period.
+  await revokeFamily(doc.familyId);
 
+  console.warn(
+    "[auth] refresh token reuse detected for user",
+    String(doc.userId)
+  );
+
+  throw bad();
+}
+
+  const claimed = await AuthSession.findOneAndUpdate({ _id: doc._id, rotatedAt: null, revokedAt: null }, { $set: { rotatedAt: new Date() } });
+if (!claimed) {
+  throw new AuthError(
+    409,
+    "REFRESH_CONFLICT",
+    "Another request is refreshing your session."
+  );
+}
   const user = await User.findById(doc.userId).select("status emailVerifiedAt").lean<{ status?: string; emailVerifiedAt?: Date | null }>();
   if (!user || user.status === "DISABLED" || !user.emailVerifiedAt) {
     await revokeFamily(doc.familyId);

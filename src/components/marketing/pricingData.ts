@@ -1,0 +1,3 @@
+export const FREE = ["Up to 3 people and 1 manager", "Tasks with proof and approval", "Messenger, groups and broadcasts", "Meetings tied to work", "Projects, teams and departments"];
+export const PRO = ["More people and managers", "Reports to Excel, PDF and Word", "Longer audit history", "Higher Assistant limits", "Priority support"];
+export const PRICE = { monthly: 10, yearly: 8, yearlyTotal: 96 };

@@ -8,9 +8,11 @@ import InboxPanel from "./InboxPanel";
 import ResizeHandle from "./ResizeHandle";
 import { useResizable } from "./useResizable";
 import { DUMMY_INBOX, type InboxItem } from "./inboxData";
-
+import SearchModal from "./SearchModal";
+import { useInbox } from "../../hook/inbox/useInbox";
 const SIDEBAR_PINNED_KEY = "argus-sidebar-pinned";
 const INBOX_PINNED_KEY = "argus-inbox-pinned";
+
 
 type Props = {
   slug: string;
@@ -27,7 +29,7 @@ export default function AppShell({ slug, companyName, userName, role, plan, chil
   const inboxOpenRef = useRef(false);
   const inboxPinnedRef = useRef(false);
   const prevPath = useRef(pathname);
-
+const inbox = useInbox();
   const sb = useResizable({ key: "argus-sidebar-w", initial: 240, min: 220, max: 340 });
   const ib = useResizable({ key: "argus-inbox-w", initial: 380, min: 320, max: 520 });
 
@@ -46,7 +48,17 @@ export default function AppShell({ slug, companyName, userName, role, plan, chil
   useEffect(() => {
     inboxPinnedRef.current = inboxPinned;
   }, [inboxPinned]);
-
+  const [searching, setSearching] = useState(false);
+useEffect(() => {
+  const k = (e: KeyboardEvent) => {
+    const el = e.target as HTMLElement;
+    const typing = el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearching(true); }
+    else if (e.key === "/" && !typing) { e.preventDefault(); setSearching(true); }
+  };
+  document.addEventListener("keydown", k);
+  return () => document.removeEventListener("keydown", k);
+}, []);
   /* Load saved choices */
   useEffect(() => {
     try {
@@ -216,6 +228,7 @@ export default function AppShell({ slug, companyName, userName, role, plan, chil
       {/* INBOX (docked when pinned, floating otherwise) */}
       {inboxOpen && (
         <InboxPanel
+          inbox={inbox}
           slug={slug}
           items={items}
           onItemsChange={setItems}
@@ -261,6 +274,7 @@ export default function AppShell({ slug, companyName, userName, role, plan, chil
         </button>
         {children}
       </main>
+      {searching && <SearchModal slug={slug} onClose={() => setSearching(false)} />}
     </div>
   );
 }

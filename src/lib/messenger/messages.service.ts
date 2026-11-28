@@ -16,6 +16,7 @@ import conversationModel from "../../model/conversation.model";
 import { publish } from "../../realtime/publish";
 import { getFile, putFile, removeFile } from "../tasks/storage";
 import { inlineAllowed, inspectFile, MAX_BYTES } from "../tasks/file.rules";
+import { sendPush } from "../push/send";
 
 type MsgDoc = {
   _id: Id; seq: number; conversationId: Id; senderId: Id; text: string; replyToId?: Id | null; fileIds: Id[]; edited: boolean;
@@ -64,10 +65,10 @@ export async function listMessages(me: Me, convId: string, qs: URLSearchParams) 
   const { c, m } = await getConv(me, convId);
   const before = parseInt(qs.get("before") ?? "", 10);
   const limit = 40;
-  const rows = await Message.find({ conversationId: c._id, ...(before > 0 ? { seq: { $lt: before } } : {}) }).sort({ seq: -1 }).limit(limit + 1).lean<MsgDoc[]>();
+  const rows = await messageModel.find({ conversationId: c._id, ...(before > 0 ? { seq: { $lt: before } } : {}) }).sort({ seq: -1 }).limit(limit + 1).lean<MsgDoc[]>();
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit).reverse();
-  const n = await ConversationMember.countDocuments({ conversationId: c._id });
+  const n = await conversationMemberModel.countDocuments({ conversationId: c._id });
   return { messages: await present(c._id, n, page), hasMore, lastReadSeq: m.lastReadSeq };
 }
 
@@ -127,6 +128,8 @@ async function insertMessage(me: Me, c: ConvDoc, input: Input, extraRecipients: 
   const message = await presentOne(c, doc._id);
   const members = Array.from(new Set([...(await memberUserIds(c._id)), ...extraRecipients]));
   await publish(members, "message:new", { convId: sid(c._id), message }); // save first, publish second
+  const others = (await memberUserIds(c._id)).filter((u) => u !== me.userId);
+await sendPush(others, { title: c.kind === "DM" ? me.name : c.name || "New message", body: input.text || "Attachment", data: { link: `/messenger/${c.publicId}` } })
   return message;
 }
 

@@ -142,12 +142,18 @@ export async function getHome(me: Me) {
   const mem = await conversationMemberModel.find({ companyId: me.companyId, userId: me.userId }).distinct("conversationId");
   const bc = await conversationModel.find({ _id: { $in: mem }, kind: "BROADCAST", status: "ACTIVE" }).select("_id name").lean<{ _id: Id; name: string }[]>();
   if (bc.length) {
-    const m = await messageModel.findOne({ conversationId: { $in: bc.map((b) => b._id) }, deletedAt: null }).sort({ createdAt: -1 }).lean<{ _id: Id; conversationId: Id; senderId: Id; text: string; createdAt: Date; requireAck: boolean; ackedBy: Id[] }>();
+    const fresh = new Date(now.getTime() - 3 * DAY); // older than 3 days is not news any more
+    const m = await messageModel.findOne({ conversationId: { $in: bc.map((b) => b._id) }, deletedAt: null, createdAt: { $gte: fresh } }).sort({ createdAt: -1 }).lean<{ _id: Id; conversationId: Id; senderId: Id; text: string; createdAt: Date; requireAck: boolean; ackedBy: Id[] }>();
     if (m) {
       const total = Math.max(0, (await conversationMemberModel.countDocuments({ conversationId: m.conversationId })) - 1);
       const nm = await names([m.senderId]);
-      announcement = { convId: sid(m.conversationId), msgId: sid(m._id), title: bc.find((b) => sid(b._id) === sid(m.conversationId))?.name ?? "Announcement", from: nm.get(sid(m.senderId)) ?? "Someone", text: m.text.slice(0, 240), at: m.createdAt,
-        needsAck: m.requireAck && sid(m.senderId) !== me.userId && !m.ackedBy.some((a) => sid(a) === me.userId), acked: m.ackedBy.length, total };
+      const acked = m.ackedBy.some((a) => sid(a) === me.userId);
+      const mine = sid(m.senderId) === me.userId;
+      // someone who already acknowledged does not need to see it again
+      if (!(m.requireAck && acked && !mine)) {
+        announcement = { convId: sid(m.conversationId), msgId: sid(m._id), title: bc.find((b) => sid(b._id) === sid(m.conversationId))?.name ?? "Announcement", from: nm.get(sid(m.senderId)) ?? "Someone", text: m.text.slice(0, 240), at: m.createdAt,
+          needsAck: m.requireAck && !mine && !acked, acked: m.ackedBy.length, total, canRemove: mine || me.role === "ADMIN" } as typeof announcement & { canRemove: boolean };
+      }
     }
   }
 

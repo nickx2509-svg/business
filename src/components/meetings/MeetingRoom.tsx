@@ -1,241 +1,170 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { DisconnectReason, Room, RoomEvent, Track, type Participant } from "livekit-client";
-import { FileText, Hand, Image as ImageIcon, MessageSquare, Mic, MicOff, MonitorOff, MonitorUp, NotebookPen, PhoneOff, Plus, Trash2, Users, Video, VideoOff, BadgeCheck, X } from "lucide-react";
-import { taskApi, useTask } from "../../hook/useTask"
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Track, type Participant } from "livekit-client";
+import { BadgeCheck, Link2, MessageSquare, Mic, MicOff, MonitorOff, MonitorUp, NotebookPen, PhoneOff, Users, Video, VideoOff, X } from "lucide-react";
+import SlidingTabs from "../ui/SlidingTabs";
+import { BLUE, DockBtn, MUTED, Tile, Vid } from "./roomUi";
+import { ChatPanel, NotesPanel, PeoplePanel, WorkPanel } from "./roomPanels";
+import { useRoom, uidOf, type EndKind } from "../../hook/meetings/useRoom";
 import { meetingApi, type Detail } from "../../hook/meetings/useMeetings";
+import { useRealtime } from "../../hook/messenger/useRealtime";
 import { toFailure } from "../../lib/api/api-client";
 import { mmss } from "./meetingUi";
 
-export function Dark({ name, size = 40 }: { name: string; size?: number }) {
-  return <span style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }} className="flex shrink-0 items-center justify-center rounded-full bg-white/[0.14] font-medium text-white">{(Array.from(name.trim())[0] ?? "?").toUpperCase()}</span>;
-}
+type Props = { url: string; token: string; detail: Detail; meId: string; startMic: boolean; startCam: boolean; shareLink: string; refresh: () => void; onExit: (k: EndKind, why?: string) => void };
+type PanelId = "people" | "chat" | "work" | "notes";
 
-function Vid({ track, mirror, fit = "cover" }: { track?: Track; mirror?: boolean; fit?: "cover" | "contain" }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => { const el = ref.current; if (!el || !track) return; track.attach(el); return () => { track.detach(el); }; }, [track]);
-  return <video ref={ref} autoPlay playsInline muted className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} style={mirror ? { transform: "scaleX(-1)" } : undefined} />;
-}
+export default function MeetingRoom({ url, token, detail, meId, startMic, startCam, shareLink, refresh, onExit }: Props) {
+  const r = useRoom({ url, token, mic: startMic, cam: startCam, me: meId, onEnd: onExit });
+  const [panel, setPanel] = useState<PanelId | null>(detail.task ? "work" : null);
+  const [seconds, setSeconds] = useState(0);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [notes, setNotes] = useState(detail.notes);
+  const [toast, setToast] = useState<string | null>(null);
+  const [idle, setIdle] = useState(false);
+  const leaveRef = useRef<HTMLDivElement>(null);
 
-function Tile({ p, compact }: { p: Participant; compact?: boolean }) {
-  const cam = p.getTrackPublication(Track.Source.Camera);
-  const mic = p.getTrackPublication(Track.Source.Microphone);
-  const showVideo = !!cam?.track && !cam.isMuted;
-  const muted = !mic || mic.isMuted;
-  return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl bg-[#232323] ${compact ? "h-full w-[200px] shrink-0" : "h-full w-full"} ${p.isSpeaking ? "ring-2 ring-[#9DB07A]" : "ring-1 ring-white/10"}`}>
-      {showVideo ? <Vid track={cam!.track} mirror={p.isLocal} /> : <Dark name={p.name || "?"} size={compact ? 46 : 84} />}
-      <div className="absolute bottom-2.5 left-2.5 flex max-w-[85%] items-center gap-2 rounded-md bg-black/55 px-2.5 py-1 text-[14px] text-white">
-        {muted && <MicOff size={13} strokeWidth={2} className="shrink-0 text-[#E6A08A]" />}
-        <span className="truncate">{p.isLocal ? `${p.name} (you)` : p.name}</span>
+  useEffect(() => { const t = setInterval(() => setSeconds((s) => s + 1), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2800); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (panel === "chat") r.seen(); }, [panel, r.chat.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const f = (e: MouseEvent) => { if (leaveOpen && !leaveRef.current?.contains(e.target as Node)) setLeaveOpen(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, [leaveOpen]);
+
+  /* the header and dock fade after 4 seconds of stillness, and never while a menu or panel is open */
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const wake = () => { setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), 4000); };
+    wake();
+    ["mousemove", "mousedown", "keydown", "touchstart"].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+    return () => { clearTimeout(t); ["mousemove", "mousedown", "keydown", "touchstart"].forEach((ev) => window.removeEventListener(ev, wake)); };
+  }, []);
+  const hide = idle && !panel && !leaveOpen && r.state === "live";
+
+  useRealtime({
+    "meeting:notes": ((p: { id: string; notes: string }) => { if (p.id === detail.id && !detail.isHost) setNotes(p.notes); }) as never,
+    "meeting:update": ((p: { id: string }) => { if (p.id === detail.id) refresh(); }) as never,
+  }, refresh);
+
+  const room = r.room;
+  const lp = room?.localParticipant;
+  const everyone: Participant[] = room ? [room.localParticipant, ...Array.from(room.remoteParticipants.values())] : [];
+  const self = everyone.find((p) => p.isLocal);
+  const others = everyone.filter((p) => !p.isLocal);
+  const sharer = everyone.find((p) => { const s = p.getTrackPublication(Track.Source.ScreenShare); return !!s?.track && !s.isMuted; });
+  const mic = lp?.isMicrophoneEnabled ?? false, cam = lp?.isCameraEnabled ?? false, share = lp?.isScreenShareEnabled ?? false;
+  const open = useCallback((id: PanelId) => setPanel((c) => (c === id ? null : id)), []);
+
+  const toggle = useCallback(async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { setToast(e instanceof Error && /permission|denied|notallowed/i.test(e.message) ? "Allow access in your browser first." : "That did not work."); } }, []);
+  const copy = async () => { try { await navigator.clipboard.writeText(shareLink); setToast("Meeting link copied"); } catch { setToast("Could not copy the link"); } };
+  const endAll = async () => { try { await meetingApi.end(detail.id); r.leave("ended"); } catch (e) { setToast(toFailure(e).message); } };
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "m" && lp) toggle(() => lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled));
+      else if (key === "v" && lp) toggle(() => lp.setCameraEnabled(!lp.isCameraEnabled));
+      else if (key === "c") open("chat");
+      else if (key === "p") open("people");
+      else if (key === "escape") { setPanel(null); setLeaveOpen(false); }
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [lp, toggle, open]);
+
+  const people = detail.members.map((m) => {
+    const p = everyone.find((x) => uidOf(x.identity) === m.id);
+    const mp = p?.getTrackPublication(Track.Source.Microphone);
+    return { id: m.id, name: m.name, isHost: m.isHost, here: !!p, joined: m.joined, muted: !mp || mp.isMuted };
+  });
+  const tabs: { id: PanelId; label: string; count?: number }[] = [
+    { id: "people", label: "People", count: everyone.length }, { id: "chat", label: "Chat", count: panel === "chat" ? undefined : r.unread || undefined },
+    ...(detail.task ? [{ id: "work" as const, label: "Work" }] : []), { id: "notes", label: "Notes" },
+  ];
+
+  let stage: React.ReactNode;
+  if (r.state === "error") {
+    stage = (
+      <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-[22px] font-semibold">Could not connect to the call</p>
+        <p className={`max-w-md text-[15px] leading-6 ${MUTED}`}>{r.errorMsg ?? "Check your internet connection and try again."}</p>
+        <div className="flex gap-2"><button type="button" onClick={r.retry} className="btn-solid">Try again</button><button type="button" onClick={() => r.leave("lost")} className="btn-quiet">Back</button></div>
       </div>
-    </div>
-  );
-}
-
-const ctl = "flex h-12 w-12 items-center justify-center rounded-full transition-colors duration-100";
-const idle = "bg-white/[0.10] text-white hover:bg-white/[0.18]";
-const lit = "bg-white text-[#161616] hover:bg-white/90";
-const input = "w-full rounded-lg border border-white/10 bg-white/[0.05] px-3.5 text-[15px] text-white outline-none placeholder:text-[#6F6F6F] focus:border-white/25";
-
-/* ---------- Work panel: the real task, its proof, and the real verify buttons ---------- */
-function WorkPanel({ taskId, notify }: { taskId: string; notify: (m: string) => void }) {
-  const t = useTask(taskId);
-  const [pending, setPending] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const d = t.detail;
-  if (!d) return <p className="text-[15px] text-[#9A9A9A]">{t.loading ? "Loading the task…" : t.error ?? "Task not available."}</p>;
-  const proofs = d.files.filter((f) => f.kind === "PROOF");
-
-  const run = async (id: string, needsNote: boolean) => {
-    if (needsNote && pending !== id) return setPending(id);
-    try { await taskApi.transition(d.task.id, id, needsNote ? note : ""); notify("Done"); setPending(null); setNote(""); t.refresh(); }
-    catch (e) { notify(toFailure(e).message); }
-  };
-  return (
-    <div className="space-y-5">
-      <div className="rounded-xl border border-white/10 p-4">
-        <p className="font-mono text-[13px] text-[#8E8E8E]">{d.task.key}</p>
-        <p className="mt-1 text-[17px] font-semibold">{d.task.title}</p>
-        <p className="mt-2 text-[14.5px] text-[#B5B5B5]">{d.task.assignee.name} · {d.task.status.toLowerCase().replace(/_/g, " ")}</p>
+    );
+  } else if (!room || r.state === "connecting") {
+    stage = <div className="flex h-full flex-col items-center justify-center gap-4" role="status"><span className="flex gap-1.5">{[0, 1, 2].map((i) => <i key={i} className="h-2 w-2 animate-pulse rounded-full" style={{ background: BLUE, animationDelay: `${i * 160}ms` }} />)}</span><p className={`text-[15px] ${MUTED}`}>Joining the call…</p></div>;
+  } else if (sharer) {
+    stage = (
+      <div className="flex h-full flex-col gap-3">
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black" style={{ boxShadow: "0 0 0 1px rgba(255,255,255,.06)" }}>
+          <Vid track={sharer.getTrackPublication(Track.Source.ScreenShare)?.track} fit="contain" />
+          <span className="absolute left-3 top-3 rounded-lg bg-black/60 px-3 py-1.5 text-[13px] font-medium backdrop-blur-sm">{sharer.isLocal ? "You are sharing your screen" : `${sharer.name} is sharing`}</span>
+        </div>
+        <div className="flex h-[104px] shrink-0 gap-3 overflow-x-auto">{everyone.map((p) => <Tile key={p.identity} p={p} small />)}</div>
       </div>
-      <div>
-        <p className="mb-2 text-[14px] text-[#8E8E8E]">Submitted proof</p>
-        {proofs.length === 0 ? <p className="rounded-lg border border-dashed border-white/10 px-3 py-5 text-center text-[14.5px] text-[#7E7E7E]">No proof files.</p> : (
-          <ul className="space-y-2">{proofs.map((f) => (
-            <li key={f.id}><a href={taskApi.fileUrl(d.task.id, f.id)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-white/10 px-3.5 py-3 hover:bg-white/[0.06]">
-              {f.mime.startsWith("image/") ? <ImageIcon size={18} strokeWidth={1.5} className="text-[#9A9A9A]" /> : <FileText size={18} strokeWidth={1.5} className="text-[#9A9A9A]" />}
-              <span className="min-w-0 flex-1 truncate text-[15px]">{f.name}</span></a></li>))}</ul>
+    );
+  } else if (everyone.length === 1 && self) {
+    stage = (
+      <div className="relative mx-auto flex h-full max-w-[1000px] items-center"><div className="aspect-video max-h-full w-full"><Tile p={self} /></div>
+        <p className="absolute inset-x-0 bottom-3 text-center text-[14px] text-[#EDEDED]">Waiting for others. <button type="button" onClick={copy} className="underline underline-offset-4">Copy the invite link</button></p></div>
+    );
+  } else if (everyone.length === 2 && self && others[0]) {
+    stage = <div className="relative mx-auto h-full max-w-[1400px]"><Tile p={others[0]} /><div className="absolute bottom-4 right-4 z-10 h-[118px] w-[196px] shadow-[0_14px_34px_-12px_rgba(0,0,0,.85)] sm:h-[132px] sm:w-[224px]"><Tile p={self} pip /></div></div>;
+  } else {
+    const cols = everyone.length <= 4 ? 2 : everyone.length <= 9 ? 3 : 4;
+    stage = <div className="grid h-full gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)" }}>{everyone.map((p) => <Tile key={p.identity} p={p} />)}</div>;
+  }
+
+  const live = r.state === "live";
+  return (
+    <div className="fixed inset-0 z-[65] overflow-hidden bg-[#141414] text-[#EDEDED]">
+      <header className={`absolute inset-x-0 top-0 z-30 flex h-14 items-center gap-4 bg-gradient-to-b from-[#141414] to-transparent px-5 transition-opacity duration-300 ${hide ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+        <span className="flex w-32 items-center gap-2 text-[13px] font-medium" style={{ color: live ? BLUE : "#8C887B" }}><i className="h-2 w-2 rounded-full" style={{ background: live ? BLUE : "#5A5D61" }} />{live ? "Live" : r.state === "reconnecting" ? "Reconnecting…" : r.state === "error" ? "Not connected" : "Connecting…"}</span>
+        <h1 className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold">{detail.title}</h1>
+        <span className="flex w-32 items-center justify-end gap-3"><span className="tabular text-[13px] text-[#8C887B]">{mmss(seconds)}</span>
+          <button type="button" onClick={copy} aria-label="Copy meeting link" title="Copy meeting link" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#B5B5B5] transition-colors hover:bg-[#2E2E2E] hover:text-[#EDEDED]"><Link2 size={17} /></button></span>
+      </header>
+
+      <div className="absolute inset-0 flex">
+        <main className="min-w-0 flex-1 px-3 pb-28 pt-14 md:px-5">{stage}</main>
+        {panel && (
+          <aside aria-label="Meeting panel" className="z-40 flex w-[min(92vw,390px)] shrink-0 flex-col border-l border-white/[0.07] bg-[#191919] pb-24 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-[-20px_0_50px_-20px_rgba(0,0,0,.8)]">
+            <div className="flex shrink-0 items-center gap-2 px-4 py-3"><div className="min-w-0 flex-1 overflow-x-auto"><SlidingTabs label="Meeting panel" value={panel} onChange={setPanel} items={tabs} /></div>
+              <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${MUTED} hover:bg-[#2E2E2E] hover:text-[#EDEDED]`}><X size={18} /></button></div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-2">
+              {panel === "people" && <PeoplePanel people={people} />}
+              {panel === "chat" && <ChatPanel lines={r.chat} send={r.sendChat} />}
+              {panel === "work" && detail.task && <WorkPanel taskId={detail.task.id} say={setToast} />}
+              {panel === "notes" && <NotesPanel detail={detail} notes={notes} setNotes={setNotes} refresh={refresh} say={setToast} />}
+            </div>
+          </aside>
         )}
       </div>
-      {pending ? (
-        <div className="space-y-2">
-          <textarea autoFocus value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1000} placeholder="What needs to change?" aria-label="What needs to change" className={`${input} resize-none py-2.5`} />
-          <div className="flex gap-2"><button type="button" onClick={() => setPending(null)} className="h-11 flex-1 rounded-lg text-[15px] text-[#B5B5B5] hover:bg-white/[0.07]">Cancel</button><button type="button" onClick={() => run(pending, true)} className="h-11 flex-1 rounded-lg bg-[#C9694A] text-[15px] font-medium text-white">Send back</button></div>
-        </div>
-      ) : d.actions.length ? (
-        <div className="flex flex-wrap gap-2">{d.actions.map((a) => <button key={a.id} type="button" onClick={() => run(a.id, a.needsNote)} className={`h-11 flex-1 rounded-lg px-4 text-[15px] font-medium ${a.tone === "primary" ? "bg-white text-[#161616]" : "border border-white/15 hover:bg-white/[0.07]"}`}>{a.label}</button>)}</div>
-      ) : <p className="text-[14.5px] leading-5 text-[#8E8E8E]">Nothing for you to do on this task.</p>}
-    </div>
-  );
-}
 
-/* ---------- Notes and action items ---------- */
-function NotesPanel({ detail, refresh, notify }: { detail: Detail; refresh: () => void; notify: (m: string) => void }) {
-  const [notes, setNotes] = useState(detail.notes);
-  const [text, setText] = useState("");
-  const [who, setWho] = useState(detail.members[0]?.id ?? "");
-  const first = useRef(true);
-
-  useEffect(() => {
-    if (!detail.isHost) return;
-    if (first.current) { first.current = false; return; }
-    const t = setTimeout(() => meetingApi.update(detail.id, { notes }).catch((e) => notify(toFailure(e).message)), 800); // saves 0.8 s after you stop typing
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notes]);
-
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { notify(toFailure(e).message); } };
-  return (
-    <div className="space-y-6">
-      <div>
-        <label htmlFor="mt-notes" className="mb-2 block text-[14px] text-[#8E8E8E]">{detail.isHost ? "Notes (saved automatically)" : "Notes from the host"}</label>
-        <textarea id="mt-notes" value={detail.isHost ? notes : detail.notes} readOnly={!detail.isHost} onChange={(e) => setNotes(e.target.value)} rows={7} maxLength={5000} placeholder={detail.isHost ? "Decisions, numbers, anything worth keeping" : "The host has not written notes yet."} className={`${input} resize-none py-3`} />
-      </div>
-      <div>
-        <p className="mb-2 text-[14px] text-[#8E8E8E]">Action items · {detail.actions.length}</p>
-        {detail.actions.length > 0 && <ul className="mb-3 divide-y divide-white/10 rounded-lg border border-white/10">{detail.actions.map((a) => (
-          <li key={a.id} className="flex items-center gap-2 px-3.5 py-3 text-[15px]"><span className="min-w-0 flex-1 truncate">{a.text}</span><span className="text-[13.5px] text-[#8E8E8E]">{a.assignee.split(" ")[0]}</span>
-            {a.canRemove && <button type="button" onClick={() => act(() => meetingApi.update(detail.id, { removeAction: a.id }))} aria-label="Remove item" className="text-[#8E8E8E] hover:text-white"><Trash2 size={15} strokeWidth={1.7} /></button>}</li>))}</ul>}
-        <form onSubmit={(e) => { e.preventDefault(); if (text.trim().length < 2) return; act(async () => { await meetingApi.update(detail.id, { addAction: { text, assigneeId: who } }); setText(""); }); }} className="space-y-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Who needs to do what?" aria-label="Action item" className={`${input} h-11`} />
-          <div className="flex gap-2">
-            <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Assign to" className={`${input} h-11 flex-1`}>{detail.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-            <button type="submit" disabled={text.trim().length < 2} className="flex h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-[15px] font-medium text-[#161616] disabled:opacity-40"><Plus size={15} strokeWidth={2} /> Add</button>
-          </div>
-        </form>
-        <p className="mt-2 text-[13px] leading-5 text-[#7E7E7E]">After the call, the host can turn these into tasks.</p>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- The room ---------- */
-type Props = { url: string; token: string; detail: Detail; startMic: boolean; startCam: boolean; shareLink: string; refresh: () => void; onExit: (endedByHost: boolean) => void };
-
-export default function MeetingRoom({ url, token, detail, startMic, startCam, shareLink, refresh, onExit }: Props) {
-  const [room] = useState(() => new Room({ adaptiveStream: true, dynacast: true }));
-  const [, setTick] = useState(0);
-  const [state, setState] = useState<"connecting" | "live" | "error">("connecting");
-  const [seconds, setSeconds] = useState(0);
-  const [panel, setPanel] = useState<"people" | "work" | "notes" | null>(detail.task ? "work" : null);
-  const [leaveOpen, setLeaveOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const exit = useRef(onExit);
-  exit.current = onExit;
-
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
-  useEffect(() => { const t = setInterval(() => setSeconds((s) => s + 1), 1000); return () => clearInterval(t); }, []);
-
-  useEffect(() => {
-    let off = false;
-    const bump = () => setTick((n) => n + 1);
-    room.on(RoomEvent.TrackSubscribed, (track) => {
-      if (track.kind === Track.Kind.Audio) { const el = track.attach(); el.style.display = "none"; document.body.appendChild(el); } // remote audio must be in the page to be heard
-      bump();
-    });
-    room.on(RoomEvent.TrackUnsubscribed, (track) => { track.detach().forEach((e) => e.remove()); bump(); });
-    [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted, RoomEvent.ActiveSpeakersChanged, RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.TrackPublished]
-      .forEach((ev) => room.on(ev as RoomEvent.TrackMuted, bump));
-    room.on(RoomEvent.Disconnected, (reason) => { if (!off) exit.current(reason === DisconnectReason.ROOM_DELETED); });
-
-    room.connect(url, token).then(async () => {
-      if (off) return;
-      setState("live");
-      await room.localParticipant.setMicrophoneEnabled(startMic).catch(() => undefined);
-      await room.localParticipant.setCameraEnabled(startCam).catch(() => undefined);
-      setTick((n) => n + 1);
-    }).catch(() => !off && setState("error"));
-
-    return () => { off = true; room.removeAllListeners(); room.disconnect(); document.querySelectorAll("audio[data-lk-audio]").forEach((e) => e.remove()); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const lp = room.localParticipant;
-  const everyone: Participant[] = [lp, ...Array.from(room.remoteParticipants.values())];
-  const sharer = everyone.find((p) => { const s = p.getTrackPublication(Track.Source.ScreenShare); return !!s?.track && !s.isMuted; });
-  const cols = everyone.length <= 1 ? 1 : everyone.length <= 4 ? 2 : everyone.length <= 9 ? 3 : 4;
-
-  const toggle = async (fn: () => Promise<unknown>) => { try { await fn(); setTick((n) => n + 1); } catch (e) { setToast(e instanceof Error && /permission|denied/i.test(e.message) ? "Allow access in your browser first." : "That did not work."); } };
-  const copy = async () => { try { await navigator.clipboard.writeText(shareLink); setToast("Meeting link copied"); } catch { setToast("Could not copy the link"); } };
-  const endAll = async () => { try { await meetingApi.end(detail.id); } catch (e) { setToast(toFailure(e).message); return; } room.disconnect(); };
-  const joined = new Set(everyone.map((p) => p.identity));
-  const tab = (id: "people" | "work" | "notes", l: string, I: typeof Users) => <button type="button" onClick={() => setPanel((c) => (c === id ? null : id))} aria-pressed={panel === id} aria-label={l} title={l} className={`${ctl} ${panel === id ? lit : idle}`}><I size={20} strokeWidth={1.7} /></button>;
-
-  return (
-    <div className="fixed inset-0 z-[65] flex bg-[#161616] text-white">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-4 px-5">
-          <div className="min-w-0 flex-1"><h1 className="truncate text-[18px] font-semibold">{detail.title}</h1><p className="tabular text-[14px] text-[#8E8E8E]">{mmss(seconds)} · {everyone.length} in the call · code {detail.code}</p></div>
-          <button type="button" onClick={copy} className="h-10 rounded-lg bg-white/[0.08] px-4 text-[14.5px] hover:bg-white/[0.14]">Copy link</button>
-        </header>
-
-        <div className="relative min-h-0 flex-1 px-5 pb-3">
-          {state === "connecting" && <div className="flex h-full items-center justify-center text-[16px] text-[#9A9A9A]">Connecting…</div>}
-          {state === "error" && <div className="flex h-full flex-col items-center justify-center gap-3 text-center"><p className="text-[18px]">Could not connect to the call.</p><button type="button" onClick={() => exit.current(false)} className="h-11 rounded-lg bg-white px-5 text-[15px] font-medium text-[#161616]">Back to meetings</button></div>}
-          {state === "live" && (sharer ? (
-            <div className="flex h-full flex-col gap-3">
-              <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black ring-1 ring-white/10"><Vid track={sharer.getTrackPublication(Track.Source.ScreenShare)?.track} fit="contain" /><span className="absolute left-3 top-3 rounded-lg bg-black/60 px-3 py-1.5 text-[14px]">{sharer.isLocal ? "You are sharing your screen" : `${sharer.name} is sharing`}</span></div>
-              <div className="flex h-[120px] shrink-0 gap-3 overflow-x-auto">{everyone.map((p) => <Tile key={p.identity} p={p} compact />)}</div>
-            </div>
-          ) : (
-            <div className="grid h-full gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)" }}>{everyone.map((p) => <Tile key={p.identity} p={p} />)}</div>
-          ))}
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 px-5 pb-6 pt-2">
-          <button type="button" onClick={() => toggle(() => lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled))} aria-pressed={!lp.isMicrophoneEnabled} aria-label={lp.isMicrophoneEnabled ? "Mute" : "Unmute"} title={lp.isMicrophoneEnabled ? "Mute" : "Unmute"} className={`${ctl} ${lp.isMicrophoneEnabled ? idle : lit}`}>{lp.isMicrophoneEnabled ? <Mic size={20} strokeWidth={1.7} /> : <MicOff size={20} strokeWidth={1.7} />}</button>
-          <button type="button" onClick={() => toggle(() => lp.setCameraEnabled(!lp.isCameraEnabled))} aria-pressed={!lp.isCameraEnabled} aria-label={lp.isCameraEnabled ? "Turn camera off" : "Turn camera on"} title="Camera" className={`${ctl} ${lp.isCameraEnabled ? idle : lit}`}>{lp.isCameraEnabled ? <Video size={20} strokeWidth={1.7} /> : <VideoOff size={20} strokeWidth={1.7} />}</button>
-          <button type="button" onClick={() => toggle(() => lp.setScreenShareEnabled(!lp.isScreenShareEnabled))} aria-pressed={lp.isScreenShareEnabled} aria-label={lp.isScreenShareEnabled ? "Stop sharing" : "Share screen"} title="Share screen" className={`${ctl} ${lp.isScreenShareEnabled ? lit : idle}`}>{lp.isScreenShareEnabled ? <MonitorOff size={20} strokeWidth={1.7} /> : <MonitorUp size={20} strokeWidth={1.7} />}</button>
-          <span className="mx-1 hidden h-7 w-px bg-white/10 sm:block" />
-          {tab("people", "People", Users)}
-          {detail.task && tab("work", "Work", BadgeCheck)}
-          {tab("notes", "Notes and actions", NotebookPen)}
-          <span className="mx-1 hidden h-7 w-px bg-white/10 sm:block" />
-          <div className="relative">
-            <button type="button" onClick={() => setLeaveOpen((v) => !v)} aria-haspopup="menu" aria-expanded={leaveOpen} aria-label="Leave" title="Leave" className={`${ctl} bg-[#C9694A] text-white hover:bg-[#B85C3F]`}><PhoneOff size={20} strokeWidth={1.8} /></button>
+      <div className={`pointer-events-none absolute inset-x-0 bottom-5 z-50 flex justify-center px-3 transition-all duration-300 ${hide ? "translate-y-4 opacity-0" : "opacity-100"}`}>
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-[#232323]/95 p-1.5 shadow-[0_18px_50px_-18px_rgba(0,0,0,.9)] ring-1 ring-white/[0.06] backdrop-blur">
+          <DockBtn label={mic ? "Mute (M)" : "Unmute (M)"} off={!mic} onClick={() => lp && toggle(() => lp.setMicrophoneEnabled(!mic))}>{mic ? <Mic size={20} /> : <MicOff size={20} />}</DockBtn>
+          <DockBtn label={cam ? "Turn camera off (V)" : "Turn camera on (V)"} off={!cam} onClick={() => lp && toggle(() => lp.setCameraEnabled(!cam))}>{cam ? <Video size={20} /> : <VideoOff size={20} />}</DockBtn>
+          <DockBtn label={share ? "Stop sharing" : "Share screen"} on={share} hideSm onClick={() => lp && toggle(() => lp.setScreenShareEnabled(!share))}>{share ? <MonitorOff size={20} /> : <MonitorUp size={20} />}</DockBtn>
+          <span className="mx-1.5 h-7 w-px bg-white/10" />
+          <DockBtn label="People (P)" on={panel === "people"} onClick={() => open("people")}><Users size={20} /></DockBtn>
+          <DockBtn label="Chat (C)" on={panel === "chat"} dot={r.unread > 0 && panel !== "chat"} onClick={() => open("chat")}><MessageSquare size={20} /></DockBtn>
+          {detail.task && <DockBtn label="Work under review" on={panel === "work"} onClick={() => open("work")}><BadgeCheck size={20} /></DockBtn>}
+          <DockBtn label="Notes and actions" on={panel === "notes"} onClick={() => open("notes")}><NotebookPen size={20} /></DockBtn>
+          <span className="mx-1.5 h-7 w-px bg-white/10" />
+          <div ref={leaveRef} className="relative">
+            <button type="button" onClick={() => setLeaveOpen((v) => !v)} aria-haspopup="menu" aria-expanded={leaveOpen} className="flex h-12 items-center gap-2 rounded-xl bg-[#EFEFEF] px-4 text-[15px] font-semibold text-[#1F1F1F] transition-colors hover:bg-[#D7D7D7]"><PhoneOff size={18} /> Leave</button>
             {leaveOpen && (
-              <div role="menu" className="absolute bottom-full right-0 mb-2 w-56 rounded-xl border border-white/10 bg-[#191919] p-1.5">
-                <button type="button" role="menuitem" onClick={() => room.disconnect()} className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] text-[#D2D2D2] hover:bg-white/[0.07]">Leave meeting</button>
-                {detail.isHost && <button type="button" role="menuitem" onClick={endAll} className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] text-[#E6A08A] hover:bg-white/[0.07]">End for everyone</button>}
+              <div role="menu" className="absolute bottom-full right-0 mb-2 w-56 rounded-xl bg-[#303030] p-1.5 shadow-[0_18px_50px_-18px_rgba(0,0,0,.9)]">
+                <button type="button" role="menuitem" onClick={() => r.leave("left")} className="flex h-10 w-full items-center rounded-lg px-3 text-[14.5px] font-medium hover:bg-[#4F4F4F]">Leave meeting</button>
+                {detail.isHost && <button type="button" role="menuitem" onClick={endAll} className="flex h-10 w-full items-center rounded-lg px-3 text-[14.5px] font-medium text-[#DE6E78] hover:bg-[#4F4F4F]">End for everyone</button>}
               </div>
             )}
           </div>
         </div>
       </div>
-
-      {panel && (
-        <aside aria-label="Meeting panel" className="absolute inset-y-0 right-0 z-20 flex w-full max-w-[400px] flex-col border-l border-white/10 bg-[#1C1C1C] lg:static lg:z-auto lg:w-[380px] lg:max-w-none lg:shrink-0">
-          <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-5">
-            <h2 className="flex-1 text-[17px] font-semibold">{{ people: "People", work: "Work", notes: "Notes and actions" }[panel]}</h2>
-            <button type="button" onClick={() => setPanel(null)} aria-label="Close panel" className="flex h-10 w-10 items-center justify-center rounded-lg text-[#8E8E8E] hover:bg-white/[0.08] hover:text-white"><X size={18} strokeWidth={1.6} /></button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            {panel === "people" && (
-              <ul className="space-y-1">
-                {detail.members.map((m) => { const here = joined.has(m.id); const p = everyone.find((x) => x.identity === m.id); const muted = !p?.getTrackPublication(Track.Source.Microphone) || p.getTrackPublication(Track.Source.Microphone)?.isMuted; return (
-                  <li key={m.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5"><Dark name={m.name} size={36} />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-[16px]">{m.name}{m.isHost && <span className="ml-2 text-[13px] text-[#9DB07A]">Host</span>}</span><span className="block text-[13.5px] text-[#8E8E8E]">{here ? "In the call" : m.joined ? "Left" : "Not joined yet"}</span></span>
-                    {here && muted && <MicOff size={15} strokeWidth={1.8} className="text-[#E6A08A]" aria-label="Muted" />}</li>); })}
-              </ul>
-            )}
-            {panel === "work" && detail.task && <WorkPanel taskId={detail.task.id} notify={setToast} />}
-            {panel === "notes" && <NotesPanel detail={detail} refresh={refresh} notify={setToast} />}
-          </div>
-        </aside>
-      )}
-      {toast && <div role="status" className="fixed bottom-28 left-1/2 z-[90] -translate-x-1/2 rounded-lg bg-white px-5 py-3 text-[15px] font-medium text-[#161616]">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 rounded-xl bg-[#303030] px-5 py-3 text-[14.5px] font-medium shadow-pop">{toast}</div>}
     </div>
   );
 }

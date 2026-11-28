@@ -46,18 +46,18 @@ export default function MessengerView({ slug, meId, meName }: Props) {
   const canBroadcast = audiences.length > 0;
 
   return (
-    <div className="flex h-[calc(100dvh-52px)] min-h-[480px] border-t border-line">
-      <aside className={`${mobileThread ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-line md:w-[360px]`}>
+    <div className="flex h-[calc(100dvh-52px)] min-h-[480px] border-t border-[var(--line)] bg-[var(--app-bg)] font-semibold">
+      <aside className={`${mobileThread ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-[var(--line)] bg-[var(--sidebar)] md:w-[380px]`}>
         {m.error && (
-          <div role="alert" className="mx-5 mb-2 mt-4 rounded-lg bg-clay-soft px-4 py-3 text-[14.5px] text-clay">
+          <div role="alert" className="mx-4 mb-2 mt-4 rounded-xl border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-4 py-3 text-[13.5px] font-bold text-[var(--danger)] shadow-xs">
             {m.error}
-            <button type="button" onClick={m.reload} className="ml-2 underline">Retry</button>
+            <button type="button" onClick={m.reload} className="ml-2 underline underline-offset-2">Retry</button>
           </div>
         )}
         <ConversationList convs={m.convs} activeId={m.activeId} loading={m.loading} query={query} onQuery={setQuery} onSelect={select} onNew={setModal} canBroadcast={canBroadcast} live={m.status === "live"} />
       </aside>
 
-      <main className={`${mobileThread ? "flex" : "hidden md:flex"} min-w-0 flex-1`}>
+      <main className={`${mobileThread ? "flex" : "hidden md:flex"} min-w-0 flex-1 bg-[var(--surface)]`}>
         {m.activeId && detail ? (
           <Thread key={detail.id} detail={detail} thread={m.threads[detail.id]} meId={meId} nameOf={nameOf} online={!!active?.online}
             draft={drafts[detail.id] ?? ""} onDraft={(t) => setDrafts((d) => ({ ...d, [detail.id]: t }))}
@@ -69,8 +69,13 @@ export default function MessengerView({ slug, meId, meName }: Props) {
             edit={m.edit} remove={m.remove} react={m.react} acknowledge={m.acknowledge} />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <MessageSquare size={36} strokeWidth={1.2} className="text-fg-muted" />
-            <div><p className="text-[20px] font-semibold text-fg">{m.activeId ? "Loading…" : "Select a conversation"}</p><p className="mt-1.5 text-[16px] text-fg-muted">Pick a chat on the left, or press New to message someone.</p></div>
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--inset)] text-[var(--fg-muted)] shadow-xs">
+              <MessageSquare size={28} strokeWidth={2.2} />
+            </div>
+            <div>
+              <p className="text-[18px] font-extrabold tracking-tight text-[var(--fg)]">{m.activeId ? "Loading conversation…" : "No conversation selected"}</p>
+              <p className="mt-1 text-[13.5px] font-medium text-[var(--fg-muted)]">Choose a chat from the sidebar, or start a new direct message or group.</p>
+            </div>
           </div>
         )}
       </main>
@@ -85,7 +90,12 @@ export default function MessengerView({ slug, meId, meName }: Props) {
       {modal === "group" && <NewGroupModal people={people.filter((p) => p.id !== meId)} onClose={() => setModal(null)} onCreate={async (b) => { await m.makeGroup(b); setMobileThread(true); setToast("Group created"); }} />}
       {modal === "broadcast" && <BroadcastModal audiences={audiences} onClose={() => setModal(null)} onSend={async (b) => { await m.sendBroadcast(b); setMobileThread(true); setToast("Broadcast sent"); }} />}
 
-      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[90] max-w-[90vw] -translate-x-1/2 rounded-lg bg-fg px-5 py-3 text-[15.5px] font-medium text-app">{toast}</div>}
+      {toast && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-[90] max-w-[90vw] -translate-x-1/2 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2.5 text-[14px] font-bold text-[var(--fg)] shadow-pop flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+          <span>{toast}</span>
+        </div>
+      )}
     </div>
   );
 }

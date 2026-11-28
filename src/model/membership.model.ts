@@ -11,6 +11,7 @@ interface MembershipI {
   jobTitle?: string;
   createdAt?: Date;
   updatedAt?: Date;
+  lastSeenAt?:Data
 }
 
 const MembershipSchema = new mongoose.Schema<MembershipI>(
@@ -45,6 +46,7 @@ const MembershipSchema = new mongoose.Schema<MembershipI>(
       ref: "Department",
       default: null,
     },
+    lastSeenAt: { type: Date ,default:null },
   },
   { timestamps: true },
 );

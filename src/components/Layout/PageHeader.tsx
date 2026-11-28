@@ -1,41 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import PlanPill from "../billing/PlanBill";
+import GlassBar from "./GlassBar";
 import HeaderActions from "./HeaderActions";
 
-type Props = {
-  title?: string;            // leave empty on Home
-  actions?: React.ReactNode; // page-specific buttons, shown before the shared tools
-  detail?: boolean;          // true on a task or project page
-};
-
-export default function PageHeader({ title, actions, detail = false }: Props) {
-  const sentinel = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
+export default function PageHeader({ title, detail }: { title?: string; detail?: boolean }) {
   return (
-    <>
-      <div ref={sentinel} className="h-px" aria-hidden="true" />
-      <header
-        className={`sticky top-0 z-20 flex h-[52px] items-center justify-between gap-4 border-b bg-app pl-14 pr-5 transition-colors duration-150 md:pl-6 md:pr-6 group-data-[sidebar=closed]/main:md:pl-14 ${
-          scrolled ? "border-line" : "border-transparent"
-        }`}
-      >
-        <h1 className="min-w-0 truncate text-[14px] font-medium text-fg">{title}</h1>
+    <GlassBar>
+      <div className="relative flex h-[56px] items-center gap-3 px-4 md:px-6">
+        <h1 className="min-w-0 max-w-[30%] truncate text-[15px] font-medium text-fg">{title}</h1>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {actions}
-          <HeaderActions detail={detail} />
+        {/* Dead centre of the bar, whatever the left and right sides contain */}
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 justify-center lg:flex">
+          <div className="pointer-events-auto"><PlanPill /></div>
         </div>
-      </header>
-    </>
+
+        <div className="ml-auto"><HeaderActions detail={detail} /></div>
+      </div>
+      {/* Small screens: the plan pill moves under the bar instead of being squeezed */}
+      <div className="flex justify-center pb-2 lg:hidden"><PlanPill /></div>
+    </GlassBar>
   );
 }

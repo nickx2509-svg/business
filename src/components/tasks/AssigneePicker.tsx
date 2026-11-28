@@ -10,9 +10,10 @@ type Props = {
   onChange: (p: { id: string; name: string }) => void;
   disabled?: boolean;
   note?: string;
+  allowedIds?: string[];
 };
 
-export default function AssigneePicker({ value, onChange, disabled, note }: Props) {
+export default function AssigneePicker({ value, onChange, disabled, note,allowedIds }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Candidate[]>([]);
@@ -50,6 +51,7 @@ export default function AssigneePicker({ value, onChange, disabled, note }: Prop
     else if (e.key === "Enter" && people[active]) { e.preventDefault(); pick(people[active]); }
     else if (e.key === "Escape") { e.stopPropagation(); setOpen(false); }
   };
+  const pool = allowedIds ? people.filter((p) => allowedIds.includes(p.id)) : people;
 
   return (
     <div ref={box} className="relative">

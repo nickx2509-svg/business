@@ -8,7 +8,6 @@
    ================================================================ */
 :root {
   color-scheme: light;
-    --olive:      #5C6B3E;
   --olive-soft: rgba(92, 107, 62, 0.12);
   --clay:       #A0592F;
   --clay-soft:  rgba(160, 89, 47, 0.11);
@@ -97,8 +96,7 @@
    ================================================================ */
 .dark {
   color-scheme: dark;
-    --olive:      #A8B57F;
-  --olive-soft: rgba(168, 181, 127, 0.14);
+    
   --clay:       #D69B72;
   --clay-soft:  rgba(214, 155, 114, 0.13);
   --sand:       #2C2924;
@@ -173,6 +171,13 @@
   --hover: #2A2A2A;   /* list and row hover */
   --active: #3B3B3B;
 }
+
+.zoom { -webkit-appearance: none; appearance: none; width: 160px; height: 4px; border-radius: 9999px; background: var(--active); outline: none; cursor: pointer; }
+.zoom::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 9999px; background: #EFEFEF; border: 0; transition: transform .15s, box-shadow .15s; }
+.zoom::-moz-range-thumb { width: 16px; height: 16px; border-radius: 9999px; background: #EFEFEF; border: 0; }
+.zoom:hover::-webkit-slider-thumb { transform: scale(1.18); }
+.zoom:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #257DE0; }
+.btn-rect { height: 2.5rem; padding: 0 1.1rem; border-radius: .5rem; font-size: 16px; font-weight: 600; }
 body, button, input, select, textarea {
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

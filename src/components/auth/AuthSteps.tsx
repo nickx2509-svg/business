@@ -119,45 +119,179 @@ export function LoginStep({ email, methods, onBack, onPassword, onCode, onForgot
 }
 
 /* ---------------- New account ---------------- */
-export function RegisterStep({ email, onBack, onSubmit, onSignIn, loading, error }: {
-  email: string; onBack: () => void; onSubmit: (v: { name: string; password: string }) => void;
-  onSignIn: () => void; loading: boolean; error: AuthFailure | null;
+
+/* ---------------- New account ---------------- */
+
+export function RegisterStep({
+  email,
+  onBack,
+  onSubmit,
+  onSignIn,
+  loading,
+  error,
+}: {
+  email: string;
+  onBack: () => void;
+  onSubmit: (v: {
+    name: string;
+    password: string;
+  }) => void;
+  onSignIn: () => void;
+  loading: boolean;
+  error: AuthFailure | null;
 }) {
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [local, setLocal] = useState<AuthFailure | null>(null);
+
+  const [local, setLocal] =
+    useState<AuthFailure | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pw !== confirm) {
-      return setLocal({ code: "VALIDATION_ERROR", message: "The passwords do not match.", fields: { confirm: "The passwords do not match." } });
+
+    if (!name.trim()) {
+      return setLocal({
+        code: "VALIDATION_ERROR",
+        message: "Enter your full name.",
+        fields: {
+          name: "Enter your full name.",
+        },
+      });
     }
+
+    if (pw.length < 8) {
+      return setLocal({
+        code: "VALIDATION_ERROR",
+        message: "Password is too short.",
+        fields: {
+          password: "Use at least 8 characters.",
+        },
+      });
+    }
+
+    if (pw !== confirm) {
+      return setLocal({
+        code: "VALIDATION_ERROR",
+        message: "The passwords do not match.",
+        fields: {
+          confirm: "The passwords do not match.",
+        },
+      });
+    }
+
     setLocal(null);
-    onSubmit({ name, password: pw });
+
+    onSubmit({
+      name: name.trim(),
+      password: pw,
+    });
   };
+
   const shown = local ?? error;
 
   return (
     <div>
       <Back onClick={onBack} />
-      <h1 className="font-display text-3xl text-fg">Create your account</h1>
-      <p className="mt-2 mb-7 truncate text-sm text-fg-secondary">{email}</p>
-      <form onSubmit={submit} noValidate className="space-y-4">
+
+      <h1 className="font-display text-3xl text-fg">
+        Create your account
+      </h1>
+
+      <p className="mt-2 mb-7 truncate text-sm text-fg-secondary">
+        {email}
+      </p>
+
+      <form
+        onSubmit={submit}
+        noValidate
+        className="space-y-4"
+      >
         <div>
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-fg">Full name</label>
-          <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus maxLength={60}
-            aria-invalid={!!shown?.fields.name} className={inputCls} />
+          <label
+            htmlFor="name"
+            className="mb-1.5 block text-sm font-medium text-fg"
+          >
+            Full name
+          </label>
+
+          <input
+            id="name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setLocal(null);
+            }}
+            autoComplete="name"
+            autoFocus
+            maxLength={60}
+            aria-invalid={!!shown?.fields.name}
+            className={inputCls}
+          />
+
           <Err e={shown} field="name" />
         </div>
-        <Password id="password" label="Create password" value={pw} onChange={setPw} error={shown} autoComplete="new-password" hint="At least 8 characters." />
-        <Password id="confirm" label="Confirm password" value={confirm} onChange={setConfirm} error={shown} autoComplete="new-password" />
-        <Err e={shown} handled={["name", "password", "confirm"]} />
-        <button type="submit" disabled={loading || !name.trim() || !pw} className={primary}>{loading ? "Creating account…" : "Create account"}</button>
+
+        <Password
+          id="password"
+          label="Create password"
+          value={pw}
+          onChange={(value) => {
+            setPw(value);
+            setLocal(null);
+          }}
+          error={shown}
+          autoComplete="new-password"
+          hint="At least 8 characters."
+        />
+
+        <Password
+          id="confirm"
+          label="Confirm password"
+          value={confirm}
+          onChange={(value) => {
+            setConfirm(value);
+            setLocal(null);
+          }}
+          error={shown}
+          autoComplete="new-password"
+        />
+
+        <Err
+          e={shown}
+          handled={["name", "password", "confirm"]}
+        />
+
+        <button
+          type="submit"
+          disabled={
+            loading ||
+            !name.trim() ||
+            !pw ||
+            !confirm
+          }
+          className={primary}
+        >
+          {loading
+            ? "Creating account…"
+            : "Create account"}
+        </button>
       </form>
+
+      {error?.code === "ACCOUNT_EXISTS" && (
+        <button
+          type="button"
+          onClick={onSignIn}
+          disabled={loading}
+          className={`${link} mt-5`}
+        >
+          Sign in instead
+        </button>
+      )}
     </div>
   );
 }
+
 
 /* ---------------- Code entry (verify email, or sign in with a code) ---------------- */
 export function CodeStep({ email, purpose, onBack, onSubmit, onResend, loading, error }: {

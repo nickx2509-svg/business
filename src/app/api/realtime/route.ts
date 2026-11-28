@@ -1,7 +1,7 @@
 import { SignJWT } from "jose"
-import { api } from "../../../../lib/auth/auth.http";
-import { gate } from "../../../../lib/auth/gate";
-import { AuthError } from "../../../../lib/auth/auth.errors";
+import { api } from "../../../lib/auth/auth.http";
+import { gate } from "../../../lib/auth/gate";
+import { AuthError } from "../../../lib/auth/auth.errors";
 
 export const POST = api(async (req) => {
   const me = await gate(req);

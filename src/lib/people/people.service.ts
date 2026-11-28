@@ -10,7 +10,9 @@ import Department from "../../model/department.model";
 import AuthSession from "../../model/authSession.model";
 import Company from "../../model/company.model"
 import connectDB from "../db";
-
+import Project from "../../model/project.model";
+import { notify } from "../notifications/notify";
+import projectModel from "../../model/project.model";
 export type Role = "ADMIN" | "MANAGER" | "EMPLOYEE";
 type Me = { userId: string; companyId: string; role: Role };
 
@@ -109,40 +111,68 @@ const activeAdmins = (companyId: string) => Membership.countDocuments({ companyI
 /* ---------------------------------------------------------------
    Change role and/or position (admin only, checked by the route)
 ---------------------------------------------------------------- */
+const LEVEL: Record<Role, number> = { EMPLOYEE: 0, MANAGER: 1, ADMIN: 2 };
+
+/* What would be left without an owner if this person lost manager rights */
+export async function roleImpact(me: Me, personId: string, next: string) {
+  await connectDB();
+  if (!ROLES.includes(next as Role)) throw new AuthError(400, "VALIDATION_ERROR", "Choose a valid role.");
+  const m = await findMember(me, personId);
+  if (!(next === "EMPLOYEE" && m.role !== "EMPLOYEE")) return { teams: [], departments: [], projects: [] };
+  const uid = new Types.ObjectId(personId);
+  const [teams, departments, projects] = await Promise.all([
+    Team.find({ companyId: me.companyId, leadId: uid, status: "ACTIVE" }).select("name").lean<{ name: string }[]>(),
+    Department.find({ companyId: me.companyId, headId: uid }).select("name").lean<{ name: string }[]>(),
+    Project.find({ companyId: me.companyId, ownerId: uid, status: { $ne: "ARCHIVED" } }).select("name").lean<{ name: string }[]>(),
+  ]);
+  return { teams: teams.map((t) => t.name), departments: departments.map((d) => d.name), projects: projects.map((p) => p.name) };
+}
+
 export async function updateMember(me: Me, personId: string, body: { role?: unknown; jobTitle?: unknown }) {
   await connectDB();
   const m = await findMember(me, personId);
+  let changedTo: Role | null = null;
 
   if (body.role !== undefined) {
-    if (typeof body.role !== "string" || !ROLES.includes(body.role as Role)) {
-      throw new AuthError(400, "VALIDATION_ERROR", "Choose a valid role.");
-    }
+    if (typeof body.role !== "string" || !ROLES.includes(body.role as Role)) throw new AuthError(400, "VALIDATION_ERROR", "Choose a valid role.");
     const next = body.role as Role;
     if (next !== m.role) {
       if (personId === me.userId) throw new AuthError(403, "FORBIDDEN", "You cannot change your own role.");
       if (m.status !== "ACTIVE") throw new AuthError(409, "INACTIVE", "Reactivate this person before changing their role.");
-
-      if (m.role === "ADMIN" && (await activeAdmins(me.companyId)) <= 1) {
-        throw new AuthError(409, "LAST_ADMIN", "This is the only admin. Make someone else an admin first.");
-      }
+      if (m.role === "ADMIN" && (await activeAdmins(me.companyId)) <= 1) throw new AuthError(409, "LAST_ADMIN", "This is the only admin. Make someone else an admin first.");
       if (next === "MANAGER") {
         const company = await Company.findById(me.companyId).select("maxManagers").lean<{ maxManagers?: number }>();
         const managers = await Membership.countDocuments({ companyId: me.companyId, status: "ACTIVE", role: "MANAGER" });
-        if (managers >= (company?.maxManagers ?? 1)) {
-          throw new AuthError(409, "NO_MANAGER_SEATS", "Your plan has no manager seats left.");
-        }
+        if (managers >= (company?.maxManagers ?? 1)) throw new AuthError(409, "NO_MANAGER_SEATS", "Your plan has no manager seats left.");
       }
       m.role = next;
+      changedTo = next;
     }
   }
-
   if (body.jobTitle !== undefined) {
     if (typeof body.jobTitle !== "string") throw new AuthError(400, "VALIDATION_ERROR", "Invalid position.");
     m.jobTitle = body.jobTitle.trim().replace(/\s+/g, " ").slice(0, 60);
   }
-
   await m.save();
-  return { id: personId, role: m.role as Role, jobTitle: (m.jobTitle ?? "") as string };
+
+  /* Demotion cleanup: nothing is left owned by someone who cannot manage it */
+  let moved = { teams: 0, departments: 0, projects: 0 };
+  if (changedTo === "EMPLOYEE") {
+    const uid = new Types.ObjectId(personId);
+    const [a, b] = await Promise.all([
+      Team.updateMany({ companyId: me.companyId, leadId: uid }, { $set: { leadId: null } }),
+      Department.updateMany({ companyId: me.companyId, headId: uid }, { $set: { headId: null } }),
+    ]);
+    const mine = await projectModel.find({ companyId: me.companyId, ownerId: uid }).distinct("_id");
+    if (mine.length) {
+      await projectModel.updateMany({ _id: { $in: mine } }, { $set: { ownerId: new Types.ObjectId(me.userId) }, $addToSet: { memberIds: { $each: [uid, new Types.ObjectId(me.userId)] } } });
+    }
+    moved = { teams: a.modifiedCount, departments: b.modifiedCount, projects: mine.length };
+  }
+  if (changedTo) {
+    await notify(me.companyId, [personId], { type: "ROLE_CHANGED", title: `Your role is now ${changedTo.toLowerCase()}`, link: "/settings", actorId: me.userId });
+  }
+  return { id: personId, role: m.role as Role, jobTitle: (m.jobTitle ?? "") as string, moved };
 }
 
 /* ---------------------------------------------------------------

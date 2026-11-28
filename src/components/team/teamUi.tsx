@@ -3,11 +3,25 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { ROLE_LABEL, type Role } from "./teamData";
+import { Dialog, inputCls } from "../ui/Dialog";
 
 export const initial = (s: string) => (Array.from(s.trim())[0] ?? "?").toUpperCase();
 
-export const field =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-fg outline-none transition-colors duration-100 placeholder:text-fg-disabled focus:border-fg-muted";
+export const field = inputCls(false);
+
+export function Modal({
+  label,
+  onClose,
+  size,
+  children,
+}: {
+  label: string;
+  onClose: () => void;
+  size?: "sm" | "md" | "lg";
+  children: React.ReactNode;
+}) {
+  return <Dialog label={label} onClose={onClose} size={size}>{children}</Dialog>;
+}
 
 export function useEsc(onClose: () => void) {
   useEffect(() => {
@@ -126,36 +140,6 @@ export function CloseButton({ onClose }: { onClose: () => void }) {
     >
       <X size={17} strokeWidth={1.6} />
     </button>
-  );
-}
-const MODAL_W = { sm: "max-w-[480px]", md: "max-w-[620px]", lg: "max-w-[840px]" } as const;
-
-export function Modal({
-  label,
-  onClose,
-  children,
-  size = "sm",
-}: {
-  label: string;
-  onClose: () => void;
-  children: React.ReactNode;
-  size?: keyof typeof MODAL_W;
-}) {
-  useEsc(onClose);
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className={`relative max-h-[90vh] w-full ${MODAL_W[size]} rounded-xl border border-line bg-raised ${
-          size === "sm" ? "overflow-y-auto" : "flex flex-col overflow-hidden"
-        }`}
-      >
-        {children}
-      </div>
-    </div>
   );
 }
 

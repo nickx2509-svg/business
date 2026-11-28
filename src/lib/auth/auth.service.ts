@@ -83,29 +83,179 @@ export async function register(input: { name?: unknown; email?: unknown; passwor
       throw e;
     }
   }
-  await sendCode(email, "VERIFY_EMAIL");
-  return { email };
+  const skipVerification =
+  process.env.NODE_ENV === "development" &&
+  process.env.AUTH_SKIP_EMAIL_VERIFICATION === "true";
+
+if (skipVerification) {
+  const user = await User.findOneAndUpdate(
+    { email, status: "ACTIVE" },
+    {
+      $set: {
+        emailVerifiedAt: new Date(),
+      },
+    },
+    { new: true }
+  ).select("_id");
+
+  if (!user) {
+    throw new AuthError(
+      500,
+      "USER_SCHEMA",
+      "Account could not be created."
+    );
+  }
+
+  return {
+    email,
+    userId: String(user._id),
+  };
+}
+
+await sendCode(email, "VERIFY_EMAIL");
+
+return { email };
 }
 
 /* ---------- Password sign-in ---------- */
-export async function loginPassword(input: { email?: unknown; password?: unknown }, c: ClientInfo) {
+export async function loginPassword(
+  input: {
+    email?: unknown;
+    password?: unknown;
+  },
+  c: ClientInfo
+) {
   const email = parseEmail(input.email);
-  const password = typeof input.password === "string" ? input.password : "";
-  if (!password || password.length > 128) throw new AuthError(400, "VALIDATION_ERROR", "Enter your password.", { password: "Enter your password." });
-  if (limited(`login:${c.ip}:${email}`, 8, 15 * MIN) || limited(`login:em:${email}`, 20, HOUR) || limited(`login:ip:${c.ip}`, 60, 15 * MIN)) throw tooMany();
 
-  const user = await User.findOne({ email }).select("+password status emailVerifiedAt");
-  const res = await verifyPassword(user?.password, password); // runs even when the user does not exist
-  if (!user || !res.ok) throw new AuthError(401, "INVALID_CREDENTIALS", "Unable to sign in with these credentials.");
-  if (user.status === "DISABLED") throw new AuthError(403, "ACCOUNT_DISABLED", "This account has been disabled. Contact your admin.");
+  const password =
+    typeof input.password === "string"
+      ? input.password
+      : "";
 
-  if (res.needsRehash) await User.updateOne({ _id: user._id }, { $set: { password: await hashPassword(password) } });
+  // 1. Validate credentials
 
-  if (!(await isVerified(user))) {
-    await quiet(sendCode(email, "VERIFY_EMAIL"));
-    return { needsVerification: true as const, email };
+  if (!password || password.length > 128) {
+    throw new AuthError(
+      400,
+      "VALIDATION_ERROR",
+      "Enter your password.",
+      {
+        password: "Enter your password.",
+      }
+    );
   }
-  return { userId: String(user._id) };
+
+  // 2. Rate limiting
+
+  if (
+    limited(`login:${c.ip}:${email}`, 8, 15 * MIN) ||
+    limited(`login:em:${email}`, 20, HOUR) ||
+    limited(`login:ip:${c.ip}`, 60, 15 * MIN)
+  ) {
+    throw tooMany();
+  }
+
+  // 3. Find user and explicitly select password
+
+  const user = await User.findOne({ email })
+    .select("+password status emailVerifiedAt");
+
+  const storedPassword = user?.password;
+
+  // 4. Development diagnostics
+  // Never log passwords or password hashes.
+
+  if (process.env.NODE_ENV === "development") {
+    console.log("[ARGUS Auth] Password login:", {
+      userFound: !!user,
+      hasPassword: !!storedPassword,
+
+      passwordFormat:
+        typeof storedPassword !== "string" ||
+        !storedPassword
+          ? "MISSING"
+          : storedPassword.startsWith("$argon2")
+            ? "ARGON2"
+            : /^\$2[aby]\$/.test(storedPassword)
+              ? "BCRYPT"
+              : "UNKNOWN",
+
+      status: user?.status,
+      emailVerified: !!user?.emailVerifiedAt,
+    });
+  }
+
+  // 5. Verify password
+  // Verification runs even if the user does not exist.
+
+  const result = await verifyPassword(
+    storedPassword,
+    password
+  );
+
+  if (process.env.NODE_ENV === "development") {
+    console.log("[ARGUS Auth] Verification:", {
+      valid: result.ok,
+      needsRehash: result.needsRehash,
+    });
+  }
+
+  if (!user || !result.ok) {
+    throw new AuthError(
+      401,
+      "INVALID_CREDENTIALS",
+      "Unable to sign in with these credentials."
+    );
+  }
+
+  // 6. Check account status
+
+  if (user.status === "DISABLED") {
+    throw new AuthError(
+      403,
+      "ACCOUNT_DISABLED",
+      "This account has been disabled. Contact your admin."
+    );
+  }
+
+  // 7. Upgrade legacy password hash when required
+
+  if (result.needsRehash) {
+    const upgradedHash = await hashPassword(password);
+
+    await User.updateOne(
+      {
+        _id: user._id,
+        password: storedPassword,
+      },
+      {
+        $set: {
+          password: upgradedHash,
+        },
+      }
+    );
+  }
+
+  // 8. Check email verification
+
+  const verified = await isVerified(user);
+
+  if (!verified) {
+    await quiet(
+      sendCode(email, "VERIFY_EMAIL")
+    );
+
+    return {
+      needsVerification: true as const,
+      email,
+    };
+  }
+
+  // 9. Return authenticated user
+
+  return {
+    userId: String(user._id),
+  };
 }
 
 /* ---------- Email codes ---------- */

@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 interface CompanyI {
@@ -10,6 +9,12 @@ interface CompanyI {
   maxUser: number;
   slug: string;
   maxManager: number;
+  stripeCustomerId?: string | null;
+  stripeSubscriptionId?: string | null;
+  planInterval?: string | null;
+  planStatus?: string | null;
+  currentPeriodEnd?: Date | null;
+  cancelAtPeriodEnd?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -51,6 +56,30 @@ const CompanySchema = new mongoose.Schema<CompanyI>(
       trim: true,
       minlength: 3,
       maxlength: 30,
+    },
+    stripeCustomerId: {
+      type: String,
+      default: null,
+    },
+    stripeSubscriptionId: {
+      type: String,
+      default: null,
+    },
+    planInterval: {
+      type: String,
+      default: null,
+    },
+    planStatus: {
+      type: String,
+      default: null,
+    },
+    currentPeriodEnd: {
+      type: Date,
+      default: null,
+    },
+    cancelAtPeriodEnd: {
+      type: Boolean,
+      default: false,
     },
   },
   { timestamps: true }

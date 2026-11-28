@@ -6,7 +6,7 @@ import { HttpError } from "./authz";
 
 export const INVITE_DAYS = 7;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const TOKEN_RE = /^[a-f0-9]{64}$/;
+export const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
 
 export const newToken = () => crypto.randomBytes(32).toString("hex");
 export const hashToken = (t: string) => crypto.createHash("sha256").update(t).digest("hex");

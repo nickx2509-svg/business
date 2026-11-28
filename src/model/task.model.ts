@@ -6,6 +6,7 @@ export const PRIORITIES = ["URGENT", "HIGH", "MEDIUM", "LOW"] as const;
 const s = new Schema(
   {
     companyId: { type: Schema.Types.ObjectId, ref: "Company", required: true },
+    teamId: { type: Schema.Types.ObjectId, default: null },
     seq: { type: Number, required: true },
     key: { type: String, required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
@@ -34,5 +35,5 @@ s.index({ companyId: 1, createdById: 1 });
 s.index({ companyId: 1, status: 1, dueKey: 1 });
 s.index({ companyId: 1, createdAt: -1 });
 s.index({ companyId: 1, projectId: 1, status: 1 });
-
+s.index({ companyId: 1, teamId: 1 });
 export default models.Task || model("Task", s);

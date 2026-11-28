@@ -1,89 +1,340 @@
+
 "use client";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useAuthApi, type EmailCheck, type SessionResult } from "../../hook/auth/useAuth";
-import AuthVideoPanel from "./AuthVideoPanel";
-import { CodeStep, EmailStep, LoginStep, RecoveryStep, RegisterStep } from "./AuthSteps";
 
-type Step = "email" | "login" | "register" | "code" | "recover";
+import {
+  useAuthApi,
+  type EmailCheck,
+  type SessionResult,
+} from "../../hook/auth/useAuth";
+
+import AuthVideoPanel from "./AuthVideoPanel";
+
+import {
+  CodeStep,
+  EmailStep,
+  LoginStep,
+  RecoveryStep,
+  RegisterStep,
+} from "./AuthSteps";
+
+type Step =
+  | "email"
+  | "login"
+  | "register"
+  | "code"
+  | "recover";
+
+type Purpose = "VERIFY_EMAIL" | "LOGIN";
 
 export default function AuthPage() {
   const api = useAuthApi();
   const params = useSearchParams();
+
+  // ============================================================
+  // STATE
+  // ============================================================
+
   const [step, setStep] = useState<Step>("email");
+
   const [email, setEmail] = useState("");
-  const [methods, setMethods] = useState({ password: true, otp: true, google: false });
-  const [purpose, setPurpose] = useState<"VERIFY_EMAIL" | "LOGIN">("LOGIN");
-  const [recoverySent, setRecoverySent] = useState(false);
 
-  const googleError = params.get("error") ? "Google sign-in did not work. Try again or use your email." : null;
-  const go = (to: Step) => { api.clearError(); setStep(to); };
+  const [methods, setMethods] = useState({
+    password: true,
+    otp: true,
+    google: false,
+  });
 
-  /* The server decides where to land. We only follow it. */
-  const finish = (r: SessionResult | null) => {
-    if (!r) return;
-    if ("needsVerification" in r) { setPurpose("VERIFY_EMAIL"); return go("code"); }
-    window.location.assign(r.next);
+  const [purpose, setPurpose] =
+    useState<Purpose>("LOGIN");
+
+  const [recoverySent, setRecoverySent] =
+    useState(false);
+
+  const googleError = params.get("error")
+    ? "Google sign-in did not work. Try again or use your email."
+    : null;
+
+  // ============================================================
+  // NAVIGATION
+  // ============================================================
+
+  const go = (to: Step) => {
+    api.clearError();
+    setStep(to);
   };
 
+  // ============================================================
+  // FINISH AUTHENTICATION
+  // ============================================================
+
+  const finish = (result: SessionResult | null) => {
+    if (!result) return;
+
+    if ("needsVerification" in result) {
+      setPurpose("VERIFY_EMAIL");
+      go("code");
+      return;
+    }
+
+    window.location.assign(result.next);
+  };
+
+  // ============================================================
+  // CHECK EMAIL
+  // ============================================================
+
   const onEmail = async () => {
-    const r = (await api.checkEmail(email)) as EmailCheck | null;
-    if (!r) return;
-    setEmail(r.email);
-    if (r.next === "register") return go("register");
-    setMethods(r.methods);
+    const result = (await api.checkEmail(
+      email.trim().toLowerCase()
+    )) as EmailCheck | null;
+
+    if (!result) return;
+
+    setEmail(result.email);
+
+    if (result.next === "register") {
+      go("register");
+      return;
+    }
+
+    setMethods(result.methods);
+
     go("login");
   };
 
-  const requestCode = async (p: "LOGIN" | "VERIFY_EMAIL") => {
-    if (await api.sendOtp(email, p)) { setPurpose(p); go("code"); }
+  // ============================================================
+  // PASSWORD LOGIN
+  // ============================================================
+
+  const onPasswordLogin = async (
+    password: string
+  ) => {
+    const result = await api.login(
+      email,
+      password
+    );
+
+    finish(result);
   };
+
+  // ============================================================
+  // REGISTRATION
+  // ============================================================
+
+  const onRegister = async (values: {
+    name: string;
+    password: string;
+  }) => {
+    const result = await api.register({
+      name: values.name,
+      email,
+      password: values.password,
+    });
+
+    if (!result) return;
+
+    // Registration completed and session created.
+    // Follow the server's workspace/onboarding redirect.
+
+    if (
+      "next" in result &&
+      typeof result.next === "string"
+    ) {
+      window.location.assign(result.next);
+      return;
+    }
+
+    // Email verification is required by the server.
+
+    setPurpose("VERIFY_EMAIL");
+
+    go("code");
+  };
+
+  // ============================================================
+  // REQUEST EMAIL CODE
+  // ============================================================
+
+  const requestCode = async (p: Purpose) => {
+    const sent = await api.sendOtp(email, p);
+
+    if (!sent) return;
+
+    setPurpose(p);
+
+    go("code");
+  };
+
+  // ============================================================
+  // VERIFY EMAIL CODE
+  // ============================================================
+
+  const onVerifyCode = async (code: string) => {
+    const result = await api.verifyOtp(
+      email,
+      code,
+      purpose
+    );
+
+    finish(result);
+  };
+
+  // ============================================================
+  // PASSWORD RECOVERY
+  // ============================================================
+
+  const onForgotPassword = () => {
+    setRecoverySent(false);
+    go("recover");
+  };
+
+  const onSendRecovery = async () => {
+    const sent = await api.forgot(email);
+
+    if (sent) {
+      setRecoverySent(true);
+    }
+  };
+
+  const onResetPassword = async (
+    code: string,
+    password: string
+  ) => {
+    const reset = await api.reset(
+      email,
+      code,
+      password
+    );
+
+    if (!reset) return;
+
+    go("login");
+
+    const result = await api.login(
+      email,
+      password
+    );
+
+    if (result) {
+      finish(result);
+    }
+  };
+
+  // ============================================================
+  // UI
+  // ============================================================
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
+
       <div className="flex flex-col justify-between px-6 py-8 sm:px-12">
+
+        {/* Logo */}
+
         <div className="flex items-center gap-2.5">
-          <img src="/Logo.svg" alt="" className="h-7 w-auto" />
-          <span className="text-sm font-semibold tracking-wide text-fg">ARGUS</span>
+          <img
+            src="/Logo.svg"
+            alt=""
+            className="h-7 w-auto"
+          />
+
+          <span className="text-sm font-semibold tracking-wide text-fg">
+            ARGUS
+          </span>
         </div>
+
+        {/* Authentication content */}
 
         <div className="w-full max-w-sm">
-          {step === "email" && <EmailStep email={email} setEmail={setEmail} onSubmit={onEmail} loading={api.loading} error={api.error} googleError={googleError} />}
+
+          {/* EMAIL */}
+
+          {step === "email" && (
+            <EmailStep
+              email={email}
+              setEmail={setEmail}
+              onSubmit={onEmail}
+              loading={api.loading}
+              error={api.error}
+              googleError={googleError}
+            />
+          )}
+
+          {/* LOGIN */}
+
           {step === "login" && (
-            <LoginStep email={email} methods={methods} loading={api.loading} error={api.error}
-              onBack={() => go("email")} onForgot={() => { setRecoverySent(false); go("recover"); }}
-              onPassword={async (pw) => finish(await api.login(email, pw))} onCode={() => requestCode("LOGIN")} />
+            <LoginStep
+              email={email}
+              methods={methods}
+              loading={api.loading}
+              error={api.error}
+              onBack={() => go("email")}
+              onForgot={onForgotPassword}
+              onPassword={onPasswordLogin}
+              onCode={() => requestCode("LOGIN")}
+            />
           )}
+
+          {/* REGISTER */}
+
           {step === "register" && (
-            <RegisterStep email={email} loading={api.loading} error={api.error}
-              onBack={() => go("email")} onSignIn={onEmail}
-              onSubmit={async (v) => {
-                const r = await api.register({ ...v, email });
-                if (!r) return; // the error is shown on screen
-                setPurpose("VERIFY_EMAIL");
-                go("code");
-              }} />
+            <RegisterStep
+              email={email}
+              loading={api.loading}
+              error={api.error}
+              onBack={() => go("email")}
+              onSignIn={onEmail}
+              onSubmit={onRegister}
+            />
           )}
+
+          {/* OTP VERIFICATION */}
+
           {step === "code" && (
-            <CodeStep email={email} purpose={purpose} loading={api.loading} error={api.error}
-              onBack={() => go(purpose === "VERIFY_EMAIL" ? "register" : "login")}
-              onSubmit={async (code) => finish(await api.verifyOtp(email, code, purpose))}
-              onResend={() => requestCode(purpose)} />
+            <CodeStep
+              email={email}
+              purpose={purpose}
+              loading={api.loading}
+              error={api.error}
+              onBack={() =>
+                go(
+                  purpose === "VERIFY_EMAIL"
+                    ? "register"
+                    : "login"
+                )
+              }
+              onSubmit={onVerifyCode}
+              onResend={() => requestCode(purpose)}
+            />
           )}
+
+          {/* PASSWORD RECOVERY */}
+
           {step === "recover" && (
-            <RecoveryStep email={email} sent={recoverySent} loading={api.loading} error={api.error} onBack={() => go("login")}
-              onSend={async () => { if (await api.forgot(email)) setRecoverySent(true); }}
-              onReset={async (code, pw) => {
-                if (!(await api.reset(email, code, pw))) return;
-                const r = await api.login(email, pw);
-                if (r) finish(r); else go("login");
-              }} />
+            <RecoveryStep
+              email={email}
+              sent={recoverySent}
+              loading={api.loading}
+              error={api.error}
+              onBack={() => go("login")}
+              onSend={onSendRecovery}
+              onReset={onResetPassword}
+            />
           )}
         </div>
 
-        <p className="text-xs text-fg-muted">Protected sign-in. We never ask for your password by email.</p>
+        {/* Footer */}
+
+        <p className="text-xs text-fg-muted">
+          Protected sign-in. We never ask for your
+          password by email.
+        </p>
       </div>
+
+      {/* Video panel */}
 
       <AuthVideoPanel />
     </div>

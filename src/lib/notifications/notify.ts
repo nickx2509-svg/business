@@ -1,6 +1,8 @@
 import Membership from "../../model/membership.model";
+import notificationModel from "../../model/notification.model";
 import TeamMember from "../../model/TeamMember";
 import { publish } from "../../realtime/publish";
+import { sendPush } from "../push/send";
 
 
 export type NotifyInput = { type: string; title: string; body?: string; link: string; actorId?: string };
@@ -14,10 +16,11 @@ export async function notify(companyId: string, userIds: unknown[], n: NotifyInp
     if (!wanted.length) return;
     const active = (await Membership.find({ companyId, status: "ACTIVE", userId: { $in: wanted } }).distinct("userId")).map(String);
     if (!active.length) return;
-    await Notification.insertMany(active.map((userId) => ({
+    await notificationModel.insertMany(active.map((userId) => ({
       companyId, userId, type: n.type, title: clip(n.title, 80), body: clip(n.body ?? "", 200), link, actorId: n.actorId ?? null,
     })));
     await publish(active, "notification:new", {});
+    await sendPush(userIds, { title: n.title, body: n.body, data: { link: n.link ?? "" } });
   } catch (e) {
     console.warn("[notify] failed:", e instanceof Error ? e.message : "unknown");
   }

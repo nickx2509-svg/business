@@ -1,68 +1,46 @@
-import { NextRequest, NextResponse } from "next/server";
-import connectDB from "../../../../lib/db";
-import User from "../../../../model/user.model";
 
-export const POST = async (req: NextRequest) => {
-  try {
-    // ===============================
-    // 1️⃣ READ BODY
-    // ===============================
-    const { email, password, name } = await req.json();
+import { ok } from "../../../../lib/auth/auth.errors";
+import { api, readBody } from "../../../../lib/auth/auth.http";
+import { register } from "../../../../lib/auth/auth.service";
 
-    if (!email || !password || !name) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 },
-      );
-    }
+import {
+  getClient,
+  openSession,
+  sessionResponse,
+} from "../../../../lib/auth/session.service";
 
-    if (password.length < 8) {
-      return NextResponse.json(
-        { error: "Password must be at least 8 characters long" },
-        { status: 400 },
-      );
-    }
+export const POST = api(async (req) => {
+  const body = await readBody(req);
 
-    // ===============================
-    // 2️⃣ CONNECT DB
-    // ===============================
-    await connectDB();
+  const client = getClient(
+    req,
+    body.deviceName
+  );
 
-    const normalizedEmail = email.toLowerCase().trim();
+  const result = await register(
+    body,
+    client
+  );
 
-    // ===============================
-    // 3️⃣ CHECK EXISTING USER
-    // ===============================
-    const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "User already exists" },
-        { status: 400 },
-      );
-    }
+  // Development registration without OTP.
 
-    // ===============================
-    // 4️⃣ CREATE USER (IDENTITY ONLY)
-    // ===============================
-    await User.create({
-      name,
-      email: normalizedEmail,
-      password,
-      status: "ACTIVE",
-    });
-
-    // ===============================
-    // 5️⃣ RESPONSE
-    // ===============================
-    return NextResponse.json(
-      { message: "User registered successfully" },
-      { status: 201 },
+  if (result.userId) {
+    const session = await openSession(
+      result.userId,
+      client
     );
-  } catch (error) {
-    console.error("Register API error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
+
+    return sessionResponse(
+      req,
+      session,
+      201
     );
   }
-};
+
+  // Normal registration with email verification.
+
+  return ok({
+    email: result.email,
+    needsVerification: true,
+  });
+});

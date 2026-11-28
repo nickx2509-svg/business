@@ -9,9 +9,26 @@ import Membership from "../../model/membership.model";
 import { notify } from "../notifications/notify";
 import { limited } from "../rateLimit";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
+import { names } from "../messenger/shared";
+import { tell, tellNotes } from "./events";
+function livekit() {
+  const url = process.env.LIVEKIT_URL;
+  const key = process.env.LIVEKIT_API_KEY;
+  const secret = process.env.LIVEKIT_API_SECRET;
 
+  // Added debug logs to verify environment variables are loaded correctly
+  console.log("LIVEKIT CONFIG DEBUG:", {
+    url,
+    key,
+    secretLength: secret ? secret.length : 0,
+    secretSnippet: secret ? secret.slice(0, 4) + "..." : "MISSING",
+  });
 
-
+  if (!url || !key || !secret) {
+    throw new AuthError(503, "VIDEO_NOT_CONFIGURED", "Video calls are not set up yet. Ask your admin.");
+  }
+  return { url, key, secret };
+}
 export type Me = { userId: string; companyId: string; role: "ADMIN" | "MANAGER" | "EMPLOYEE"; name: string };
 type Id = Types.ObjectId;
 type MDoc = {
@@ -50,11 +67,7 @@ async function getMeeting(me: Me, id: string) {
 const isHost = (me: Me, m: MDoc) => sid(m.hostId) === me.userId;
 const requireHost = (me: Me, m: MDoc) => { if (!isHost(me, m)) throw new AuthError(403, "FORBIDDEN", "Only the host can do that."); };
 
-function livekit() {
-  const url = process.env.LIVEKIT_URL, key = process.env.LIVEKIT_API_KEY, secret = process.env.LIVEKIT_API_SECRET;
-  if (!url || !key || !secret) throw new AuthError(503, "VIDEO_NOT_CONFIGURED", "Video calls are not set up yet. Ask your admin.");
-  return { url, key, secret };
-}
+
 
 async function taskInfo(companyId: string, ids: unknown[]) {
   const clean = ids.filter(Boolean);
@@ -138,6 +151,7 @@ export async function createMeeting(me: Me, b: Record<string, unknown>) {
   if (!m) throw new AuthError(500, "CODE", "Could not create the meeting. Try again.");
 
   await notify(me.companyId, invited, { type: "MEETING_INVITE", title: `Invited: ${title}`, body: `Hosted by ${me.name}`, link: `/meetings/${sid(m._id)}`, actorId: me.userId });
+  await tell([me.userId, ...invited], sid(m._id), "created");
   return { id: sid(m._id) };
 }
 
@@ -173,14 +187,24 @@ export async function joinMeeting(me: Me, id: string) {
   const p = phaseOf(m);
   if (p === "ended") throw new AuthError(410, "ENDED", "This meeting has ended.");
   if (p === "upcoming") throw new AuthError(409, "TOO_EARLY", "This meeting opens 10 minutes before it starts.");
+  
   const lk = livekit();
 
   await meetingModel.updateOne({ _id: m._id, status: "SCHEDULED" }, { $set: { status: "LIVE" } });
   await meetingModel.updateOne({ _id: m._id }, { $addToSet: { attended: me.userId } });
+  await tell([m.hostId, ...m.invitedIds], sid(m._id), "live");
 
-  const at = new AccessToken(lk.key, lk.secret, { identity: me.userId, name: me.name, ttl: "2h" });
+  const identity = `${me.userId}~${crypto.randomBytes(3).toString("hex")}`;
+  const at = new AccessToken(lk.key, lk.secret, { identity, name: me.name, ttl: "2h" });
   at.addGrant({ room: roomOf(m._id), roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, roomAdmin: isHost(me, m) });
-  return { token: await at.toJwt(), url: lk.url };
+
+  const token = await at.toJwt();
+
+  // Added log to inspect the token and parameters
+  console.log("GENERATED LIVEKIT TOKEN:", token);
+  console.log("GRANT ROOM:", roomOf(m._id));
+
+  return { token, url: lk.url };
 }
 
 /* ------------------------------------------------------- END AND CANCEL */
@@ -189,6 +213,7 @@ export async function endMeeting(me: Me, id: string) {
   const m = await getMeeting(me, id);
   requireHost(me, m);
   await meetingModel.updateOne({ _id: m._id }, { $set: { status: "ENDED", endedAt: new Date() } });
+  await tell([m.hostId, ...m.invitedIds], id, "ended");
   try {
     const lk = livekit();
     await new RoomServiceClient(lk.url.replace(/^wss:/, "https:").replace(/^ws:/, "http:"), lk.key, lk.secret).deleteRoom(roomOf(m._id)); // removes everyone
@@ -202,6 +227,7 @@ export async function cancelMeeting(me: Me, id: string) {
   requireHost(me, m);
   if (m.status !== "SCHEDULED") throw new AuthError(409, "STARTED", "A meeting that has started cannot be cancelled. End it instead.");
   await meetingModel.updateOne({ _id: m._id }, { $set: { status: "CANCELLED" } });
+  await tell([m.hostId, ...m.invitedIds], id, "cancelled")
   await notify(me.companyId, m.invitedIds, { type: "MEETING_CANCELLED", title: `Cancelled: ${m.title}`, body: `Cancelled by ${me.name}`, link: "/meetings", actorId: me.userId });
   return { cancelled: true };
 }
@@ -242,6 +268,9 @@ export async function updateMeeting(me: Me, id: string, b: Record<string, unknow
     m.actions = m.actions.filter((x) => sid(x._id) !== b.removeAction);
   }
   await m.save();
+  const others = [m.hostId, ...m.invitedIds].filter((x) => sid(x) !== me.userId);
+if (b.notes !== undefined) await tellNotes(others, id, m.notes);
+if (b.addAction || b.removeAction || b.inviteIds) await tell([m.hostId, ...m.invitedIds], id, "changed");
   return { updated: true };
 }
 
@@ -271,3 +300,4 @@ export async function lookupCode(me: Me, codeRaw: string) {
   if (!m) throw nf();
   return { id: sid(m._id) };
 }
+

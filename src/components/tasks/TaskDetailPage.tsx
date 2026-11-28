@@ -12,10 +12,10 @@ import { Avatar } from "../team/teamUi";
 import { taskApi, useTask, type Priority, type Status } from "../../hook/useTask";
 import { toFailure } from "../../lib/api/api-client";
 import { ago } from "./taskUi";
+import TaskEditDialog from "./TaskEditDialog";
 
 const input = "w-full rounded-lg bg-[var(--tab-bg)] px-3.5 text-[15px] text-fg outline-none focus:ring-2 focus:ring-[#257DE0]";
-const PRI: Priority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
-const PRI_LABEL: Record<Priority, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High", URGENT: "Urgent" };
+const MUTED = "text-[#7F7A69]";
 
 export default function TaskDetailPage({ slug, id }: { slug: string; id: string }) {
   const router = useRouter();
@@ -54,19 +54,10 @@ export default function TaskDetailPage({ slug, id }: { slug: string; id: string 
   if (t.loading && !d) return <>{Header}<div className="page-width px-5 pt-8 md:px-8" aria-busy="true"><div className="h-10 w-96 animate-pulse rounded bg-active" /><div className="mt-6 h-48 animate-pulse rounded-xl bg-active" /></div></>;
   if (t.error || !d) return <>{Header}<div className="page-width px-5 pt-16 text-center md:px-8"><p className="text-[17px] text-fg">{t.error ?? "Task not found."}</p><Link href={`/${slug}/tasks`} className="btn-solid mt-6 inline-flex">Back to tasks</Link></div></>;
 
-  const k = d.task;
+  const k = d.task as typeof d.task & { project?: { id: string; name: string } | null; team?: { id: string; name: string } | null };
   const mine = k.assignee.id === (d as unknown as { meId?: string }).meId;
   void mine;
 
-  const startEdit = () => {
-    setDraft({ title: k.title, description: k.description, priority: k.priority, start: k.startAt ? k.startAt.slice(0, 10) : "", due: k.dueAt ? k.dueAt.slice(0, 10) : "", assignee: k.assignee });
-    setEditing(true);
-  };
-  const saveEdit = async () => {
-    const body: Record<string, unknown> = { title: draft.title, description: draft.description, priority: draft.priority, startAt: draft.start || null, dueAt: draft.due || null };
-    if (d.can.reassign && draft.assignee && draft.assignee.id !== k.assignee.id) body.assigneeId = draft.assignee.id;
-    if (await guard(() => taskApi.update(k.id, body), "Saved")) setEditing(false);
-  };
   const run = async (action: string, needsNote: boolean) => {
     if (needsNote && pending !== action) return setPending(action);
     const note = needsNote ? reason : action === "submit" ? proofNote : "";
@@ -82,30 +73,24 @@ export default function TaskDetailPage({ slug, id }: { slug: string; id: string 
       {Header}
       <div className="page-width page-pad px-5 pb-24 pt-8 md:px-8">
         <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-10">
-            {editing ? (
-              <div className="space-y-4">
-                <input aria-label="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={120} className={`${input} h-12 text-[18px]`} />
-                <textarea aria-label="Description" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} rows={5} maxLength={2000} className={`${input} font-detail resize-none py-3 text-[16px] leading-7`} />
-                {d.can.reassign && <AssigneePicker value={draft.assignee} onChange={(p) => setDraft({ ...draft, assignee: p })} />}
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <select aria-label="Priority" value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value as Priority })} className={`${input} h-11`}>{PRI.map((p) => <option key={p} value={p}>{PRI_LABEL[p]}</option>)}</select>
-                  <input aria-label="Start date" type="date" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} className={`${input} h-11`} />
-                  <input aria-label="Due date" type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} className={`${input} h-11`} />
-                </div>
-                <div className="flex gap-2"><button type="button" disabled={busy} onClick={saveEdit} className="btn-solid">Save</button><button type="button" onClick={() => setEditing(false)} className="btn-quiet">Cancel</button></div>
+          <div className="min-w-0 space-y-8">
+            {editing && <TaskEditDialog task={k as never} canReassign={d.can.reassign} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); setToast("Saved"); t.refresh(); }} />}
+
+            {/* Title, Status, Priority & Edit button section */}
+            <div className="border-b border-line pb-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={`text-[13px] font-medium ${MUTED}`}>{k.key}</span>
+                <Mark status={k.status} />
+                <PriorityMark p={k.priority} />
+                {d.can.edit && (
+                  <button type="button" onClick={() => setEditing(true)} aria-label="Edit task" className={`ml-auto flex h-8 w-8 items-center justify-center rounded-lg ${MUTED} hover:bg-[#303030] hover:text-fg`}>
+                    <Pencil size={15} />
+                  </button>
+                )}
               </div>
-            ) : (
-              <div>
-                <div className="flex items-start gap-4">
-                  <h1 className="min-w-0 flex-1 text-[26px] font-semibold leading-tight tracking-tight text-fg">{k.title}</h1>
-                  {d.can.edit && <button type="button" onClick={startEdit} className="btn-quiet"><Pencil size={16} /> Edit</button>}
-                </div>
-                <div className="mt-3"><Mark status={k.status as Status} /></div>
-                <p className="font-detail mt-6 whitespace-pre-wrap text-[17px] leading-8 text-[#C9C6BC]">{k.description || "No description was added."}</p>
-                {k.status === "REJECTED" && <p className="mt-5 text-[14.5px]" style={{ color: HL.rose }}>Rework was requested. Read the latest comment below, then resume.</p>}
-              </div>
-            )}
+              <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-fg">{k.title}</h1>
+              {k.description && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-fg-secondary">{k.description}</p>}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2 border-y border-line py-4">
               {d.actions.length === 0 && <p className="mr-auto text-[14px] text-[#7F7A69]">{k.status === "AWAITING_VERIFICATION" ? "Waiting for a manager or admin to approve." : "Nothing for you to do right now."}</p>}
@@ -153,6 +138,8 @@ export default function TaskDetailPage({ slug, id }: { slug: string; id: string 
             <dl className="mt-1 border-t border-line">
               {row("Assigned to", <span className="flex items-center gap-2.5"><Avatar name={k.assignee.name} size={24} />{k.assignee.name}</span>)}
               {row("Created by", k.createdBy.name)}
+              {k.project && row("Project", <Link href={`/${slug}/projects/${k.project.id}`} className="hover:text-[#70B8FE]">{k.project.name}</Link>)}
+              {k.team && row("Team", <Link href={`/${slug}/team/${k.team.id}`} className="hover:text-[#70B8FE]">{k.team.name}</Link>)}
               {row("Start", shortDate(k.startAt))}
               {row("Due", <span style={k.overdue ? { color: HL.rose } : undefined}>{shortDate(k.dueAt)}</span>)}
               {row("Priority", <PriorityMark p={k.priority} />)}

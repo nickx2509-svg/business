@@ -22,7 +22,7 @@ export default function AcceptInviteForm() {
 
   const invite = state.status === "valid" ? state.invite : null;
 
-  const submit = async (e: React.FormEvent) => {
+const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invite || submitting || joining) return;
     setLocalError(null);
@@ -35,23 +35,22 @@ export default function AcceptInviteForm() {
       return setLocalError("Enter your password.");
     }
 
-    // remove: import { signIn } from "next-auth/react";
-// ...inside submit, after `if (!ok) return;`:
-setJoining(true);
-try {
-  const r = await post<{ next: string }>("/api/auth/login", { email: invite.email, password });
-  window.location.assign(r.next);
-} catch {
-  window.location.assign("/auth/login");
-}
-
-    const ok = await accept({ name: invite.accountExists ? undefined : name.trim(), password });
-    if (!ok) return;
-
     setJoining(true);
-    const res = await signIn("credentials", { redirect: false, email: invite.email, password });
-    // "/" sends the user to their newest workspace
-    window.location.assign(res?.error ? "/auth/login" : "/");
+    try {
+      // 1. Accept the invite on the backend
+      const ok = await accept({ name: invite.accountExists ? undefined : name.trim(), password });
+      if (!ok) {
+        setJoining(false);
+        return;
+      }
+
+      // 2. Sign the user in with NextAuth
+      const res = await signIn("credentials", { redirect: false, email: invite.email, password });
+      window.location.assign(res?.error ? "/auth/login" : "/");
+    } catch {
+      setLocalError("An error occurred while joining. Please try again.");
+      setJoining(false);
+    }
   };
 
   const shownError = localError ?? error;

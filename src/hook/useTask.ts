@@ -7,7 +7,6 @@ export type Role = "ADMIN" | "MANAGER" | "EMPLOYEE";
 export type Status = "QUEUED" | "COMMITTED" | "IN_FOCUS" | "PROOF_REQUIRED" | "AWAITING_VERIFICATION" | "VERIFIED" | "REJECTED" | "CLOSED";
 export type Priority = "URGENT" | "HIGH" | "MEDIUM" | "LOW";
 export type Person = { id: string; name: string };
-
 export type TaskRow = {
   id: string; key: string; title: string; status: Status; priority: Priority; dueAt: string | null; overdue: boolean;
   assignee: Person; createdBy: Person; selfAssigned: boolean; proofRequired: boolean;
@@ -48,6 +47,7 @@ export const taskApi = {
   setFirst: (id: string, value: boolean) => post<{ doFirst: boolean }>(`/api/tasks/${id}/first`, { value }),
   removeFile: (id: string, fileId: string) => del(`/api/tasks/${id}/files/${fileId}`),
   fileUrl: (id: string, fileId: string) => `/api/tasks/${id}/files/${fileId}`,
+  options: () => get<{ projects: { id: string; name: string; key: string; people: string[] }[]; teams: { id: string; name: string; people: string[] }[] }>("/api/tasks/options"),
   assignees: (q: string) => get<{ suggested: boolean; people: Candidate[] }>(`/api/tasks/assignees?q=${encodeURIComponent(q)}`),
 };
 

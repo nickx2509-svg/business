@@ -1,15 +1,4 @@
-import { Suspense } from "react";
+// src/app/(app)/[workspace]/departments/page.tsx
 import PageHeader from "../../../../components/Layout/PageHeader";
-import DepartmentsView from "../../../../components/departments/DepartmentsView";
-
-export default async function DepartmentsPage({ params }: { params: Promise<{ workspace: string }> }) {
-  const { workspace } = await params;
-  return (
-    <>
-      <PageHeader />
-      <Suspense fallback={null}>
-        <DepartmentsView slug={workspace} />
-      </Suspense>
-    </>
-  );
-}
+import DepartmentsPage from "../../../../components/departments/DepartmentsPage";
+export default async function Page({ params }: { params: Promise<{ workspace: string }> }) { return (<><PageHeader /><DepartmentsPage slug={(await params).workspace} /></>); }

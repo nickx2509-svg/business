@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { X } from "lucide-react";
 import { errorMessage, type CreateData, type SendPayload, type SendResult } from "../../hook/useInvites";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,7 +27,6 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -36,11 +35,9 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
   }, [onClose]);
 
   const { seats } = data;
-  const left = Math.max(0, seats.max - seats.used);
   const valid = emails.filter((e) => EMAIL.test(e));
   const hasBad = emails.some((e) => !EMAIL.test(e));
-  const overSeats = valid.length > left;
-  const pct = Math.min(100, ((seats.used + Math.min(valid.length, left)) / Math.max(1, seats.max)) * 100);
+  const pct = Math.min(100, ((seats.used + valid.length) / Math.max(1, seats.max)) * 100);
 
   const teamsShown = deptId ? data.teams.filter((t) => t.departmentId === deptId) : data.teams;
 
@@ -65,9 +62,6 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
     const ok = all.filter((x) => EMAIL.test(x));
     if (ok.length === 0) return setError("Enter at least one email address.");
     if (ok.length !== all.length) return setError("Remove the addresses that are not valid emails.");
-    if (ok.length > left) {
-      return setError(left === 0 ? "You have no seats left. Upgrade your plan to invite more people." : `You only have ${left} seat${left === 1 ? "" : "s"} left.`);
-    }
 
     setSending(true);
     setError(null);
@@ -88,14 +82,6 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
     }
   };
 
-  const copy = async (id: string, link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(id);
-      setTimeout(() => setCopied(null), 1600);
-    } catch {}
-  };
-
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
@@ -114,33 +100,27 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
             {result.created.length > 0 && (
               <div>
                 <p className="mb-2 text-[12.5px] text-[#A6A6A6]">
-                  {result.created.length} invite{result.created.length === 1 ? "" : "s"} created. Email delivery is not connected yet, so copy each link and send it yourself.
+                  {result.created.length} invite{result.created.length === 1 ? "" : "s"} created.
                 </p>
-                <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+                <ul className="divide-y divide-white/10 rounded-lg border border-white/10 px-3">
                   {result.created.map((c) => (
-                    <li key={c.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                      <span className="min-w-0 flex-1 truncate text-[13.5px]">{c.email}</span>
-                      <button type="button" onClick={() => copy(c.id, c.link)} className="flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[12.5px] transition-colors duration-100 hover:bg-white/[0.08]">
-                        {copied === c.id ? <Check size={13} strokeWidth={2.2} /> : <Copy size={13} strokeWidth={1.8} />}
-                        {copied === c.id ? "Copied" : "Copy link"}
-                      </button>
+                    <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{c.email}</span>
+                      <span className={`text-[13px] ${c.emailed ? "text-[#70B8FE]" : "text-[#C98D51]"}`}>
+                        {c.emailed ? (c.refreshed ? "Link refreshed, email sent" : "Email sent") : `Not emailed: ${c.emailError}`}
+                      </span>
+                      <button type="button" onClick={() => navigator.clipboard.writeText(c.link)} className="btn-quiet">Copy link</button>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[12px] leading-5 text-[#7E7E7E]">
-                  Links are shown only now and expire in 7 days. Later, use Resend on the Invites tab to get a fresh link.
-                </p>
               </div>
             )}
             {result.skipped.length > 0 && (
               <div>
                 <p className="mb-2 text-[12.5px] text-[#A6A6A6]">Skipped</p>
-                <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+                <ul className="divide-y divide-white/10 rounded-lg border border-white/10 px-3">
                   {result.skipped.map((s) => (
-                    <li key={s.email} className="flex items-center gap-3 px-3.5 py-2 text-[13px]">
-                      <span className="min-w-0 flex-1 truncate">{s.email}</span>
-                      <span className="text-[12px] text-[#E0A640]">{s.reason}</span>
-                    </li>
+                    <li key={s.email} className="py-3 text-[13.5px] text-[#C98D51]">{s.email}: {s.reason}</li>
                   ))}
                 </ul>
               </div>
@@ -159,7 +139,7 @@ export default function InviteModal({ data, send, onClose, onDone }: Props) {
                 <span className="tabular">{seats.used} of {seats.max} used</span>
               </div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-                <div className={`h-full rounded-full ${overSeats || left === 0 ? "bg-[#E0A640]" : "bg-white/70"}`} style={{ width: `${pct}%` }} />
+                <div className="h-full rounded-full bg-white/70" style={{ width: `${pct}%` }} />
               </div>
             </div>
 
